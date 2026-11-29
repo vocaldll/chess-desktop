@@ -23,6 +23,15 @@ let stateFlushed = false
 const getWindow = (): BrowserWindow | null =>
   mainWindow && !mainWindow.isDestroyed() ? mainWindow : null
 
+// Output may be piped to a launcher that exits first; logging to the closed pipe must not crash the app.
+for (const stream of [process.stdout, process.stderr]) {
+  stream.on('error', (error: NodeJS.ErrnoException) => {
+    if (error.code !== 'EPIPE') {
+      throw error
+    }
+  })
+}
+
 app.setName(app.isPackaged ? 'Chess Desktop' : 'Chess Desktop Dev')
 initializeErrorReporting(getSettings().anonymousErrorReporting)
 

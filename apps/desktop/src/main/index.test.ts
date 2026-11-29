@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
+
+const outputStreams = [process.stdout, process.stderr]
+const existingErrorListeners = outputStreams.map((stream) => stream.listeners('error'))
 
 const mocks = vi.hoisted(() => {
   type Handler = (...args: unknown[]) => void
@@ -63,7 +66,28 @@ function handler(event: string): (...args: unknown[]) => void {
   return registered
 }
 
+afterAll(() => {
+  outputStreams.forEach((stream, index) => {
+    for (const listener of stream.listeners('error')) {
+      if (!existingErrorListeners[index]?.includes(listener)) {
+        stream.off('error', listener as (...args: unknown[]) => void)
+      }
+    }
+  })
+})
+
 describe('main process lifecycle', () => {
+  it('keeps running when standard output pipes are closed', async () => {
+    await import('./index')
+    const brokenPipe = Object.assign(new Error('write EPIPE'), { code: 'EPIPE' })
+    const otherFailure = Object.assign(new Error('write EIO'), { code: 'EIO' })
+
+    for (const stream of outputStreams) {
+      expect(() => stream.emit('error', brokenPipe)).not.toThrow()
+      expect(() => stream.emit('error', otherFailure)).toThrow(otherFailure)
+    }
+  })
+
   it('reports a final persistence failure and still completes shutdown', async () => {
     const failure = new Error('disk unavailable')
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
