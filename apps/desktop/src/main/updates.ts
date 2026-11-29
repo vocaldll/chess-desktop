@@ -45,6 +45,8 @@ export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
     return
   }
 
+  autoUpdater.logger = null
+
   let installing = false
 
   ipcMain.on(IPC.updates.install, () => {

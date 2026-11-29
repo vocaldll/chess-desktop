@@ -20,6 +20,7 @@ vi.mock('electron', () => ({
 }))
 vi.mock('electron-updater', () => ({
   autoUpdater: {
+    logger: console,
     on: mocks.updaterOn,
     checkForUpdates: mocks.checkForUpdates,
     quitAndInstall: mocks.quitAndInstall,
@@ -74,8 +75,10 @@ describe('automatic updates', () => {
     expect(mocks.updaterOn).not.toHaveBeenCalled()
   })
 
-  it('reports current, available, and failed update checks', async () => {
+  it('reports current, available, and failed update checks without console logging', async () => {
     await start(true)
+    const { autoUpdater } = await import('electron-updater')
+    expect(autoUpdater.logger).toBeNull()
     const check = registration(mocks.ipcHandle, IPC.updates.check)
 
     mocks.checkForUpdates.mockResolvedValue({ isUpdateAvailable: false })
