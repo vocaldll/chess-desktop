@@ -18,25 +18,25 @@
   },
   "devDependencies": {
     "@chess-desktop/tokens": "workspace:*",
-    "@lucide/svelte": "^1.28.0",
-    "@sentry/vite-plugin": "^5.4.0",
+    "@lucide/svelte": "^1.88.0",
+    "@sentry/vite-plugin": "^5.4.1",
     "@sveltejs/vite-plugin-svelte": "7.2.0",
-    "@testing-library/jest-dom": "^7.0.0",
+    "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/svelte": "^5.4.2",
-    "@testing-library/user-event": "^14.6.3",
+    "@testing-library/user-event": "^14.6.14",
     "@tsconfig/svelte": "5.0.8",
     "@types/jsdom": "^30.0.0",
     "electron": "43.8.12",
     "electron-builder": "26.15.3",
     "electron-vite": "5.0.0",
-    "jsdom": "^30.0.1",
+    "jsdom": "^30.1.3",
     "svelte": "5.56.8",
     "svelte-check": "4.7.4",
     "typescript": "5.9.3",
     "vite": "8.2.6"
   },
   "dependencies": {
-    "@sentry/electron": "^7.16.0",
-    "electron-updater": "^6.8.9"
+    "@sentry/electron": "^7.20.2",
+    "electron-updater": "^6.8.11"
   }
 }

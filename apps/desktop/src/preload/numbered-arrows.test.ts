@@ -152,16 +152,15 @@ describe('numbered native arrows', () => {
     document.body.innerHTML = `
       <cg-container>
         <cg-board></cg-board>
-        <svg class="cg-shapes">
-          <g>
-            <g cgHash="800,800,1,a1,a2,green"><line x1="0" y1="0" x2="2" y2="0" stroke-width="0.2" marker-end="url(#arrowhead-g)"></line></g>
-            <g cgHash="800,800,1,b1,b2,green"><line x1="0" y1="0" x2="5" y2="0" stroke-width="0.2" marker-end="url(#arrowhead-pg)"></line></g>
-          </g>
-        </svg>
+        <svg class="cg-shapes"><g></g></svg>
       </cg-container>
     `
     const board = document.querySelector('cg-board') as HTMLElement
     const layer = document.querySelector('svg.cg-shapes') as SVGSVGElement
+    const shapes = layer.querySelector('g') as SVGGElement
+    const engineArrow = lichessArrow('800,800,1,b1,b2,green', 5)
+    engineArrow.querySelector('line')?.setAttribute('marker-end', 'url(#arrowhead-pg)')
+    shapes.append(lichessArrow('800,800,1,a1,a2,green', 2), engineArrow)
     const lines = document.querySelectorAll('line')
     setBounds(board, rect(400, 100))
     setBounds(layer, rect(400, 100))
