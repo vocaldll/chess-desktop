@@ -3,6 +3,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { defineProject } from 'vitest/config'
 
 export default defineProject({
+  root: import.meta.dirname,
   resolve: {
     conditions: ['browser'],
     alias: {
