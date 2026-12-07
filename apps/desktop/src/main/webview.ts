@@ -11,6 +11,7 @@ import { rejectCookieBanners } from './consent'
 import { updatePresenceLocation } from './discord'
 import { openExternalUrl } from './external-links'
 import { probeGameRole } from './game-role'
+import { firefoxUserAgent, isGoogleSignInURL } from './google-sign-in'
 import { updatePlayingState } from './keep-awake'
 import { applyReviewOnLichess } from './lichess-review'
 import { isLichessReview } from './lichess-review-state'
@@ -226,6 +227,10 @@ export function browserUserAgent(): string {
   return `Mozilla/5.0 (${platform}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${process.versions.chrome} Safari/537.36`
 }
 
+function userAgentFor(url: string): string {
+  return isGoogleSignInURL(url) ? firefoxUserAgent() : browserUserAgent()
+}
+
 export function hardenWebviewAttachment(host: WebContents): void {
   host.on('will-attach-webview', (_event, webPreferences, params) => {
     webPreferences.preload = join(__dirname, '../preload/webview.js')
@@ -257,16 +262,33 @@ function configure(contents: WebContents, getWindow: () => BrowserWindow | null)
   contents.on('will-navigate', (event, url) => {
     const siteId = siteIdForContents(contents) ?? claimSiteContents(contents, url)
 
-    if (!siteId || !isSiteURL(siteId, url)) {
+    if (!siteId || (!isSiteURL(siteId, url) && !isGoogleSignInURL(url))) {
       event.preventDefault()
       openExternalUrl(url)
+    }
+  })
+
+  contents.on('did-start-navigation', ({ url, isMainFrame, isSameDocument }) => {
+    if (isMainFrame && !isSameDocument) {
+      contents.setUserAgent(userAgentFor(url))
+    }
+  })
+
+  // The user agent only applies cleanly from the start of a navigation, so a redirect
+  // that crosses into or out of Google sign-in restarts as a new navigation.
+  contents.on('will-redirect', (event) => {
+    const { url, isMainFrame } = event
+
+    if (isMainFrame && contents.getUserAgent() !== userAgentFor(url)) {
+      event.preventDefault()
+      contents.loadURL(url).catch(() => undefined)
     }
   })
 
   contents.on('dom-ready', () => {
     const siteId = claimSiteContents(contents, contents.getURL())
 
-    if (!isCurrentSiteContents(contents)) {
+    if (!isCurrentSiteContents(contents) || isGoogleSignInURL(contents.getURL())) {
       return
     }
 

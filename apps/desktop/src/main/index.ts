@@ -2,6 +2,7 @@ import { app, BrowserWindow, Menu } from 'electron'
 import { registerContextMenus } from './context-menu'
 import { shutdownPresence } from './discord'
 import { initializeErrorReporting } from './error-reporting'
+import { registerGoogleSignInHeaders } from './google-sign-in'
 import { registerIpc } from './ipc'
 import { shutdownKeepAwake } from './keep-awake'
 import { registerPermissions } from './permissions'
@@ -61,6 +62,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null)
     registerPermissions()
+    registerGoogleSignInHeaders()
     createWindow()
     startAutoUpdates(getWindow)
 
