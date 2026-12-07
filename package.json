@@ -3,7 +3,7 @@
   "private": true,
   "license": "MIT",
   "description": "Desktop client for Chess.com and Lichess",
-  "packageManager": "pnpm@11.18.0",
+  "packageManager": "pnpm@12.26.0",
   "engines": {
     "node": ">=24"
   },
