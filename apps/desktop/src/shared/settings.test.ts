@@ -12,6 +12,7 @@ describe('setting keys and values', () => {
 
   it('enables anonymous error reporting by default', () => {
     expect(defaultSettings.anonymousErrorReporting).toBe(true)
+    expect(defaultSettings.hardwareAcceleration).toBe(true)
   })
 
   it.each(Object.keys(defaultSettings))('recognizes %s', (key) => {
@@ -73,6 +74,7 @@ describe('settings coercion', () => {
       notificationsEnabled: false,
       discordRpcEnabled: true,
       anonymousErrorReporting: false,
+      hardwareAcceleration: false,
       onboardingCompleted: true,
       shortcutOverrides: {
         reload: { 0: { key: 'R', control: true, alt: false, shift: true } },

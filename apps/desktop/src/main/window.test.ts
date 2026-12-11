@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   constructWindow: vi.fn(),
   app: {
     isPackaged: false,
+    relaunch: vi.fn(),
   },
   getDisplayMatching: vi.fn(),
   getPrimaryDisplay: vi.fn(),
@@ -194,6 +195,20 @@ describe('main window', () => {
     expect(window.close).toHaveBeenCalledOnce()
     expect(window.webContents.send).not.toHaveBeenCalledWith(IPC.window.closeRequested)
     expect(mocks.setWindowBounds).toHaveBeenCalledOnce()
+  })
+
+  it.each([true, false])('only relaunches after a confirmed restart (%s)', async (confirmed) => {
+    mocks.hasOngoingGame.mockReturnValue(true)
+    const window = createMainWindow() as unknown as ReturnType<typeof fakeWindow>
+    const event = { sender: window.webContents }
+    mocks.ipcOn.mock.calls.find(([channel]) => channel === IPC.window.restart)?.[1](event)
+    await vi.waitFor(() =>
+      expect(window.webContents.send).toHaveBeenCalledWith(IPC.window.closeRequested),
+    )
+    expect(mocks.app.relaunch).not.toHaveBeenCalled()
+    mocks.ipcOn.mock.calls[0][1](event, confirmed)
+    window.handlers.get('closed')?.()
+    expect(mocks.app.relaunch).toHaveBeenCalledTimes(confirmed ? 1 : 0)
   })
 
   it('keeps the game open when the confirmation is cancelled', async () => {

@@ -26,6 +26,7 @@ const api = {
   window: {
     minimize: (): void => ipcRenderer.send(IPC.window.minimize),
     toggleMaximize: (): void => ipcRenderer.send(IPC.window.toggleMaximize),
+    restart: (): void => ipcRenderer.send(IPC.window.restart),
     close: (): void => ipcRenderer.send(IPC.window.close),
     onCloseRequested: (listener: () => void): Unsubscribe =>
       subscribe(IPC.window.closeRequested, listener),

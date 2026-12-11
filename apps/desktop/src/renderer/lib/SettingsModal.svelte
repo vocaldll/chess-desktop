@@ -24,6 +24,11 @@
 
   let { open, onClose }: Props = $props()
 
+  function restart(): void {
+    onClose()
+    window.api.window.restart()
+  }
+
   interface EditingShortcut {
     command: ShortcutAction
     index: number
@@ -544,9 +549,29 @@
           </section>
 
           <section>
+            <h3>Advanced</h3>
+            <div class="row single-option">
+              <div class="info">
+                <div class="label">Hardware acceleration</div>
+                <div class="description">
+                  Turn off if pieces lag or graphics flicker. Changes take effect after restart.
+                </div>
+                {#if settings.current.hardwareAcceleration !== settings.initialAcceleration}
+                  <button type="button" class="restart" onclick={restart}>Restart now</button>
+                {/if}
+              </div>
+              <Toggle
+                label="Hardware acceleration"
+                checked={settings.current.hardwareAcceleration}
+                onchange={(value) => settings.set('hardwareAcceleration', value)}
+              />
+            </div>
+          </section>
+
+          <section>
             <h3>Privacy</h3>
 
-            <div class="row privacy-option">
+            <div class="row single-option">
               <div class="info">
                 <div class="label">Send anonymous crash reports</div>
                 <div class="description">
@@ -950,7 +975,14 @@
     line-height: 1.4;
   }
 
-  .privacy-option {
+  .restart {
+    margin-top: var(--cd-space-2);
+    background: transparent;
+    color: var(--cd-accent);
+    cursor: pointer;
+  }
+
+  .single-option {
     min-height: 58px;
     padding: 10px 0 2px;
     border-bottom: 0;

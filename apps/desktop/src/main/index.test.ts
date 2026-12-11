@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => {
       registered.push(handler)
       handlers.set(event, registered)
     }),
+    disableHardwareAcceleration: vi.fn(),
     quit: vi.fn(),
     flushState: vi.fn(),
     registerContextMenus: vi.fn(),
@@ -27,6 +28,7 @@ vi.mock('electron', () => ({
   app: {
     isPackaged: false,
     on: mocks.appOn,
+    disableHardwareAcceleration: mocks.disableHardwareAcceleration,
     quit: mocks.quit,
     requestSingleInstanceLock: vi.fn().mockReturnValue(true),
     setAppUserModelId: vi.fn(),
@@ -47,7 +49,7 @@ vi.mock('./settings-effects', () => ({ applySettings: vi.fn() }))
 vi.mock('./shortcuts', () => ({ registerShortcuts: mocks.registerShortcuts }))
 vi.mock('./store', () => ({
   flushState: mocks.flushState,
-  getSettings: vi.fn(() => ({ anonymousErrorReporting: true })),
+  getSettings: vi.fn(() => ({ anonymousErrorReporting: true, hardwareAcceleration: false })),
 }))
 vi.mock('./updates', () => ({ startAutoUpdates: vi.fn() }))
 vi.mock('./webview', () => ({
@@ -77,6 +79,11 @@ afterAll(() => {
 })
 
 describe('main process lifecycle', () => {
+  it('disables acceleration at startup when opted out', async () => {
+    await import('./index')
+    expect(mocks.disableHardwareAcceleration).toHaveBeenCalledOnce()
+  })
+
   it('keeps running when standard output pipes are closed', async () => {
     await import('./index')
     const brokenPipe = Object.assign(new Error('write EPIPE'), { code: 'EPIPE' })

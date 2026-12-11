@@ -7,10 +7,12 @@ import {
 
 class SettingsStore {
   current = $state<Settings>({ ...defaultSettings })
+  initialAcceleration = $state(defaultSettings.hardwareAcceleration)
   loaded = $state(false)
 
   async load(): Promise<void> {
     this.current = await window.api.settings.getAll()
+    this.initialAcceleration = this.current.hardwareAcceleration
     initializeRendererErrorReporting(this.current.anonymousErrorReporting)
     this.loaded = true
   }

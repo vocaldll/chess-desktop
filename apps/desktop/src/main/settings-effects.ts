@@ -68,6 +68,7 @@ export function applySetting(
     case 'discordRpcEnabled':
       applyPresenceSettings(settings)
       return
+    case 'hardwareAcceleration':
     case 'notificationsEnabled':
     case 'anonymousErrorReporting':
     case 'onboardingCompleted':

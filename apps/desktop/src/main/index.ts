@@ -34,7 +34,11 @@ for (const stream of [process.stdout, process.stderr]) {
 }
 
 app.setName(app.isPackaged ? 'Chess Desktop' : 'Chess Desktop Dev')
-initializeErrorReporting(getSettings().anonymousErrorReporting)
+const startupSettings = getSettings()
+if (!startupSettings.hardwareAcceleration) {
+  app.disableHardwareAcceleration()
+}
+initializeErrorReporting(startupSettings.anonymousErrorReporting)
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()

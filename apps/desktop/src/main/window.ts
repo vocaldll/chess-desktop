@@ -89,6 +89,22 @@ export function createMainWindow(): BrowserWindow {
   let confirmingClose = false
   let awaitingCloseResponse = false
   let closeConfirmed = false
+  let restarting = false
+
+  const restart = (event: IpcMainEvent): void => {
+    if (
+      event.sender !== window.webContents ||
+      event.senderFrame !== window.webContents.mainFrame ||
+      confirmingClose ||
+      awaitingCloseResponse ||
+      closeConfirmed
+    ) {
+      return
+    }
+
+    restarting = true
+    window.close()
+  }
 
   const respondToClose = (event: IpcMainEvent, confirmed: unknown): void => {
     if (
@@ -100,6 +116,7 @@ export function createMainWindow(): BrowserWindow {
     }
 
     awaitingCloseResponse = false
+    restarting = restarting && confirmed
     if (confirmed) {
       closeConfirmed = true
       window.close()
@@ -107,7 +124,14 @@ export function createMainWindow(): BrowserWindow {
   }
 
   ipcMain.on(IPC.window.respondToClose, respondToClose)
-  window.once('closed', () => ipcMain.removeListener(IPC.window.respondToClose, respondToClose))
+  ipcMain.on(IPC.window.restart, restart)
+  window.once('closed', () => {
+    ipcMain.removeListener(IPC.window.respondToClose, respondToClose)
+    ipcMain.removeListener(IPC.window.restart, restart)
+    if (restarting) {
+      app.relaunch()
+    }
+  })
 
   window.on('close', async (event) => {
     if (!closeConfirmed) {
@@ -130,6 +154,7 @@ export function createMainWindow(): BrowserWindow {
           window.close()
         }
       } catch (error) {
+        restarting = false
         console.error('Failed to confirm window close:', error)
       } finally {
         confirmingClose = false
