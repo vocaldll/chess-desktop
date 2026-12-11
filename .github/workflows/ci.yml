@@ -91,7 +91,11 @@ jobs:
           curl --fail --location --silent --show-error \
             "https://github.com/electron/electron/releases/download/v${electron_version}/chromedriver-v${electron_version}-${driver_platform}-${driver_arch}.zip" \
             --output "$driver_directory/chromedriver.zip"
-          unzip -q "$driver_directory/chromedriver.zip" -d "$driver_directory"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            pwsh -NoProfile -Command "Expand-Archive -LiteralPath '$driver_directory/chromedriver.zip' -DestinationPath '$driver_directory' -Force"
+          else
+            unzip -q "$driver_directory/chromedriver.zip" -d "$driver_directory"
+          fi
           chmod +x "$driver_directory/$driver_executable"
           echo "ELECTRON_CHROMEDRIVER_PATH=$driver_directory/$driver_executable" >> "$GITHUB_ENV"
 
