@@ -43,6 +43,18 @@ describe('Chess Desktop', () => {
     const address = $('aria/Address')
     await expect(address).toHaveValue('https://lichess.org/')
 
+    const dragGap = await browser.execute(() => {
+      const reload = document.querySelector('.titlebar [aria-label="Reload"]')
+      const address = document.querySelector('.omnibox')
+      if (!reload || !address) throw new Error('Missing titlebar controls')
+
+      const button = reload.getBoundingClientRect()
+      const x = (button.right + address.getBoundingClientRect().left) / 2
+      const gap = document.elementFromPoint(x, button.top + button.height / 2)
+      return gap && getComputedStyle(gap).getPropertyValue('-webkit-app-region')
+    })
+    expect(dragGap).toBe('drag')
+
     await browser.electron.execute((electron) => {
       const window = electron.BrowserWindow.getAllWindows()[0]
       window?.unmaximize()

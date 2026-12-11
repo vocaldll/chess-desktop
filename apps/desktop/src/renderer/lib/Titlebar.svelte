@@ -212,6 +212,7 @@
 
   /* Margin rather than titlebar padding so the omnibox track stays centered on the window. */
   .leading {
+    justify-self: start;
     margin-left: var(--cd-space-2);
   }
 
