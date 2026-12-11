@@ -25,9 +25,11 @@ describe('SiteWebview', () => {
 
   it('shows a review failure even without a button on the current page', () => {
     const { container } = render(SiteWebview)
-    container.querySelector('webview')?.dispatchEvent(
-      Object.assign(new Event('ipc-message'), { channel: 'review-on-lichess-failed', args: [] }),
-    )
+    container
+      .querySelector('webview')
+      ?.dispatchEvent(
+        Object.assign(new Event('ipc-message'), { channel: 'review-on-lichess-failed', args: [] }),
+      )
     expect(notices.current?.title).toContain("Couldn't read this game")
   })
 

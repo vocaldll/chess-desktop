@@ -550,40 +550,36 @@
 
           <section>
             <h3>Advanced</h3>
-            <div class="row single-option">
-              <div class="info">
-                <div class="label">Hardware acceleration</div>
-                <div class="description">
-                  Turn off if pieces lag or graphics flicker. Changes take effect after restart.
+            <div class="settings-section-grid">
+              <div class="row">
+                <div class="info">
+                  <div class="label">Hardware acceleration</div>
+                  <div class="description">
+                    Turn off if pieces lag. Requires restart.
+                  </div>
+                  {#if settings.current.hardwareAcceleration !== settings.initialAcceleration}
+                    <button type="button" class="restart" onclick={restart}>Restart now</button>
+                  {/if}
                 </div>
-                {#if settings.current.hardwareAcceleration !== settings.initialAcceleration}
-                  <button type="button" class="restart" onclick={restart}>Restart now</button>
-                {/if}
+                <Toggle
+                  label="Hardware acceleration"
+                  checked={settings.current.hardwareAcceleration}
+                  onchange={(value) => settings.set('hardwareAcceleration', value)}
+                />
               </div>
-              <Toggle
-                label="Hardware acceleration"
-                checked={settings.current.hardwareAcceleration}
-                onchange={(value) => settings.set('hardwareAcceleration', value)}
-              />
-            </div>
-          </section>
-
-          <section>
-            <h3>Privacy</h3>
-
-            <div class="row single-option">
-              <div class="info">
-                <div class="label">Send anonymous crash reports</div>
-                <div class="description">
-                  Share app errors and technical crash details. No usage analytics or session
-                  replay.
+              <div class="row">
+                <div class="info">
+                  <div class="label">Send anonymous crash reports</div>
+                  <div class="description">
+                    Share error details without usage analytics or session replay.
+                  </div>
                 </div>
+                <Toggle
+                  label="Send anonymous crash reports"
+                  checked={settings.current.anonymousErrorReporting}
+                  onchange={(value) => settings.set('anonymousErrorReporting', value)}
+                />
               </div>
-              <Toggle
-                label="Send anonymous crash reports"
-                checked={settings.current.anonymousErrorReporting}
-                onchange={(value) => settings.set('anonymousErrorReporting', value)}
-              />
             </div>
           </section>
         </div>
@@ -819,7 +815,7 @@
 
   .settings-section-grid .row {
     min-height: 58px;
-    padding-block: 10px;
+    padding-block: 7px;
     border-bottom: 0;
   }
 
@@ -980,12 +976,6 @@
     background: transparent;
     color: var(--cd-accent);
     cursor: pointer;
-  }
-
-  .single-option {
-    min-height: 58px;
-    padding: 10px 0 2px;
-    border-bottom: 0;
   }
 
   @keyframes fade {

@@ -18,7 +18,10 @@ describe('renderer IPC', () => {
     const invoke = ipcMain.handle.mock.calls[0][1]
     const trusted = { sender: webContents, senderFrame: webContents.mainFrame }
 
-    for (const event of [{ ...trusted, sender: {} }, { ...trusted, senderFrame: {} }]) {
+    for (const event of [
+      { ...trusted, sender: {} },
+      { ...trusted, senderFrame: {} },
+    ]) {
       send(event)
       expect(() => invoke(event)).toThrow('Untrusted IPC sender')
     }
