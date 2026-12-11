@@ -34,7 +34,8 @@ export function lichessGameKey(value: string): string | null {
       return null
     }
 
-    const segment = url.pathname.split('/')[1] ?? ''
+    const [, first = '', second = ''] = url.pathname.split('/')
+    const segment = first === 'game' ? second : first
     return /^[A-Za-z0-9]{8}(?:[A-Za-z0-9]{4})?$/.test(segment) ? segment.slice(0, 8) : null
   } catch {
     return null

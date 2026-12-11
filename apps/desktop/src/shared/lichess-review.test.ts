@@ -18,7 +18,9 @@ describe('Lichess review handoff', () => {
   it('extracts the stable game key from Lichess board URLs', () => {
     expect(lichessGameKey('https://lichess.org/Ab12Cd34')).toBe('Ab12Cd34')
     expect(lichessGameKey('https://lichess.org/Ab12Cd34Ef56/black')).toBe('Ab12Cd34')
+    expect(lichessGameKey('https://lichess.org/game/Ab12Cd34')).toBe('Ab12Cd34')
     expect(lichessGameKey('https://lichess.org/paste')).toBeNull()
+    expect(lichessGameKey('https://lichess.org/game/export')).toBeNull()
   })
 
   it('matches Chess.com analysis and game URLs without a handoff parameter', () => {

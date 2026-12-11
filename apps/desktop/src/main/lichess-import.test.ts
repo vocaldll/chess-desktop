@@ -138,10 +138,9 @@ describe('hidden Lichess import window', () => {
     window.webContents.emit('dom-ready')
     await vi.waitFor(() => expect(window.webContents.executeJavaScript).toHaveBeenCalledOnce())
 
-    const gameUrl = 'https://lichess.org/AbCd1234'
-    window.webContents.emit('did-navigate', {}, gameUrl)
+    window.webContents.emit('did-navigate', {}, 'https://lichess.org/game/AbCd1234')
 
-    await expect(result).resolves.toBe(gameUrl)
+    await expect(result).resolves.toBe('https://lichess.org/AbCd1234')
     expect(window.loadURL).toHaveBeenCalledWith(LICHESS_IMPORT_URL)
     expect(window.destroyed).toBe(true)
   })

@@ -36,7 +36,7 @@ type ReviewWindow = Window & {
 export function installReviewButtons(): void {
   const marker = 'data-chess-desktop-review-on-lichess'
   const selector =
-    'a.cc-button-component[href*="/analysis/game/"][aria-label="Game Review"], a.game-accuracy-review-button[href*="/analysis/game/"]'
+    'a[class*="cc-button-component"][href*="/analysis/game/"][aria-label="Game Review"], a.game-accuracy-review-button[href*="/analysis/game/"]'
   const stateWindow = window as ReviewWindow
 
   stateWindow.__chessDesktopLichessReview?.destroy()

@@ -11,7 +11,7 @@ describe('Chess.com Lichess review buttons', () => {
 
   it('adds full and compact actions beside review buttons', () => {
     document.body.innerHTML = `
-      <a class="cc-button-component cc-button-primary" aria-label="Game Review"
+      <a class="cc-button-component_08ae8e4 cc-button-primary_08ae8e4" aria-label="Game Review"
         href="/analysis/game/live/123?tab=review">Game Review</a>
       <a class="cc-button-component game-accuracy-review-button"
         href="/analysis/game/daily/456?flip=true">Review</a>

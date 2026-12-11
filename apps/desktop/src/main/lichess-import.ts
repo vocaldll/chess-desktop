@@ -62,8 +62,9 @@ export function importGameOnLichess(pgn: string): Promise<string> {
     }
 
     const finishIfGame = (url: string): void => {
-      if (submitted && lichessGameKey(url)) {
-        finish(null, url)
+      const game = submitted ? lichessGameKey(url) : null
+      if (game) {
+        finish(null, new URL(game, SITES.lichess.startUrl).toString())
       }
     }
 
