@@ -172,51 +172,60 @@ export class NumberedArrowsController {
   private syncFrame = 0
   private arrowOrder: string[] = []
 
-  constructor(private readonly document: Document) {
-    document.addEventListener('mousedown', this.onMouseDown, true)
-    document.addEventListener('mouseup', this.onMouseUp, true)
-    document.addEventListener('mousemove', this.onMouseMove, true)
-  }
+  constructor(private readonly document: Document) {}
 
   configure(update: NumberedArrowsUpdate): void {
-    const siteChanged = this.siteId !== update.siteId
+    if (!update.enabled || this.siteId !== update.siteId) {
+      this.destroy()
+    }
+
     this.siteId = update.siteId
-    this.enabled = update.enabled
-
-    if (siteChanged || !this.enabled) {
-      this.reset()
-    }
-
-    if (this.enabled) {
-      this.sync()
-    }
-  }
-
-  destroy(): void {
-    this.document.removeEventListener('mousedown', this.onMouseDown, true)
-    this.document.removeEventListener('mouseup', this.onMouseUp, true)
-    this.document.removeEventListener('mousemove', this.onMouseMove, true)
-    this.reset()
-  }
-
-  private readonly onMouseDown = (event: MouseEvent): void => {
-    if (this.enabled && event.button === RIGHT_BUTTON) {
-      this.drawing = true
-    }
-  }
-
-  private readonly onMouseUp = (event: MouseEvent): void => {
-    if (!this.enabled || event.button !== RIGHT_BUTTON) {
+    if (!update.enabled) {
       return
     }
 
+    if (!this.enabled) {
+      this.enabled = true
+      this.document.addEventListener('mousedown', this.onMouseDown, true)
+    }
+    this.sync()
+  }
+
+  destroy(): void {
+    this.enabled = false
+    this.document.removeEventListener('mousedown', this.onMouseDown, true)
+    this.stopDrawing()
+    cancelAnimationFrame(this.syncFrame)
+    this.syncFrame = 0
+    this.arrowOrder = []
+    this.disconnectObservers()
+    this.removeOverlay()
+  }
+
+  private readonly onMouseDown = (event: MouseEvent): void => {
+    if (event.button === RIGHT_BUTTON) {
+      this.drawing = true
+      this.document.addEventListener('mouseup', this.onMouseUp, true)
+      this.document.addEventListener('mousemove', this.onMouseMove, true)
+    }
+  }
+
+  private stopDrawing(): void {
     this.drawing = false
-    this.scheduleSync(true)
+    this.document.removeEventListener('mouseup', this.onMouseUp, true)
+    this.document.removeEventListener('mousemove', this.onMouseMove, true)
+  }
+
+  private readonly onMouseUp = (event: MouseEvent): void => {
+    if (event.button === RIGHT_BUTTON) {
+      this.stopDrawing()
+      this.scheduleSync(true)
+    }
   }
 
   private readonly onMouseMove = (event: MouseEvent): void => {
-    if (this.drawing && (event.buttons & RIGHT_BUTTON_HELD) === 0) {
-      this.drawing = false
+    if ((event.buttons & RIGHT_BUTTON_HELD) === 0) {
+      this.stopDrawing()
       this.scheduleSync(true)
     }
   }
@@ -365,15 +374,6 @@ export class NumberedArrowsController {
     text.setAttribute('stroke-linejoin', 'round')
     text.textContent = String(number)
     return text
-  }
-
-  private reset(): void {
-    cancelAnimationFrame(this.syncFrame)
-    this.syncFrame = 0
-    this.drawing = false
-    this.arrowOrder = []
-    this.disconnectObservers()
-    this.removeOverlay()
   }
 
   private disconnectObservers(): void {

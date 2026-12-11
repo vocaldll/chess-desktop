@@ -68,6 +68,22 @@ afterEach(() => {
 })
 
 describe('numbered native arrows', () => {
+  it('tracks mouse movement only while drawing with the right button', () => {
+    const page = document.implementation.createHTMLDocument()
+    const add = vi.spyOn(page, 'addEventListener')
+    const remove = vi.spyOn(page, 'removeEventListener')
+    controller = new NumberedArrowsController(page)
+    expect(add).not.toHaveBeenCalled()
+    controller.configure({ enabled: true, siteId: 'chesscom' })
+    page.dispatchEvent(new MouseEvent('mousedown', { button: 0 }))
+    expect(add).not.toHaveBeenCalledWith('mousemove', expect.any(Function), true)
+    page.dispatchEvent(new MouseEvent('mousedown', { button: 2 }))
+    expect(add).toHaveBeenCalledWith('mousemove', expect.any(Function), true)
+    controller.configure({ enabled: false, siteId: 'chesscom' })
+    expect(remove).toHaveBeenCalledWith('mousemove', expect.any(Function), true)
+    expect(remove).toHaveBeenCalledWith('mousedown', expect.any(Function), true)
+  })
+
   it('uses the rendered Chess.com arrowhead instead of mouse coordinates', async () => {
     document.body.innerHTML = `
       <wc-chess-board class="board">
