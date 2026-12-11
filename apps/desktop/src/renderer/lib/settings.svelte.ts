@@ -11,8 +11,12 @@ class SettingsStore {
   loaded = $state(false)
 
   async load(): Promise<void> {
-    this.current = await window.api.settings.getAll()
-    this.initialAcceleration = this.current.hardwareAcceleration
+    const [current, startupAcceleration] = await Promise.all([
+      window.api.settings.getAll(),
+      window.api.settings.startupAcceleration(),
+    ])
+    this.current = current
+    this.initialAcceleration = startupAcceleration
     initializeRendererErrorReporting(this.current.anonymousErrorReporting)
     this.loaded = true
   }

@@ -44,6 +44,12 @@ describe('settings IPC', () => {
     expect(handler(IPC.settings.getAll)()).toBe(defaultSettings)
   })
 
+  it('keeps the startup preference available after a renderer reload', () => {
+    mocks.getSettings.mockReturnValue({ ...defaultSettings, hardwareAcceleration: false })
+    expect(handler(IPC.settings.startupAcceleration)()).toBe(true)
+    expect(handler(IPC.settings.getAll)()).toMatchObject({ hardwareAcceleration: false })
+  })
+
   it('rejects unknown setting keys', () => {
     expect(() => handler(IPC.settings.set)({}, 'not-a-setting', true)).toThrow(
       'Unknown setting: not-a-setting',

@@ -7,6 +7,8 @@ import { getSettings, setSetting } from '../store'
 import type { RendererIpc } from './renderer'
 
 export function registerSettingsIpc(ipc: RendererIpc, getWindow: () => BrowserWindow | null): void {
+  const startupAcceleration = getSettings().hardwareAcceleration
+  ipc.handle(IPC.settings.startupAcceleration, () => startupAcceleration)
   ipc.handle(IPC.settings.getAll, () => getSettings())
 
   ipc.handle(IPC.settings.set, (_event, key: unknown, value: unknown) => {

@@ -13,7 +13,9 @@ vi.mock('./error-reporting', () => ({
 
 async function freshSettings() {
   vi.resetModules()
-  window.api = { settings: { getAll, set } } as unknown as typeof window.api
+  window.api = {
+    settings: { getAll, set, startupAcceleration: async () => true },
+  } as unknown as typeof window.api
   return (await import('./settings.svelte')).settings
 }
 

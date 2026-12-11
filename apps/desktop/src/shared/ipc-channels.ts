@@ -16,6 +16,7 @@ export const IPC = {
   },
   settings: {
     getAll: 'settings:get-all',
+    startupAcceleration: 'settings:startup-acceleration',
     set: 'settings:set',
   },
   audio: {

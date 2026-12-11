@@ -50,6 +50,8 @@ const api = {
       ipcRenderer.send(IPC.shortcuts.recording, recording),
   },
   settings: {
+    startupAcceleration: (): Promise<boolean> =>
+      ipcRenderer.invoke(IPC.settings.startupAcceleration),
     getAll: (): Promise<Settings> => ipcRenderer.invoke(IPC.settings.getAll),
     set: <K extends SettingKey>(key: K, value: Settings[K]): Promise<Settings> =>
       ipcRenderer.invoke(IPC.settings.set, key, value),
