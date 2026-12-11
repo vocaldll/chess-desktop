@@ -10,14 +10,14 @@ interface TestSettings {
 }
 
 async function readSettings(): Promise<TestSettings> {
-  return browser.executeAsync<TestSettings, []>((done) => {
+  return browser.execute(() => {
     const api = (
       window as typeof window & {
         api: { settings: { getAll: () => Promise<TestSettings> } }
       }
     ).api
 
-    api.settings.getAll().then((settings) => done(settings))
+    return api.settings.getAll()
   })
 }
 
@@ -81,10 +81,18 @@ describe('Chess Desktop', () => {
         scrollHeight: body.scrollHeight,
       }
     })
-    expect(settingsLayout.columnCounts).toEqual([2, 2, 2])
+    expect(settingsLayout.columnCounts).toEqual([2, 2, 2, 2])
     expect(settingsLayout.scrollHeight).toBeLessThanOrEqual(settingsLayout.clientHeight)
     await expect(settingsDialog.$('aria/Keyboard shortcuts')).toBeDisplayed()
-    await expect(settingsDialog.$('.privacy-option input')).toBeSelected()
+    await expect(
+      settingsDialog.$('input[aria-label="Send anonymous crash reports"]'),
+    ).toBeSelected()
+    const acceleration = settingsDialog.$('input[aria-label="Hardware acceleration"]')
+    await expect(acceleration).toBeSelected()
+    await acceleration.click()
+    await expect(settingsDialog.$('button=Restart now')).toBeDisplayed()
+    await acceleration.click()
+    await expect(settingsDialog.$('button=Restart now')).not.toExist()
     await expect(
       settingsDialog.$(
         'aria/Beta: Discord status detection is still being tested and may sometimes be inaccurate.',
