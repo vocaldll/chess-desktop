@@ -104,16 +104,20 @@ export function installReviewButtons(): void {
   }
 
   const observer = new MutationObserver((mutations) => {
-    if (
-      mutations.some(
-        (mutation) =>
-          [...mutation.addedNodes].some(containsReviewLink) ||
-          [...mutation.removedNodes].some(
-            (node) => containsReviewLink(node) || containsReviewButton(node),
-          ),
-      )
-    ) {
-      schedule()
+    for (const mutation of mutations) {
+      if (mutation.target instanceof Element && mutation.target.closest('wc-chess-board')) {
+        continue
+      }
+
+      if (
+        [...mutation.addedNodes].some(containsReviewLink) ||
+        [...mutation.removedNodes].some(
+          (node) => containsReviewLink(node) || containsReviewButton(node),
+        )
+      ) {
+        schedule()
+        break
+      }
     }
   })
   observer.observe(document.documentElement, { childList: true, subtree: true })

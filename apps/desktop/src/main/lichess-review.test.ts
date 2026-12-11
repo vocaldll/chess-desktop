@@ -49,6 +49,18 @@ describe('Chess.com Lichess review buttons', () => {
     })
   })
 
+  it('skips selector searches on moving pieces', async () => {
+    const board = document.createElement('wc-chess-board')
+    document.body.append(board)
+    installReviewButtons()
+    const piece = document.createElement('div')
+    const query = vi.spyOn(piece, 'querySelector')
+    board.append(piece)
+    piece.remove()
+    await Promise.resolve()
+    expect(query).not.toHaveBeenCalled()
+  })
+
   it('ignores unrelated page mutations', async () => {
     installReviewButtons()
     const query = vi.spyOn(document, 'querySelectorAll')

@@ -166,6 +166,10 @@ function buildScript({
 
     const relevantMutation = (mutation) => {
       if (mutation.type === 'childList') {
+        if (mutation.target instanceof Element && mutation.target.closest('wc-chess-board, cg-board')) {
+          return false
+        }
+
         const touchesWatchedElement = (node) => {
           if (node.nodeType === Node.TEXT_NODE) {
             return Boolean(node.parentElement && node.parentElement.closest(WATCH_SELECTOR))

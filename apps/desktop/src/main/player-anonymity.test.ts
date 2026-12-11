@@ -661,6 +661,20 @@ describe('Chess.com game messages', () => {
     })
   })
 
+  it('skips player searches on pieces added to the board', async () => {
+    const dom = render(
+      `${chesscomPage('TestRival', 'TestSelf')}<wc-chess-board></wc-chess-board>`,
+      'chesscom',
+    )
+    const piece = dom.window.document.createElement('div')
+    const query = vi.spyOn(piece, 'querySelector')
+    const board = dom.window.document.querySelector('wc-chess-board')
+    expect(board).toBeTruthy()
+    board?.append(piece)
+    await Promise.resolve()
+    expect(query).not.toHaveBeenCalled()
+  })
+
   it('ignores unrelated page mutations', async () => {
     const dom = render(chesscomPage('TestRival', 'TestSelf'), 'chesscom')
     dom.window.document.documentElement.removeAttribute(SELF_MARKER)
