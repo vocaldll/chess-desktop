@@ -51,6 +51,8 @@ jobs:
           if-no-files-found: ignore
 
       - run: pnpm build:desktop
+        env:
+          SENTRY_BUILD_CHECK: '1'
 
       - run: pnpm build:web
 

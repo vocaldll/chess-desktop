@@ -14,8 +14,10 @@ const uploadSourceMaps = Boolean(
   process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT,
 )
 
-function sourceMapPlugins(outputDirectory: 'main' | 'renderer') {
-  if (!uploadSourceMaps) {
+const buildSourceMaps = uploadSourceMaps || process.env.SENTRY_BUILD_CHECK === '1'
+
+function sourceMapPlugins() {
+  if (!buildSourceMaps) {
     return []
   }
 
@@ -24,13 +26,17 @@ function sourceMapPlugins(outputDirectory: 'main' | 'renderer') {
     org: process.env.SENTRY_ORG,
     project: process.env.SENTRY_PROJECT,
     telemetry: false,
+    // The Node SDK also reads this placeholder as an object property, which breaks replacement.
+    injectModuleVersions: false,
     release: {
       name: sentryRelease,
-      setCommits: { auto: true, ignoreMissing: true },
+      create: uploadSourceMaps,
+      finalize: uploadSourceMaps,
+      setCommits: uploadSourceMaps ? { auto: true, ignoreMissing: true } : undefined,
     },
     sourcemaps: {
-      assets: `./out/${outputDirectory}/**/*.{js,map}`,
-      filesToDeleteAfterUpload: `./out/${outputDirectory}/**/*.map`,
+      upload: uploadSourceMaps,
+      delete: true,
     },
   })
 }
@@ -46,9 +52,9 @@ export default defineConfig({
     resolve: {
       alias: { '@chess-desktop/tokens': tokens },
     },
-    plugins: sourceMapPlugins('main'),
+    plugins: sourceMapPlugins(),
     build: {
-      sourcemap: uploadSourceMaps ? 'hidden' : false,
+      sourcemap: buildSourceMaps ? 'hidden' : false,
       rollupOptions: {
         input: resolve(__dirname, 'src/main/index.ts'),
         external: nodeExternals,
@@ -79,10 +85,10 @@ export default defineConfig({
     },
     plugins: [
       svelte({ configFile: resolve(__dirname, 'svelte.config.mjs') }),
-      ...sourceMapPlugins('renderer'),
+      ...sourceMapPlugins(),
     ],
     build: {
-      sourcemap: uploadSourceMaps ? 'hidden' : false,
+      sourcemap: buildSourceMaps ? 'hidden' : false,
       rollupOptions: {
         input: resolve(__dirname, 'src/renderer/index.html'),
       },
