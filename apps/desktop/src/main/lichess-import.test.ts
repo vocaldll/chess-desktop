@@ -145,12 +145,12 @@ describe('hidden Lichess import window', () => {
     expect(window.destroyed).toBe(true)
   })
 
-  it('rejects navigation away from Lichess', async () => {
+  it.each(['will-navigate', 'will-redirect'])('rejects %s away from Lichess', async (name) => {
     const result = importGameOnLichess('[Event "Test"]')
     const rejection = expect(result).rejects.toThrow('left the expected site')
-    const event = { preventDefault: vi.fn() }
+    const event = { preventDefault: vi.fn(), url: 'https://example.com/', isMainFrame: true }
 
-    latestWindow().webContents.emit('will-navigate', event, 'https://example.com/')
+    latestWindow().webContents.emit(name, event, event.url)
 
     await rejection
     expect(event.preventDefault).toHaveBeenCalledOnce()

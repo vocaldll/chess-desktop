@@ -22,7 +22,6 @@ describe('site URL validation', () => {
   it.each([
     ['chesscom', 'https://chess.com/'],
     ['chesscom', 'https://www.chess.com/play/online'],
-    ['chesscom', 'http://support.chess.com/article'],
     ['lichess', 'https://lichess.org/'],
     ['lichess', 'https://api.lichess.org/api'],
   ] as const)('accepts %s URL %s', (siteId, url) => {
@@ -33,6 +32,7 @@ describe('site URL validation', () => {
     ['chesscom', 'https://chess.com.example.org/'],
     ['chesscom', 'https://evilchess.com/'],
     ['chesscom', 'https://chess.com@evil.example/'],
+    ['chesscom', 'http://support.chess.com/article'],
     ['chesscom', 'ftp://chess.com/game'],
     ['chesscom', 'javascript:alert(1)'],
     ['lichess', 'https://notlichess.org/'],
@@ -47,7 +47,7 @@ describe('last site URL coercion', () => {
     expect(
       coerceLastSiteUrls({
         chesscom: 'https://www.chess.com/game/live/123',
-        lichess: 'https://lichess.org/abcdefgh',
+        lichess: 'http://lichess.org/abcdefgh',
       }),
     ).toEqual({
       chesscom: 'https://www.chess.com/game/live/123',
@@ -77,7 +77,7 @@ describe('site input normalization', () => {
     ['/play/online', 'https://www.chess.com/play/online'],
     [' chess.com/puzzles ', 'https://chess.com/puzzles'],
     ['https://support.chess.com/article', 'https://support.chess.com/article'],
-    ['HTTP://CHESS.COM/game', 'HTTP://CHESS.COM/game'],
+    ['HTTP://CHESS.COM/game', 'https://CHESS.COM/game'],
   ])('normalizes %j', (input, expected) => {
     expect(normalizeSiteInput('chesscom', input)).toBe(expected)
   })

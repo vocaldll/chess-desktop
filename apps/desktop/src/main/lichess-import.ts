@@ -69,10 +69,16 @@ export function importGameOnLichess(pgn: string): Promise<string> {
     }
 
     contents.setWindowOpenHandler(() => ({ action: 'deny' }))
-    contents.on('will-navigate', (event, url) => {
+    const guardNavigation = (event: Electron.Event, url: string): void => {
       if (!isSiteURL('lichess', url)) {
         event.preventDefault()
         finish(new Error('Lichess import left the expected site'))
+      }
+    }
+    contents.on('will-navigate', guardNavigation)
+    contents.on('will-redirect', (event) => {
+      if (event.isMainFrame) {
+        guardNavigation(event, event.url)
       }
     })
     contents.on('did-navigate', (_event, url) => finishIfGame(url))

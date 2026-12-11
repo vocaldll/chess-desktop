@@ -51,7 +51,7 @@ export function isSiteURL(siteId: SiteId, value: string): boolean {
     return false
   }
 
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+  if (url.protocol !== 'https:') {
     return false
   }
 
@@ -65,8 +65,11 @@ export function coerceLastSiteUrls(raw: unknown): LastSiteUrls {
 
   for (const id of SITE_ORDER) {
     const value = source[id]
-    if (typeof value === 'string' && isSiteURL(id, value)) {
-      result[id] = value
+    if (typeof value === 'string') {
+      const secure = value.replace(/^http:/i, 'https:')
+      if (isSiteURL(id, secure)) {
+        result[id] = secure
+      }
     }
   }
 
@@ -85,7 +88,7 @@ export function normalizeSiteInput(siteId: SiteId, raw: string): string | null {
   if (value.startsWith('/')) {
     candidate = new URL(value, SITES[siteId].startUrl).toString()
   } else if (/^https?:\/\//i.test(value)) {
-    candidate = value
+    candidate = value.replace(/^http:/i, 'https:')
   } else {
     candidate = `https://${value}`
   }

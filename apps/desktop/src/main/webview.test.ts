@@ -390,6 +390,21 @@ describe('webview event scoping', () => {
     expect(contents.userAgent).toContain('Chrome/')
   })
 
+  it.each([
+    ['https://example.com/', true],
+    ['https://lichess.org/', true],
+    ['http://www.chess.com/', true],
+    ['https://www.chess.com/home', false],
+  ])('checks main-frame redirects to %s before loading them', async (url, blocked) => {
+    const contents = new FakeContents()
+    await configure(contents)
+    const event = { url, isMainFrame: true, preventDefault: vi.fn() }
+    contents.emit('will-redirect', event)
+    expect(event.preventDefault).toHaveBeenCalledTimes(blocked ? 1 : 0)
+    expect(contents.loadURL).not.toHaveBeenCalled()
+    expect(mocks.openExternal).not.toHaveBeenCalled()
+  })
+
   it('restarts redirects that cross into Google sign-in under the matching user agent', async () => {
     const contents = new FakeContents()
     await configure(contents)

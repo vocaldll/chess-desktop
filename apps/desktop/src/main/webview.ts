@@ -234,6 +234,7 @@ function userAgentFor(url: string): string {
 export function hardenWebviewAttachment(host: WebContents): void {
   host.on('will-attach-webview', (_event, webPreferences, params) => {
     webPreferences.preload = join(__dirname, '../preload/webview.js')
+    webPreferences.sandbox = true
     webPreferences.nodeIntegration = false
     webPreferences.contextIsolation = true
 
@@ -270,6 +271,7 @@ function configure(contents: WebContents, getWindow: () => BrowserWindow | null)
 
   contents.on('did-start-navigation', ({ url, isMainFrame, isSameDocument }) => {
     if (isMainFrame && !isSameDocument) {
+      claimSiteContents(contents, url)
       contents.setUserAgent(userAgentFor(url))
     }
   })
@@ -279,7 +281,17 @@ function configure(contents: WebContents, getWindow: () => BrowserWindow | null)
   contents.on('will-redirect', (event) => {
     const { url, isMainFrame } = event
 
-    if (isMainFrame && contents.getUserAgent() !== userAgentFor(url)) {
+    if (!isMainFrame) {
+      return
+    }
+
+    const siteId = siteIdForContents(contents)
+    if (!siteId || (!isSiteURL(siteId, url) && !isGoogleSignInURL(url))) {
+      event.preventDefault()
+      return
+    }
+
+    if (contents.getUserAgent() !== userAgentFor(url)) {
       event.preventDefault()
       contents.loadURL(url).catch(() => undefined)
     }
