@@ -1,0 +1,165 @@
+<script lang="ts">
+  import { onDestroy, type Snippet } from 'svelte'
+
+  interface Props {
+    id: string
+    status: Snippet
+    title: string
+    description: string
+    confirmLabel: string
+    cancelLabel: string
+    emphasizeCancel?: boolean
+    onRespond: (confirmed: boolean) => void
+  }
+
+  let {
+    id,
+    status,
+    title,
+    description,
+    confirmLabel,
+    cancelLabel,
+    emphasizeCancel = false,
+    onRespond
+  }: Props = $props()
+  let dialog: HTMLDialogElement
+  let cancelButton: HTMLButtonElement
+
+  export function show(): void {
+    dialog.showModal()
+    cancelButton.focus()
+    window.api.shortcuts.setRecording(true)
+  }
+
+  function respond(confirmed: boolean): void {
+    dialog.close()
+    window.api.shortcuts.setRecording(false)
+    onRespond(confirmed)
+  }
+
+  onDestroy(() => {
+    if (dialog.open) window.api.shortcuts.setRecording(false)
+  })
+</script>
+
+<dialog
+  bind:this={dialog}
+  aria-labelledby="{id}-title"
+  aria-describedby="{id}-description"
+  onkeydown={(event) => event.stopPropagation()}
+  oncancel={(event) => {
+    event.preventDefault()
+    respond(false)
+  }}
+>
+  <div class="body">
+    <div class="status">{@render status()}</div>
+    <h2 id="{id}-title">{title}</h2>
+    <p id="{id}-description">{description}</p>
+  </div>
+  <footer>
+    <button
+      type="button"
+      bind:this={cancelButton}
+      class={emphasizeCancel ? 'primary' : 'secondary'}
+      onclick={() => respond(false)}
+    >{cancelLabel}</button>
+    <button
+      type="button"
+      class={emphasizeCancel ? 'secondary' : 'primary'}
+      onclick={() => respond(true)}
+    >{confirmLabel}</button>
+  </footer>
+</dialog>
+
+<style>
+  dialog {
+    width: min(420px, calc(100vw - 48px));
+    padding: 0;
+    color: var(--cd-text);
+    background: var(--cd-surface);
+    border: 1px solid var(--cd-border);
+    border-radius: var(--cd-radius-lg);
+    box-shadow: var(--cd-shadow-modal);
+  }
+
+  dialog::backdrop {
+    background: rgba(0, 0, 0, 0.55);
+  }
+
+  .body {
+    padding: var(--cd-space-6);
+  }
+
+  .status {
+    display: flex;
+    align-items: center;
+    gap: var(--cd-space-2);
+    color: var(--cd-accent);
+    font-size: var(--cd-font-size-sm);
+    font-weight: 500;
+  }
+
+  h2 {
+    margin: var(--cd-space-4) 0 var(--cd-space-2);
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    margin: 0;
+    color: var(--cd-text-muted);
+    font-size: var(--cd-font-size);
+    line-height: 1.6;
+  }
+
+  footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--cd-space-3);
+    padding: var(--cd-space-4) var(--cd-space-6);
+    border-top: 1px solid var(--cd-border);
+  }
+
+  button {
+    min-height: 36px;
+    padding: 8px 14px;
+    border: 1px solid transparent;
+    border-radius: var(--cd-radius);
+    font-size: var(--cd-font-size-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--cd-transition), color var(--cd-transition);
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--cd-accent);
+    outline-offset: 3px;
+  }
+
+  .secondary {
+    order: -1;
+    border-color: var(--cd-border);
+    background: transparent;
+    color: var(--cd-text-muted);
+  }
+
+  .secondary:hover {
+    background: var(--cd-surface-raised);
+    color: var(--cd-text);
+  }
+
+  .primary {
+    background: var(--cd-accent);
+    color: var(--cd-accent-contrast);
+  }
+
+  .primary:hover {
+    background: var(--cd-accent-hover);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    button { transition: none; }
+  }
+</style>

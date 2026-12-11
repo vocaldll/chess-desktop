@@ -1,6 +1,7 @@
 <script lang="ts">
   import ArrowLeft from '@lucide/svelte/icons/arrow-left'
   import Keyboard from '@lucide/svelte/icons/keyboard'
+  import RotateCw from '@lucide/svelte/icons/rotate-cw'
   import X from '@lucide/svelte/icons/x'
   import {
     normalizeShortcutKey,
@@ -11,6 +12,7 @@
     type ShortcutBinding,
     shortcutChordMatchesBinding
   } from '$shared/shortcuts'
+  import ConfirmationDialog from './ConfirmationDialog.svelte'
   import Key from './Key.svelte'
   import GitHubMark from './marks/GitHubMark.svelte'
   import { settings } from './settings.svelte'
@@ -24,7 +26,17 @@
 
   let { open, onClose }: Props = $props()
 
-  function restart(): void {
+  let restartDialog = $state<ConfirmationDialog>()
+
+  async function setHardwareAcceleration(value: boolean): Promise<void> {
+    await settings.set('hardwareAcceleration', value)
+    if (open && settings.current.hardwareAcceleration !== settings.initialAcceleration) {
+      restartDialog?.show()
+    }
+  }
+
+  function restart(confirmed: boolean): void {
+    if (!confirmed) return
     onClose()
     window.api.window.restart()
   }
@@ -557,14 +569,11 @@
                   <div class="description">
                     Turn off if pieces lag. Requires restart.
                   </div>
-                  {#if settings.current.hardwareAcceleration !== settings.initialAcceleration}
-                    <button type="button" class="restart" onclick={restart}>Restart now</button>
-                  {/if}
                 </div>
                 <Toggle
                   label="Hardware acceleration"
                   checked={settings.current.hardwareAcceleration}
-                  onchange={(value) => settings.set('hardwareAcceleration', value)}
+                  onchange={setHardwareAcceleration}
                 />
               </div>
               <div class="row">
@@ -586,6 +595,18 @@
       {/if}
     </div>
   </div>
+
+  <ConfirmationDialog
+    bind:this={restartDialog}
+    id="restart"
+    title="Restart Chess Desktop?"
+    description="Restart now to apply the change, or keep playing and restart later."
+    confirmLabel="Restart now"
+    cancelLabel="Later"
+    onRespond={restart}
+  >
+    {#snippet status()}<RotateCw size={15} strokeWidth={1.8} /> Hardware acceleration{/snippet}
+  </ConfirmationDialog>
 {/if}
 
 <style>
@@ -969,13 +990,6 @@
     font-size: var(--cd-font-size-sm);
     color: var(--cd-text-muted);
     line-height: 1.4;
-  }
-
-  .restart {
-    margin-top: var(--cd-space-2);
-    background: transparent;
-    color: var(--cd-accent);
-    cursor: pointer;
   }
 
   @keyframes fade {

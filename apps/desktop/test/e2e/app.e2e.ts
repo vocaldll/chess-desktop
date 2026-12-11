@@ -90,9 +90,16 @@ describe('Chess Desktop', () => {
     const acceleration = settingsDialog.$('input[aria-label="Hardware acceleration"]')
     await expect(acceleration).toBeSelected()
     await acceleration.click()
-    await expect(settingsDialog.$('button=Restart now')).toBeDisplayed()
+    const restartDialog = $('dialog[aria-labelledby="restart-title"]')
+    await expect(restartDialog.$('button=Restart now')).toBeDisplayed()
+    await expect(restartDialog.$('button=Later')).toBeFocused()
+    await browser.keys('Escape')
+    await expect(restartDialog).not.toBeDisplayed()
+    await expect(settingsDialog).toBeDisplayed()
+    await expect(acceleration).not.toBeSelected()
     await acceleration.click()
-    await expect(settingsDialog.$('button=Restart now')).not.toExist()
+    await expect(acceleration).toBeSelected()
+    await expect(restartDialog).not.toBeDisplayed()
     await expect(
       settingsDialog.$(
         'aria/Beta: Discord status detection is still being tested and may sometimes be inaccurate.',
