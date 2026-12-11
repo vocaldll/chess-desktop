@@ -82,6 +82,15 @@ describe('guest webview preload', () => {
     })
   })
 
+  it('reports an unreadable PGN after navigating from game history', async () => {
+    document.body.innerHTML = `<button aria-label="Share"></button>
+      <div id="share-modal"><dialog open><div pgn="invalid"></div></dialog></div>`
+    electron.on.mock.calls.find(([channel]) => channel === 'review-on-lichess-continue')?.[1]()
+    await vi.waitFor(() => {
+      expect(electron.sendToHost).toHaveBeenCalledWith('review-on-lichess-failed')
+    })
+  })
+
   it('requests an internal navigation for a different Chess.com game', () => {
     history.replaceState({}, '', '/analysis/game/live/123')
     document.body.innerHTML = `

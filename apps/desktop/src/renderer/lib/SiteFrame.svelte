@@ -10,6 +10,7 @@
   import { isSiteURL, SITES, type SiteId } from '$shared/sites'
   import { activeGame } from './active-game.svelte'
   import { browser } from './browser.svelte'
+  import { notices } from './notices.svelte'
   import type { GuestIpcMessageEvent, SiteWebviewElement } from './webview-element'
 
   let { siteId, active }: { siteId: SiteId; active: boolean } = $props()
@@ -29,6 +30,9 @@
     browser.attach(webview)
 
     const sync = () => browser.syncHistory(siteId)
+    const reviewError = (title: string) => {
+      notices.show({ source: 'review-error', icon: 'review-error', title, keys: [], action: '' })
+    }
     const onDomReady = () => {
       sync()
 
@@ -52,6 +56,11 @@
         return
       }
 
+      if (message.channel === REVIEW_ON_LICHESS_FAILED_CHANNEL) {
+        reviewError("Couldn't read this game from Chess.com. Try again.")
+        return
+      }
+
       if (message.channel === REVIEW_ON_LICHESS_NAVIGATE_CHANNEL) {
         const game = typeof payload === 'string' ? chesscomGameKey(payload) : null
         if (!game || typeof payload !== 'string' || !isSiteURL('chesscom', payload)) {
@@ -62,6 +71,7 @@
         void webview.loadURL(payload).catch(() => {
           pendingReviewGame = ''
           if (webview.isConnected) {
+            reviewError("Couldn't open this game on Chess.com. Try again.")
             webview.send(REVIEW_ON_LICHESS_FAILED_CHANNEL)
           }
         })
@@ -77,8 +87,11 @@
           const url = await window.api.reviewOnLichess.start(payload)
           browser.setRememberedUrl('lichess', url)
           await activeGame.switchTo('lichess')
-        } catch {
+        } catch (error) {
           if (webview.isConnected) {
+            reviewError(error instanceof Error && error.message.endsWith('Lichess import timed out')
+              ? 'Lichess import timed out. Try again.'
+              : "Couldn't import this game to Lichess. Try again.")
             webview.send(REVIEW_ON_LICHESS_FAILED_CHANNEL)
           }
         }

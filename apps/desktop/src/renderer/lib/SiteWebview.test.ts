@@ -3,6 +3,7 @@ import { tick } from 'svelte'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { defaultSettings } from '$shared/settings'
 import { activeGame } from './active-game.svelte'
+import { notices } from './notices.svelte'
 import SiteWebview from './SiteWebview.svelte'
 import { settings } from './settings.svelte'
 
@@ -20,6 +21,14 @@ describe('SiteWebview', () => {
         onLoadError: () => () => undefined,
       },
     } as unknown as typeof window.api
+  })
+
+  it('shows a review failure even without a button on the current page', () => {
+    const { container } = render(SiteWebview)
+    container.querySelector('webview')?.dispatchEvent(
+      Object.assign(new Event('ipc-message'), { channel: 'review-on-lichess-failed', args: [] }),
+    )
+    expect(notices.current?.title).toContain("Couldn't read this game")
   })
 
   it('keeps a retained game webview mounted while another site is active', async () => {

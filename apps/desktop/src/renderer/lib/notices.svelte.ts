@@ -1,6 +1,13 @@
-export type NoticeSource = 'fullscreen' | 'mute' | 'always-on-top' | 'site-switch'
+export type NoticeSource = 'review-error' | 'fullscreen' | 'mute' | 'always-on-top' | 'site-switch'
 
-export type NoticeIcon = 'fullscreen' | 'sound-on' | 'sound-off' | 'pin' | 'pin-off' | 'site-switch'
+export type NoticeIcon =
+  | 'review-error'
+  | 'fullscreen'
+  | 'sound-on'
+  | 'sound-off'
+  | 'pin'
+  | 'pin-off'
+  | 'site-switch'
 
 export interface Notice {
   source: NoticeSource

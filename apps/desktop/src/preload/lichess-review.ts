@@ -94,6 +94,7 @@ async function sendCurrentGameToLichess(button?: HTMLButtonElement): Promise<voi
     return
   }
 
+  ipcRenderer.sendToHost(REVIEW_ON_LICHESS_FAILED_CHANNEL)
   if (button?.isConnected) {
     button.disabled = false
     button.removeAttribute('aria-busy')

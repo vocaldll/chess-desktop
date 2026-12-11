@@ -1,5 +1,6 @@
 <script lang="ts">
   import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right'
+  import CircleAlert from '@lucide/svelte/icons/circle-alert'
   import Maximize from '@lucide/svelte/icons/maximize'
   import Pin from '@lucide/svelte/icons/pin'
   import PinOff from '@lucide/svelte/icons/pin-off'
@@ -14,6 +15,7 @@
   const STROKE = 1.8
 
   const icons = {
+    'review-error': CircleAlert,
     fullscreen: Maximize,
     pin: Pin,
     'pin-off': PinOff,
