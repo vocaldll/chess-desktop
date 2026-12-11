@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { backgroundColor } from '@chess-desktop/tokens'
 import { app, BrowserWindow, type IpcMainEvent, ipcMain, type Rectangle, screen } from 'electron'
 import { IPC } from '../shared/ipc-channels'
+import { isAppRenderer } from './ipc/renderer'
 import { getSettings, getWindowBounds, setWindowBounds } from './store'
 import { hasOngoingGame } from './webview'
 
@@ -60,6 +61,9 @@ export function createMainWindow(): BrowserWindow {
     },
   })
 
+  window.webContents.on('will-navigate', (event) => event.preventDefault())
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+
   if (wasMaximized) {
     window.maximize()
   }
@@ -93,8 +97,7 @@ export function createMainWindow(): BrowserWindow {
 
   const restart = (event: IpcMainEvent): void => {
     if (
-      event.sender !== window.webContents ||
-      event.senderFrame !== window.webContents.mainFrame ||
+      !isAppRenderer(event, window) ||
       confirmingClose ||
       awaitingCloseResponse ||
       closeConfirmed
@@ -107,11 +110,7 @@ export function createMainWindow(): BrowserWindow {
   }
 
   const respondToClose = (event: IpcMainEvent, confirmed: unknown): void => {
-    if (
-      event.sender !== window.webContents ||
-      !awaitingCloseResponse ||
-      typeof confirmed !== 'boolean'
-    ) {
+    if (!isAppRenderer(event, window) || !awaitingCloseResponse || typeof confirmed !== 'boolean') {
       return
     }
 

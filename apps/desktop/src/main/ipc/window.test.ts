@@ -35,7 +35,7 @@ describe('window IPC', () => {
       close: vi.fn(),
       isMaximized: vi.fn().mockReturnValue(false),
     }
-    registerWindowIpc(() => window as never)
+    registerWindowIpc(mocks, () => window as never)
 
     registration(mocks.on, IPC.window.minimize)()
     registration(mocks.on, IPC.window.toggleMaximize)()
@@ -53,7 +53,7 @@ describe('window IPC', () => {
   })
 
   it('is safe while no window exists', () => {
-    registerWindowIpc(() => null)
+    registerWindowIpc(mocks, () => null)
 
     expect(() => registration(mocks.on, IPC.window.toggleMaximize)()).not.toThrow()
     expect(registration(mocks.handle, IPC.window.isMaximized)()).toBe(false)

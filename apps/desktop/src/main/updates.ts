@@ -1,6 +1,7 @@
-import { app, type BrowserWindow, ipcMain } from 'electron'
+import { app, type BrowserWindow } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { type AppUpdateCheckResult, type AppUpdateInfo, IPC } from '../shared/ipc-channels'
+import { rendererIpc } from './ipc/renderer'
 
 const CHECK_INTERVAL = 1000 * 60 * 60
 let downloadedVersion: string | null = null
@@ -38,8 +39,9 @@ async function checkForUpdates(): Promise<AppUpdateCheckResult> {
 }
 
 export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
-  ipcMain.handle(IPC.updates.info, updateInfo)
-  ipcMain.handle(IPC.updates.check, checkForUpdates)
+  const ipc = rendererIpc(getWindow)
+  ipc.handle(IPC.updates.info, updateInfo)
+  ipc.handle(IPC.updates.check, checkForUpdates)
 
   if (!canCheckForUpdates()) {
     return
@@ -49,7 +51,7 @@ export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
 
   let installing = false
 
-  ipcMain.on(IPC.updates.install, () => {
+  ipc.on(IPC.updates.install, () => {
     if (!downloadedVersion || installing) {
       return
     }

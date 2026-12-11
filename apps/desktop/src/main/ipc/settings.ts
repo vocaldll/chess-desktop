@@ -1,14 +1,15 @@
-import { type BrowserWindow, ipcMain } from 'electron'
+import type { BrowserWindow } from 'electron'
 import { IPC } from '../../shared/ipc-channels'
 import { isSettingKey, isValidSettingValue } from '../../shared/settings'
 import { setErrorReportingEnabled } from '../error-reporting'
 import { applySetting } from '../settings-effects'
 import { getSettings, setSetting } from '../store'
+import type { RendererIpc } from './renderer'
 
-export function registerSettingsIpc(getWindow: () => BrowserWindow | null): void {
-  ipcMain.handle(IPC.settings.getAll, () => getSettings())
+export function registerSettingsIpc(ipc: RendererIpc, getWindow: () => BrowserWindow | null): void {
+  ipc.handle(IPC.settings.getAll, () => getSettings())
 
-  ipcMain.handle(IPC.settings.set, (_event, key: unknown, value: unknown) => {
+  ipc.handle(IPC.settings.set, (_event, key: unknown, value: unknown) => {
     if (!isSettingKey(key)) {
       throw new Error(`Unknown setting: ${String(key)}`)
     }

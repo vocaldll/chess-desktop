@@ -48,7 +48,7 @@ describe('supporting IPC services', () => {
   it('routes volume updates to the active site contents', () => {
     const contents = { id: 'site' }
     mocks.getSiteWebContents.mockReturnValue(contents)
-    registerAudioIpc()
+    registerAudioIpc(mocks)
 
     registered(mocks.on, IPC.audio.setVolume)({}, 45)
 
@@ -61,13 +61,13 @@ describe('supporting IPC services', () => {
       lichess: 'https://lichess.org/training',
     }
     mocks.getLastSiteUrls.mockReturnValue(urls)
-    registerWebviewIpc()
+    registerWebviewIpc(mocks)
 
     expect(registered(mocks.handle, IPC.webview.getLastSiteUrls)()).toBe(urls)
   })
 
   it('opens the repository in the system browser', () => {
-    registerLinksIpc()
+    registerLinksIpc(mocks)
 
     registered(mocks.on, IPC.links.openRepository)()
 
@@ -78,7 +78,7 @@ describe('supporting IPC services', () => {
     const pgn = '[Event "Live Chess"]\n[Result "1-0"]\n\n1. e4 e5 1-0'
     const url = 'https://lichess.org/AbCd1234'
     mocks.importGameOnLichess.mockResolvedValue(url)
-    registerLichessReviewIpc()
+    registerLichessReviewIpc(mocks)
     const start = registered(mocks.handle, IPC.reviewOnLichess.start)
 
     await expect(start({}, 'invalid')).rejects.toThrow('Invalid PGN')

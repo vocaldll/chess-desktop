@@ -3,6 +3,7 @@ import { defaultSettings } from '../../shared/settings'
 
 const mocks = vi.hoisted(() => ({
   handle: vi.fn(),
+  on: vi.fn(),
   applySetting: vi.fn(),
   setErrorReportingEnabled: vi.fn(),
   getSettings: vi.fn(),
@@ -36,7 +37,7 @@ describe('settings IPC', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.getSettings.mockReturnValue(defaultSettings)
-    registerSettingsIpc(() => ({ id: 'window' }) as never)
+    registerSettingsIpc(mocks, () => ({ id: 'window' }) as never)
   })
 
   it('returns all persisted settings', () => {
@@ -62,7 +63,7 @@ describe('settings IPC', () => {
     const window = { id: 'window' }
     mocks.setSetting.mockReturnValue(updated)
     mocks.handle.mockClear()
-    registerSettingsIpc(() => window as never)
+    registerSettingsIpc(mocks, () => window as never)
 
     expect(handler(IPC.settings.set)({}, 'volume', 40)).toBe(updated)
     expect(mocks.setSetting).toHaveBeenCalledWith('volume', 40)

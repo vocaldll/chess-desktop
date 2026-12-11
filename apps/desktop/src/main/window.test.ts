@@ -24,7 +24,7 @@ vi.mock('electron', () => ({
   ipcMain: { on: mocks.ipcOn, removeListener: mocks.ipcRemoveListener },
   BrowserWindow: class {
     readonly handlers = new Map<string, (...args: unknown[]) => void>()
-    readonly webContents = { send: vi.fn() }
+    readonly webContents = { send: vi.fn(), on: vi.fn(), setWindowOpenHandler: vi.fn() }
     readonly maximize = vi.fn()
     readonly show = vi.fn()
     readonly close = vi.fn(() => this.handlers.get('close')?.({ preventDefault: vi.fn() }))

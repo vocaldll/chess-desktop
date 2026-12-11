@@ -18,6 +18,9 @@ vi.mock('electron', () => ({
   app: mocks.app,
   ipcMain: { handle: mocks.ipcHandle, on: mocks.ipcOn },
 }))
+vi.mock('./ipc/renderer', () => ({
+  rendererIpc: () => ({ handle: mocks.ipcHandle, on: mocks.ipcOn }),
+}))
 vi.mock('electron-updater', () => ({
   autoUpdater: {
     logger: console,

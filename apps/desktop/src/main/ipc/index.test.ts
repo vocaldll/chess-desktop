@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
+  ipc: { on: vi.fn(), handle: vi.fn() },
   registerAudioIpc: vi.fn(),
   registerLichessReviewIpc: vi.fn(),
   registerLinksIpc: vi.fn(),
@@ -9,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   registerWindowIpc: vi.fn(),
 }))
 
+vi.mock('./renderer', () => ({ rendererIpc: () => mocks.ipc }))
 vi.mock('./audio', () => ({ registerAudioIpc: mocks.registerAudioIpc }))
 vi.mock('./lichess-review', () => ({ registerLichessReviewIpc: mocks.registerLichessReviewIpc }))
 vi.mock('./links', () => ({ registerLinksIpc: mocks.registerLinksIpc }))
@@ -24,11 +26,11 @@ describe('IPC registration', () => {
 
     registerIpc(getWindow)
 
-    expect(mocks.registerWindowIpc).toHaveBeenCalledWith(getWindow)
-    expect(mocks.registerSettingsIpc).toHaveBeenCalledWith(getWindow)
-    expect(mocks.registerWebviewIpc).toHaveBeenCalledOnce()
-    expect(mocks.registerAudioIpc).toHaveBeenCalledOnce()
-    expect(mocks.registerLinksIpc).toHaveBeenCalledOnce()
-    expect(mocks.registerLichessReviewIpc).toHaveBeenCalledOnce()
+    expect(mocks.registerWindowIpc).toHaveBeenCalledWith(mocks.ipc, getWindow)
+    expect(mocks.registerSettingsIpc).toHaveBeenCalledWith(mocks.ipc, getWindow)
+    expect(mocks.registerWebviewIpc).toHaveBeenCalledWith(mocks.ipc)
+    expect(mocks.registerAudioIpc).toHaveBeenCalledWith(mocks.ipc)
+    expect(mocks.registerLinksIpc).toHaveBeenCalledWith(mocks.ipc)
+    expect(mocks.registerLichessReviewIpc).toHaveBeenCalledWith(mocks.ipc)
   })
 })

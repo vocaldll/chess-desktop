@@ -6,6 +6,7 @@ import {
   type ShortcutAction,
   shortcutChordMatchesBinding,
 } from '../shared/shortcuts'
+import { isAppRenderer } from './ipc/renderer'
 import { getSettings } from './store'
 
 let recordingContentsId: number | null = null
@@ -35,7 +36,7 @@ function matchCommand(input: Input): ShortcutAction | null {
 
 export function registerShortcuts(getWindow: () => BrowserWindow | null): void {
   ipcMain.on(IPC.shortcuts.recording, (event, recording: unknown) => {
-    if (event.sender !== getWindow()?.webContents) {
+    if (!isAppRenderer(event, getWindow())) {
       return
     }
 
