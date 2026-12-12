@@ -1,34 +1,34 @@
 packages:
-  - "apps/*"
-  - "packages/*"
+  - 'apps/*'
+  - 'packages/*'
 
 nodeLinker: hoisted
 
 allowBuilds:
   electron: true
   esbuild: true
-  "@biomejs/biome": true
+  '@biomejs/biome': true
   edgedriver: false
   geckodriver: false
 
 minimumReleaseAgeExclude:
-  - "@biomejs/biome@2.5.7"
-  - "@biomejs/cli-darwin-arm64@2.5.7"
-  - "@biomejs/cli-darwin-x64@2.5.7"
-  - "@biomejs/cli-linux-arm64-musl@2.5.7"
-  - "@biomejs/cli-linux-arm64@2.5.7"
-  - "@biomejs/cli-linux-x64-musl@2.5.7"
-  - "@biomejs/cli-linux-x64@2.5.7"
-  - "@biomejs/cli-win32-arm64@2.5.7"
-  - "@biomejs/cli-win32-x64@2.5.7"
+  - '@biomejs/biome@2.5.7'
+  - '@biomejs/cli-darwin-arm64@2.5.7'
+  - '@biomejs/cli-darwin-x64@2.5.7'
+  - '@biomejs/cli-linux-arm64-musl@2.5.7'
+  - '@biomejs/cli-linux-arm64@2.5.7'
+  - '@biomejs/cli-linux-x64-musl@2.5.7'
+  - '@biomejs/cli-linux-x64@2.5.7'
+  - '@biomejs/cli-win32-arm64@2.5.7'
+  - '@biomejs/cli-win32-x64@2.5.7'
 
 overrides:
-  "@wdio/electron-service@10.4.1>@wdio/globals": 10.2.0
-  "app-builder-lib@26>tar": ^8.0.2
-  "node-gyp@12>tar": ^8.0.2
-  "mocha@12>glob": ^14.0.6
-  "minimatch@>=7 <11.0.8": ^11.0.8
-  "css-what@6": ^8.1.0
-  "@electron/asar@3": ^4.3.4
+  '@wdio/electron-service@10.4.1>@wdio/globals': 10.2.0
+  'app-builder-lib@26>tar': ^8.0.2
+  'node-gyp@12>tar': ^8.0.2
+  'mocha@12>glob': ^14.0.6
+  'minimatch@>=7 <11.0.8': ^11.0.8
+  'css-what@6': ^8.1.0
+  '@electron/asar@3': ^4.3.4
   # The Windows installer uses NSIS. Squirrel pulls in an obsolete rimraf and glob.
-  "app-builder-lib@26>electron-builder-squirrel-windows": "-"
+  'app-builder-lib@26>electron-builder-squirrel-windows': '-'
