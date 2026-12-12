@@ -16,13 +16,15 @@ cargo run --release --locked
 
 Click the pawn or knight to switch sites. Enter a URL for the active site or a path such as `/play`. Enter `/` to go home or press Escape to cancel an edit. The gear opens settings for page zoom, chat and ratings. Changes apply to both sites and save immediately. Escape, the close button and a click outside the dialog return to the page.
 
+Discord Rich Presence is off by default. Enable it in Settings to share the active site, activity and elapsed session time through the local Discord desktop client. The status includes the site logo and a link to Chess Desktop. Page URLs, game IDs and player names stay out of the status. Turning it off or quitting the app clears the activity.
+
 ## Implementation
 
 [GPUI Kit](https://gpui-kit.com/docs/webview/) renders the black title bar, address input, window controls and modal. Its experimental webview component manages [Wry](https://docs.rs/wry/) child views, including resizing, focus and GTK event processing. Wry uses WebView2 on Windows and WebKitGTK on Linux. On Windows the child can cover GPUI overlays, so opening settings hides the child without navigating away. The page can continue running while hidden, including game clocks.
 
 Each site has its own persistent browser profile under `chess-desktop-native` in the user's local data directory. On Windows this is `%LOCALAPPDATA%\chess-desktop-native`. The app does not import Electron cookies or settings. Each site loads on first use and stays resident until exit. The app allows HTTPS navigation to the selected domain and its subdomains. Popups, downloads, external navigation and permission requests are blocked, so third-party login flows may fail.
 
-The app injects a small visibility script after page loads and when preferences change. The selectors depend on each website's markup. The prototype does not yet detect games, warn before closing a game, restore the last page, or implement the rest of the Electron integrations. Use a disposable session for testing.
+The app injects a small visibility script after page loads and when preferences change. With Discord enabled, it checks the active site's URL every three seconds and inspects board controls on game pages to distinguish playing, watching and reviewing. Detection can be inaccurate when site markup changes. The prototype does not yet warn before closing a game or restore the last page. Use a disposable session for testing.
 
 ## Check a change
 

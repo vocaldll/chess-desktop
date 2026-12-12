@@ -1,19 +1,22 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
-#[cfg(test)]
 mod activity;
-#[cfg(test)]
 mod discord;
 mod loading;
 mod settings;
 mod site;
 mod titlebar;
 
-use std::{collections::HashMap, time::Instant};
+use std::{
+    collections::HashMap,
+    time::{Duration, Instant},
+};
 
+use activity::Detector;
 use anyhow::Result;
+use discord::{Discord, Presence};
 use gpui_kit::{
-    App, Bounds, Entity, Focusable, Window, WindowBounds, WindowOptions,
+    App, Bounds, Entity, Focusable, Task, Window, WindowBounds, WindowOptions,
     component::{Theme, ThemeMode, TitleBar, input::InputState},
     prelude::*,
     px, rgb, size,
@@ -137,10 +140,11 @@ impl Page {
                         if !allowed {
                             return;
                         }
-                        if desktop.active == site
-                            && !desktop.address.focus_handle(cx).is_focused(window)
-                        {
-                            desktop.sync_address(window, cx);
+                        if desktop.active == site {
+                            desktop.track_presence(cx);
+                            if !desktop.address.focus_handle(cx).is_focused(window) {
+                                desktop.sync_address(window, cx);
+                            }
                         }
                         if let Err(error) = desktop.settings.apply(&desktop.pages[&site], cx) {
                             eprintln!("Could not apply settings: {error:#}");
@@ -172,10 +176,42 @@ struct Desktop {
     active: Site,
     pages: HashMap<Site, Page>,
     settings: Settings,
+    discord: Discord,
+    presence_task: Option<Task<()>>,
     error: Option<String>,
 }
 
 impl Desktop {
+    fn track_presence(&mut self, cx: &mut Context<Self>) {
+        // Dropping the previous task also discards pending probes from the old page.
+        self.presence_task = None;
+        if !self.settings.discord_rpc_enabled {
+            if let Err(error) = self.discord.update(None) {
+                eprintln!("Could not clear Discord activity: {error}");
+            }
+            return;
+        }
+        let site = self.active;
+        let Some(page) = self.pages.get(&site) else {
+            return;
+        };
+        let view = page.view.clone();
+        self.presence_task = Some(cx.spawn(async move |desktop, cx| {
+            let mut detector = Detector::default();
+            loop {
+                // In-page navigation can change the URL without a page load event.
+                if let Some(activity) = detector.detect(site, &view, cx).await {
+                    let _ = desktop.update(cx, |desktop, _| {
+                        if let Err(error) = desktop.discord.update(Some(Presence(site, activity))) {
+                            eprintln!("Could not start Discord activity: {error}");
+                        }
+                    });
+                }
+                cx.background_executor().timer(Duration::from_secs(3)).await;
+            }
+        }));
+    }
+
     fn select(&mut self, site: Site, window: &mut Window, cx: &mut Context<Self>) {
         self.address_hint = None;
         if let Err(error) = self.show(site, window, cx) {
@@ -187,6 +223,7 @@ impl Desktop {
         } else {
             self.error = None;
             self.sync_address(window, cx);
+            self.track_presence(cx);
         }
         cx.notify();
     }
@@ -250,6 +287,8 @@ fn main() -> Result<()> {
                     active: Site::ChessCom,
                     pages: HashMap::new(),
                     settings,
+                    discord: Discord::default(),
+                    presence_task: None,
                     error: None,
                 };
                 desktop.select(Site::ChessCom, window, cx);

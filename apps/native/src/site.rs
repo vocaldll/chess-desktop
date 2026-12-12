@@ -47,10 +47,12 @@ impl Site {
     }
 
     pub fn allows(self, address: &str) -> bool {
-        let Ok(url) = Url::parse(address) else {
-            return false;
-        };
-        url.scheme() == "https"
+        self.allowed_url(address).is_some()
+    }
+
+    pub fn allowed_url(self, address: &str) -> Option<Url> {
+        let url = Url::parse(address).ok()?;
+        (url.scheme() == "https"
             && url.username().is_empty()
             && url.password().is_none()
             && url.domain().is_some_and(|host| {
@@ -58,7 +60,8 @@ impl Site {
                     || host
                         .strip_suffix(self.domain())
                         .is_some_and(|prefix| prefix.ends_with('.'))
-            })
+            }))
+        .then_some(url)
     }
 }
 

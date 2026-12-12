@@ -17,6 +17,7 @@ const ZOOM: [u16; 11] = [50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200];
 #[derive(Clone, Copy, Deserialize, Serialize, PartialEq, Debug)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
+    pub discord_rpc_enabled: bool,
     hide_chat: bool,
     hide_ratings: bool,
     zoom: u16,
@@ -25,6 +26,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            discord_rpc_enabled: false,
             hide_chat: false,
             hide_ratings: false,
             zoom: 100,
@@ -79,11 +81,15 @@ impl Settings {
 
 impl Desktop {
     fn apply_settings(&mut self, settings: Settings, cx: &mut Context<Self>) {
+        let discord_changed = self.settings.discord_rpc_enabled != settings.discord_rpc_enabled;
         self.settings = settings;
         self.error = settings
             .save()
             .err()
             .map(|_| "Could not save settings.".into());
+        if discord_changed {
+            self.track_presence(cx);
+        }
         for page in self.pages.values() {
             if let Err(error) = settings.apply(page, cx) {
                 eprintln!("Could not apply settings: {error:#}");
@@ -187,6 +193,13 @@ impl Desktop {
                             "Hide game chat on both sites.",
                             current.hide_chat,
                             |s, v| s.hide_chat = v,
+                        ))
+                        .child(div().h_px().bg(cx.theme().border))
+                        .child(toggle(
+                            "Discord Rich Presence",
+                            "Share your activity and active site on Discord.",
+                            current.discord_rpc_enabled,
+                            |s, v| s.discord_rpc_enabled = v,
                         )),
                 )
         });
@@ -211,6 +224,20 @@ fn setting_row(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn discord_is_opt_in_for_new_and_existing_profiles() {
+        assert!(!Settings::default().discord_rpc_enabled);
+        let mut settings = Settings::parse(br#"{"zoom":125,"hideChat":true}"#);
+        assert!(!settings.discord_rpc_enabled);
+        settings.discord_rpc_enabled = true;
+        let saved = serde_json::to_vec(&settings).unwrap();
+        assert_eq!(Settings::parse(&saved), settings);
+        assert_eq!(
+            serde_json::to_value(settings).unwrap()["discordRpcEnabled"],
+            true
+        );
+    }
 
     #[test]
     fn restores_preferences_and_defaults_missing_or_invalid_values() {

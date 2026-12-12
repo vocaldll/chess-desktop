@@ -1,3 +1,7 @@
+use std::time::Duration;
+
+use gpui_kit::{AsyncApp, Entity, FutureExt};
+use gpui_webview::WebView;
 use serde::Deserialize;
 use url::Url;
 
@@ -17,13 +21,13 @@ pub enum Activity {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Route {
+enum Route {
     Page(Activity),
     Game(GameKind),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum GameKind {
+enum GameKind {
     ChessCom,
     Archive,
     Solo,
@@ -32,7 +36,7 @@ pub enum GameKind {
 }
 
 impl Route {
-    pub fn from_url(site: Site, url: &Url) -> Self {
+    fn from_url(site: Site, url: &Url) -> Self {
         use Activity::*;
         use Route::*;
         let mut path = url.path().trim_start_matches('/').split('/');
@@ -96,7 +100,7 @@ impl Route {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum Role {
+enum Role {
     #[default]
     Unknown,
     Playing,
@@ -105,8 +109,62 @@ pub enum Role {
     Aborted,
 }
 
+#[derive(Default)]
+pub struct Detector {
+    last_path: String,
+    roles: RoleTracker,
+}
+
+impl Detector {
+    pub async fn detect(
+        &mut self,
+        site: Site,
+        view: &Entity<WebView>,
+        cx: &AsyncApp,
+    ) -> Option<Activity> {
+        let current_url = || view.read_with(cx, |view, _| view.raw().url().ok());
+        let address = current_url()?;
+        let url = site.allowed_url(&address)?;
+        if self.last_path != url.path() {
+            self.roles = RoleTracker::default();
+            self.last_path = url.path().to_owned();
+        }
+        match Route::from_url(site, &url) {
+            Route::Page(activity) => Some(activity),
+            Route::Game(game) => {
+                let role = probe(view, cx).await;
+                if current_url()? != address {
+                    return None;
+                }
+                self.roles.observe(role).map(|role| game.activity(role))
+            }
+        }
+    }
+}
+
+async fn probe(view: &Entity<WebView>, cx: &AsyncApp) -> Role {
+    let (sender, receiver) = async_channel::bounded(1);
+    let result = view.read_with(cx, |view, _| {
+        view.raw()
+            .evaluate_script_with_callback(include_str!("game-role.js"), move |json| {
+                let _ = sender.try_send(serde_json::from_str(&json).unwrap_or_default());
+            })
+    });
+    if result.is_err() {
+        return Role::Unknown;
+    }
+    match receiver
+        .recv()
+        .with_timeout(Duration::from_secs(2), cx.background_executor())
+        .await
+    {
+        Ok(Ok(role)) => role,
+        _ => Role::Unknown,
+    }
+}
+
 impl GameKind {
-    pub fn activity(self, role: Role) -> Activity {
+    fn activity(self, role: Role) -> Activity {
         use Activity::*;
         match (self, role) {
             (_, Role::Playing) => Playing,
@@ -122,14 +180,14 @@ impl GameKind {
 
 /// Board controls can disappear briefly during a move or while the site renders.
 #[derive(Default)]
-pub struct RoleTracker {
+struct RoleTracker {
     confirmed: Option<Role>,
     non_player: u8,
     unknown: u8,
 }
 
 impl RoleTracker {
-    pub fn observe(&mut self, role: Role) -> Option<Role> {
+    fn observe(&mut self, role: Role) -> Option<Role> {
         use Role::*;
         if role == Unknown {
             self.non_player = 0;
@@ -205,6 +263,19 @@ mod tests {
             assert_eq!(game.activity(Role::Finished), Reviewing);
         }
         assert_eq!(GameKind::LichessPlayer.activity(Role::Aborted), Browsing);
+    }
+
+    #[test]
+    fn waits_for_board_readiness_and_keeps_confirmed_roles() {
+        let mut tracker = RoleTracker::default();
+        assert_eq!(tracker.observe(Role::Unknown), None);
+        assert_eq!(tracker.observe(Role::Unknown), None);
+        assert_eq!(tracker.observe(Role::Unknown), Some(Role::Unknown));
+        assert_eq!(tracker.observe(Role::Spectating), Some(Role::Unknown));
+        assert_eq!(tracker.observe(Role::Spectating), Some(Role::Spectating));
+        for _ in 0..3 {
+            assert_eq!(tracker.observe(Role::Unknown), Some(Role::Spectating));
+        }
     }
 
     #[test]
