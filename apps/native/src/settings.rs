@@ -155,7 +155,11 @@ impl Desktop {
                         .child(
                             setting_row("Page zoom", "Scale both chess websites.", cx).child(
                                 h_flex()
-                                    .gap_2()
+                                    .rounded_lg()
+                                    .bg(rgb(0x171717))
+                                    .p_0p5()
+                                    .gap_1()
+                                    .text_sm()
                                     .child(step(
                                         "Zoom out",
                                         IconName::Minus,
@@ -170,13 +174,14 @@ impl Desktop {
                                     .child(step("Zoom in", IconName::Plus, ZOOM.get(index + 1))),
                             ),
                         )
-                        .child(div().my_2().h_px().bg(cx.theme().border))
+                        .child(div().h_px().bg(cx.theme().border))
                         .child(toggle(
                             "Hide ratings",
                             "Hide both players’ ratings.",
                             current.hide_ratings,
                             |s, v| s.hide_ratings = v,
                         ))
+                        .child(div().h_px().bg(cx.theme().border))
                         .child(toggle(
                             "Hide chat",
                             "Hide game chat on both sites.",
