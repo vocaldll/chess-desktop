@@ -28,11 +28,31 @@ impl Site {
         }
     }
 
+    pub fn address(self, input: &str) -> Option<String> {
+        let value = input.trim();
+        if value.is_empty() {
+            return None;
+        }
+        let mut url = if value.starts_with('/') {
+            Url::parse(self.home()).ok()?.join(value).ok()?
+        } else if value.contains("://") {
+            Url::parse(value).ok()?
+        } else {
+            Url::parse(&format!("https://{value}")).ok()?
+        };
+        if url.scheme() == "http" {
+            url.set_scheme("https").ok()?;
+        }
+        self.allows(url.as_str()).then(|| url.into())
+    }
+
     pub fn allows(self, address: &str) -> bool {
         let Ok(url) = Url::parse(address) else {
             return false;
         };
         url.scheme() == "https"
+            && url.username().is_empty()
+            && url.password().is_none()
             && url.domain().is_some_and(|host| {
                 host == self.domain()
                     || host
@@ -45,6 +65,31 @@ impl Site {
 #[cfg(test)]
 mod tests {
     use super::Site::*;
+
+    #[test]
+    fn addresses_stay_within_the_selected_site() {
+        assert_eq!(
+            ChessCom.address(" /play ").as_deref(),
+            Some("https://www.chess.com/play")
+        );
+        assert_eq!(
+            Lichess.address("lichess.org/tv").as_deref(),
+            Some("https://lichess.org/tv")
+        );
+        assert_eq!(
+            Lichess.address("http://lichess.org").as_deref(),
+            Some(Lichess.home())
+        );
+        for value in [
+            "",
+            "//example.org",
+            "https://chess.com",
+            "https://example.org@lichess.org",
+            "javascript:alert(1)",
+        ] {
+            assert!(Lichess.address(value).is_none());
+        }
+    }
 
     #[test]
     fn each_profile_only_accepts_its_own_https_sites() {

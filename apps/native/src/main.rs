@@ -1,13 +1,16 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod site;
+mod titlebar;
 
 use std::collections::HashMap;
 
 use anyhow::{Context as _, Result};
 use gpui_kit::{
-    App, Bounds, Div, Entity, Stateful, Window, WindowBounds, WindowOptions, div, prelude::*, px,
-    rgb, size,
+    App, Bounds, Entity, Window, WindowBounds, WindowOptions,
+    component::{Theme, ThemeMode, TitleBar, input::InputState},
+    prelude::*,
+    px, size,
 };
 use gpui_webview::WebView;
 use site::Site;
@@ -47,9 +50,12 @@ impl Page {
             .with_background_color((14, 14, 14, 255))
             .with_url(site.home());
         let view = WebView::build(builder, window, cx)?;
-        cx.spawn(async move |desktop, cx| {
+        cx.spawn_in(window, async move |desktop, cx| {
             while events.recv().await.is_ok() {
-                let _ = desktop.update(cx, |desktop, cx| {
+                let _ = desktop.update_in(cx, |desktop, window, cx| {
+                    if desktop.active == site {
+                        desktop.sync_address(window, cx);
+                    }
                     if desktop.hide_chat {
                         desktop.pages[&site].set_chat_hidden(true, cx);
                     }
@@ -76,6 +82,7 @@ impl Page {
 }
 
 struct Desktop {
+    address: Entity<InputState>,
     active: Site,
     pages: HashMap<Site, Page>,
     hide_chat: bool,
@@ -92,6 +99,7 @@ impl Desktop {
             ));
         } else {
             self.error = None;
+            self.sync_address(window, cx);
         }
         cx.notify();
     }
@@ -108,84 +116,6 @@ impl Desktop {
         }
         self.pages[&site].view.read(cx).set_visible(true)?;
         Ok(())
-    }
-}
-
-fn button(label: &'static str) -> Stateful<Div> {
-    div()
-        .id(label)
-        .cursor_pointer()
-        .rounded_md()
-        .px_3()
-        .py_1()
-        .hover(|button| button.bg(rgb(0x404040)))
-        .child(label)
-}
-
-impl Render for Desktop {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut toolbar = div()
-            .flex()
-            .items_center()
-            .gap_1()
-            .px_3()
-            .h(px(48.))
-            .flex_none();
-        for site in [Site::ChessCom, Site::Lichess] {
-            toolbar = toolbar.child(
-                button(site.name())
-                    .when(site == self.active, |button| button.bg(rgb(0x343434)))
-                    .on_click(
-                        cx.listener(move |this, _, window, cx| this.select(site, window, cx)),
-                    ),
-            );
-        }
-        if let Some(page) = self.pages.get(&self.active) {
-            toolbar = toolbar.child(div().mx_2().w_px().h_5().bg(rgb(0x404040)));
-            let site = self.active;
-            let navigation = |label, action: fn(&mut WebView, Site) -> Result<()>| {
-                let view = page.view.clone();
-                button(label).on_click(move |_, _, cx| {
-                    if let Err(error) = view.update(cx, |view, _| action(view, site)) {
-                        eprintln!("{label} failed: {error:#}");
-                    }
-                })
-            };
-            toolbar = toolbar
-                .child(navigation("Back", |view, _| view.back()))
-                .child(navigation("Forward", |view, _| view.forward()))
-                .child(navigation("Reload", |view, _| Ok(view.raw().reload()?)))
-                .child(navigation("Home", |view, site| {
-                    Ok(view.raw().load_url(site.home())?)
-                }))
-                .child(div().flex_1())
-                .child(
-                    button(if self.hide_chat {
-                        "Show chat"
-                    } else {
-                        "Hide chat"
-                    })
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.hide_chat = !this.hide_chat;
-                        for page in this.pages.values() {
-                            page.set_chat_hidden(this.hide_chat, cx);
-                        }
-                        cx.notify();
-                    })),
-                );
-        }
-        div()
-            .flex()
-            .flex_col()
-            .size_full()
-            .bg(rgb(0x0e0e0e))
-            .text_color(rgb(0xf0f0f0))
-            .text_sm()
-            .child(toolbar)
-            .children(self.error.clone())
-            .when_some(self.pages.get(&self.active), |root, page| {
-                root.child(div().flex_1().min_h_0().child(page.view.clone()))
-            })
     }
 }
 
@@ -206,8 +136,9 @@ fn main() -> Result<()> {
     #[cfg(not(target_os = "linux"))]
     let app = gpui_kit::application();
 
-    app.run(|cx| {
+    app.with_assets(gpui_kit::assets::Assets).run(|cx| {
         gpui_kit::init(cx);
+        Theme::change(ThemeMode::Dark, None, cx);
         cx.on_window_closed(|cx, _| cx.quit()).detach();
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
@@ -216,12 +147,13 @@ fn main() -> Result<()> {
                 cx,
             ))),
             window_min_size: Some(size(px(800.), px(600.))),
-            ..Default::default()
+            ..TitleBar::window_options()
         };
         let open = gpui_kit::open_window(options, cx, |window, cx| {
             window.set_window_title("Chess Desktop");
             cx.new(|cx| {
                 let mut desktop = Desktop {
+                    address: Desktop::address_bar(window, cx),
                     active: Site::ChessCom,
                     pages: HashMap::new(),
                     hide_chat: false,

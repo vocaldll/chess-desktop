@@ -975,6 +975,8 @@ dependencies = [
  "gpui-kit",
  "gpui-webview",
  "gtk",
+ "serde",
+ "serde_json",
  "url",
  "wry",
 ]
