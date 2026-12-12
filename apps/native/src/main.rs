@@ -1,5 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod progress;
 mod settings;
 mod site;
 mod titlebar;
@@ -14,17 +15,22 @@ use gpui_kit::{
     px, rgb, size,
 };
 use gpui_webview::WebView;
+use progress::ProgressBar;
 use settings::Settings;
 use site::Site;
 use wry::{NewWindowResponse, PageLoadEvent, PermissionResponse, WebContext, WebViewBuilder};
 
 struct Page {
     view: Entity<WebView>,
+    progress: Entity<ProgressBar>,
     _context: WebContext,
 }
 
 enum PageEvent {
-    Loaded,
+    Started,
+    Finished {
+        allowed: bool,
+    },
     #[cfg(target_os = "windows")]
     Focused,
 }
@@ -43,12 +49,26 @@ impl Page {
         let (sender, events) = async_channel::unbounded();
         #[cfg(target_os = "windows")]
         let focus_sender = sender.clone();
+        #[cfg(target_os = "windows")]
+        let navigation_sender = sender.clone();
         let builder = WebViewBuilder::new_with_web_context(&mut context)
-            .with_navigation_handler(move |url| site.allows(&url))
-            .with_on_page_load_handler(move |event, url| {
-                if matches!(event, PageLoadEvent::Finished) && site.allows(&url) {
-                    let _ = sender.try_send(PageEvent::Loaded);
+            .with_navigation_handler(move |url| {
+                let allowed = site.allows(&url);
+                // WebView2 reports content loading only after the server responds.
+                #[cfg(target_os = "windows")]
+                if allowed {
+                    let _ = navigation_sender.try_send(PageEvent::Started);
                 }
+                allowed
+            })
+            .with_on_page_load_handler(move |event, url| {
+                let allowed = site.allows(&url);
+                let event = match event {
+                    PageLoadEvent::Started if allowed => PageEvent::Started,
+                    PageLoadEvent::Started => return,
+                    PageLoadEvent::Finished => PageEvent::Finished { allowed },
+                };
+                let _ = sender.try_send(event);
             })
             .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
             .with_permission_handler(|_| PermissionResponse::Deny)
@@ -74,7 +94,16 @@ impl Page {
         cx.spawn_in(window, async move |desktop, cx| {
             while let Ok(event) = events.recv().await {
                 let _ = desktop.update_in(cx, |desktop, window, cx| match event {
-                    PageEvent::Loaded => {
+                    PageEvent::Started => {
+                        desktop.pages[&site].progress.update(cx, ProgressBar::start);
+                    }
+                    PageEvent::Finished { allowed } => {
+                        desktop.pages[&site]
+                            .progress
+                            .update(cx, ProgressBar::finish);
+                        if !allowed {
+                            return;
+                        }
                         if desktop.active == site
                             && !desktop.address.focus_handle(cx).is_focused(window)
                         {
@@ -98,6 +127,7 @@ impl Page {
         .detach();
         Ok(Self {
             view: cx.new(|_| view),
+            progress: cx.new(|_| ProgressBar::default()),
             _context: context,
         })
     }

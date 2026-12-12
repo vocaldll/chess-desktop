@@ -221,7 +221,15 @@ impl Render for Desktop {
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground)
             .text_sm()
-            .child(self.title_bar(window, cx))
+            .child(
+                div()
+                    .relative()
+                    .flex_none()
+                    .child(self.title_bar(window, cx))
+                    .when_some(self.pages.get(&self.active), |bar, page| {
+                        bar.child(page.progress.clone())
+                    }),
+            )
             .when_some(self.error.clone(), |root, message| {
                 root.child(
                     h_flex()
