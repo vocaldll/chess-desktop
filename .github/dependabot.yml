@@ -11,13 +11,13 @@ updates:
           - electron-*
       webdriverio:
         patterns:
-          - '@wdio/*'
+          - "@wdio/*"
       sentry:
         patterns:
-          - '@sentry/*'
+          - "@sentry/*"
       other-updates:
         patterns:
-          - '*'
+          - "*"
         update-types:
           - minor
           - patch
@@ -28,4 +28,4 @@ updates:
     groups:
       actions:
         patterns:
-          - '*'
+          - "*"
