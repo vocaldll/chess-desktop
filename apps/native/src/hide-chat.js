@@ -1,4 +1,4 @@
-(() => {
+;(() => {
   const id = 'chess-desktop-hide-chat'
   if (!document.head || document.getElementById(id)) return
 
