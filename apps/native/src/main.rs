@@ -5,7 +5,10 @@ mod site;
 use std::collections::HashMap;
 
 use anyhow::{Context as _, Result};
-use gpui_kit::{App, Entity, Window, WindowOptions, div, prelude::*, px, rgb, size};
+use gpui_kit::{
+    App, Bounds, Div, Entity, Stateful, Window, WindowBounds, WindowOptions, div, prelude::*, px,
+    rgb, size,
+};
 use gpui_webview::WebView;
 use site::Site;
 use wry::{NewWindowResponse, PermissionResponse, WebContext, WebViewBuilder};
@@ -74,6 +77,17 @@ impl Desktop {
     }
 }
 
+fn button(label: &'static str) -> Stateful<Div> {
+    div()
+        .id(label)
+        .cursor_pointer()
+        .rounded_md()
+        .px_3()
+        .py_1()
+        .hover(|button| button.bg(rgb(0x404040)))
+        .child(label)
+}
+
 impl Render for Desktop {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut toolbar = div()
@@ -85,19 +99,31 @@ impl Render for Desktop {
             .flex_none();
         for site in [Site::ChessCom, Site::Lichess] {
             toolbar = toolbar.child(
-                div()
-                    .id(site.name())
-                    .cursor_pointer()
-                    .rounded_md()
-                    .px_3()
-                    .py_1()
+                button(site.name())
                     .when(site == self.active, |button| button.bg(rgb(0x343434)))
-                    .hover(|button| button.bg(rgb(0x404040)))
-                    .child(site.name())
                     .on_click(
                         cx.listener(move |this, _, window, cx| this.select(site, window, cx)),
                     ),
             );
+        }
+        if let Some(page) = self.pages.get(&self.active) {
+            toolbar = toolbar.child(div().mx_2().w_px().h_5().bg(rgb(0x404040)));
+            let site = self.active;
+            let navigation = |label, action: fn(&mut WebView, Site) -> Result<()>| {
+                let view = page.view.clone();
+                button(label).on_click(move |_, _, cx| {
+                    if let Err(error) = view.update(cx, |view, _| action(view, site)) {
+                        eprintln!("{label} failed: {error:#}");
+                    }
+                })
+            };
+            toolbar = toolbar
+                .child(navigation("Back", |view, _| view.back()))
+                .child(navigation("Forward", |view, _| view.forward()))
+                .child(navigation("Reload", |view, _| Ok(view.raw().reload()?)))
+                .child(navigation("Home", |view, site| {
+                    Ok(view.raw().load_url(site.home())?)
+                }));
         }
         div()
             .flex()
@@ -106,7 +132,8 @@ impl Render for Desktop {
             .bg(rgb(0x0e0e0e))
             .text_color(rgb(0xf0f0f0))
             .text_sm()
-            .child(toolbar.children(self.error.clone()))
+            .child(toolbar)
+            .children(self.error.clone())
             .when_some(self.pages.get(&self.active), |root, page| {
                 root.child(div().flex_1().min_h_0().child(page.view.clone()))
             })
@@ -134,6 +161,11 @@ fn main() -> Result<()> {
         gpui_kit::init(cx);
         cx.on_window_closed(|cx, _| cx.quit()).detach();
         let options = WindowOptions {
+            window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
+                None,
+                size(px(1280.), px(820.)),
+                cx,
+            ))),
             window_min_size: Some(size(px(800.), px(600.))),
             ..Default::default()
         };
