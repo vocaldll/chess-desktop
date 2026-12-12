@@ -81,7 +81,7 @@ impl Desktop {
             .update(cx, |input, cx| input.set_value(address, window, cx));
     }
 
-    fn navigation(&self) -> impl IntoElement {
+    fn navigation(&self, cx: &Context<Self>) -> impl IntoElement {
         // Keep the title bar's native drag hitbox behind the interactive groups.
         let mut navigation = h_flex().occlude().gap_1();
         if let Some(page) = self.pages.get(&self.active) {
@@ -96,14 +96,27 @@ impl Desktop {
                             }
                         })
                 };
+            let reload = if page.indicator.read(cx).is_loading() {
+                let site = self.active;
+                icon_button("Stop loading", IconName::Close)
+                    .cursor_pointer()
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        if let Err(error) = this.pages[&site].stop(cx) {
+                            eprintln!("Stop loading failed: {error:#}");
+                        }
+                        cx.notify();
+                    }))
+            } else {
+                action("Reload", IconName::RotateCw, |view| {
+                    Ok(view.raw().reload()?)
+                })
+            };
             navigation = navigation
                 .child(action("Back", IconName::ArrowLeft, |view| view.back()))
                 .child(action("Forward", IconName::ArrowRight, |view| {
                     view.forward()
                 }))
-                .child(action("Reload", IconName::RotateCw, |view| {
-                    Ok(view.raw().reload()?)
-                }));
+                .child(reload);
         }
 
         navigation
@@ -120,21 +133,30 @@ impl Desktop {
                 Site::ChessCom => rgb(0x81b64c).into(),
                 Site::Lichess => cx.theme().foreground,
             };
+            let active = self.active == site;
+            let icon = h_flex()
+                .relative()
+                .size(px(24.))
+                .justify_center()
+                .child(
+                    svg()
+                        .data(mark)
+                        .size(px(16.))
+                        .text_color(color)
+                        .when(!active, |mark| mark.opacity(0.38)),
+                )
+                .when_some(self.pages.get(&site).filter(|_| active), |icon, page| {
+                    icon.child(page.indicator.clone())
+                });
             switcher = switcher.child(
                 Button::new(site.name())
                     .cursor_pointer()
                     .ghost()
                     .small()
-                    .compact()
+                    .px(px(2.))
                     .tooltip(site.name())
                     .accessibility_label(site.name())
-                    .child(
-                        svg()
-                            .data(mark)
-                            .size(px(16.))
-                            .text_color(color)
-                            .when(self.active != site, |mark| mark.opacity(0.38)),
-                    )
+                    .child(icon)
                     .on_click(
                         cx.listener(move |this, _, window, cx| this.select(site, window, cx)),
                     ),
@@ -200,7 +222,7 @@ impl Desktop {
             .justify_between()
             .pl_3()
             .cursor_default()
-            .child(div().w(px(124.)).child(self.navigation()))
+            .child(div().w(px(124.)).child(self.navigation(cx)))
             .child(self.address_field(window, cx))
             .child(actions);
         // GPUI renders the window controls outside the draggable content.
@@ -221,15 +243,7 @@ impl Render for Desktop {
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground)
             .text_sm()
-            .child(
-                div()
-                    .relative()
-                    .flex_none()
-                    .child(self.title_bar(window, cx))
-                    .when_some(self.pages.get(&self.active), |bar, page| {
-                        bar.child(page.progress.clone())
-                    }),
-            )
+            .child(self.title_bar(window, cx))
             .when_some(self.error.clone(), |root, message| {
                 root.child(
                     h_flex()

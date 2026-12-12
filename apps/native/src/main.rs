@@ -1,28 +1,28 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
-mod progress;
+mod loading;
 mod settings;
 mod site;
 mod titlebar;
 
-use std::collections::HashMap;
+use std::{collections::HashMap, time::Instant};
 
 use anyhow::Result;
 use gpui_kit::{
-    Bounds, Entity, Focusable, Window, WindowBounds, WindowOptions,
+    App, Bounds, Entity, Focusable, Window, WindowBounds, WindowOptions,
     component::{Theme, ThemeMode, TitleBar, input::InputState},
     prelude::*,
     px, rgb, size,
 };
 use gpui_webview::WebView;
-use progress::ProgressBar;
+use loading::LoadIndicator;
 use settings::Settings;
 use site::Site;
 use wry::{NewWindowResponse, PageLoadEvent, PermissionResponse, WebContext, WebViewBuilder};
 
 struct Page {
     view: Entity<WebView>,
-    progress: Entity<ProgressBar>,
+    indicator: Entity<LoadIndicator>,
     _context: WebContext,
 }
 
@@ -36,6 +36,31 @@ enum PageEvent {
 }
 
 impl Page {
+    fn stop(&self, cx: &mut App) -> Result<()> {
+        let view = self.view.read(cx).raw();
+        #[cfg(target_os = "windows")]
+        {
+            use wry::WebViewExtWindows;
+            // The button callback runs on the WebView2 controller's UI thread.
+            unsafe { view.webview().Stop()? };
+        }
+        #[cfg(target_os = "linux")]
+        {
+            use webkit2gtk::WebViewExt;
+            use wry::WebViewExtUnix;
+            view.webview().stop_loading();
+        }
+        #[cfg(target_os = "macos")]
+        {
+            use wry::WebViewExtMacOS;
+            // The WKWebView is accessed on the main thread.
+            unsafe { view.webview().stopLoading() };
+        }
+        self.indicator
+            .update(cx, |indicator, _| *indicator = LoadIndicator::Idle);
+        Ok(())
+    }
+
     fn open(site: Site, window: &mut Window, cx: &mut Context<Desktop>) -> Result<Self> {
         let profile = settings::data_dir()?.join(site.domain());
         let mut directory = std::fs::DirBuilder::new();
@@ -95,12 +120,16 @@ impl Page {
             while let Ok(event) = events.recv().await {
                 let _ = desktop.update_in(cx, |desktop, window, cx| match event {
                     PageEvent::Started => {
-                        desktop.pages[&site].progress.update(cx, ProgressBar::start);
+                        desktop.pages[&site].indicator.update(cx, |indicator, _| {
+                            indicator.start(Instant::now());
+                        });
+                        cx.notify();
                     }
                     PageEvent::Finished { allowed } => {
                         desktop.pages[&site]
-                            .progress
-                            .update(cx, ProgressBar::finish);
+                            .indicator
+                            .update(cx, |indicator, _| indicator.finish());
+                        cx.notify();
                         if !allowed {
                             return;
                         }
@@ -127,7 +156,7 @@ impl Page {
         .detach();
         Ok(Self {
             view: cx.new(|_| view),
-            progress: cx.new(|_| ProgressBar::default()),
+            indicator: cx.new(|_| LoadIndicator::default()),
             _context: context,
         })
     }
