@@ -3,7 +3,11 @@ use std::{fs, path::PathBuf};
 use anyhow::{Context as _, Result};
 use gpui_kit::{
     App, Context, Window,
-    component::{ActiveTheme, Disableable, IconName, WindowExt, h_flex, switch::Switch, v_flex},
+    base::DialogClose,
+    component::{
+        ActiveTheme, Disableable, Icon, IconName, Sizable, WindowExt, h_flex, switch::Switch,
+        v_flex,
+    },
     div,
     prelude::*,
     px, rgb,
@@ -114,6 +118,7 @@ impl Desktop {
                 let desktop = desktop.clone();
                 setting_row(label, detail, cx).child(
                     Switch::new(label)
+                        .cursor_pointer()
                         .checked(checked)
                         .accessibility_label(label)
                         .color(rgb(0x639f40))
@@ -130,6 +135,7 @@ impl Desktop {
             let step = |label, icon, target: Option<&'static u16>| {
                 let desktop = desktop.clone();
                 icon_button(label, icon)
+                    .when(target.is_some(), |button| button.cursor_pointer())
                     .disabled(target.is_none())
                     .on_click(move |_, _, cx| {
                         if let Some(&zoom) = target {
@@ -147,7 +153,20 @@ impl Desktop {
             };
             let view = view.clone();
             dialog
-                .title("Settings")
+                .close_button(false)
+                .title(h_flex().w_full().justify_between().child("Settings").child(
+                    DialogClose::new().trigger(|button| {
+                        button
+                            .cursor_pointer()
+                            .size_6()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .rounded_md()
+                            .hover(|style| style.bg(rgb(0x202020)))
+                            .child(Icon::new(IconName::Close).small())
+                    }),
+                ))
                 .centered()
                 .width(px(480.))
                 .on_close(move |_, _, cx| {
