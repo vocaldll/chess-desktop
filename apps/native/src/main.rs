@@ -2,6 +2,8 @@
 
 #[cfg(test)]
 mod activity;
+#[cfg(test)]
+mod discord;
 mod loading;
 mod settings;
 mod site;
