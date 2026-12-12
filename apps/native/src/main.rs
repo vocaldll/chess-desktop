@@ -1,18 +1,20 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod settings;
 mod site;
 mod titlebar;
 
 use std::collections::HashMap;
 
-use anyhow::{Context as _, Result};
+use anyhow::Result;
 use gpui_kit::{
-    App, Bounds, Entity, Window, WindowBounds, WindowOptions,
+    Bounds, Entity, Window, WindowBounds, WindowOptions,
     component::{Theme, ThemeMode, TitleBar, input::InputState},
     prelude::*,
-    px, size,
+    px, rgb, size,
 };
 use gpui_webview::WebView;
+use settings::Settings;
 use site::Site;
 use wry::{NewWindowResponse, PageLoadEvent, PermissionResponse, WebContext, WebViewBuilder};
 
@@ -23,10 +25,7 @@ struct Page {
 
 impl Page {
     fn open(site: Site, window: &mut Window, cx: &mut Context<Desktop>) -> Result<Self> {
-        let profile = dirs::data_local_dir()
-            .context("Missing local data directory")?
-            .join("chess-desktop-native")
-            .join(site.domain());
+        let profile = settings::data_dir()?.join(site.domain());
         let mut directory = std::fs::DirBuilder::new();
         #[cfg(target_os = "linux")]
         {
@@ -47,7 +46,7 @@ impl Page {
             .with_permission_handler(|_| PermissionResponse::Deny)
             .with_download_started_handler(|_, _| false)
             .with_devtools(false)
-            .with_background_color((14, 14, 14, 255))
+            .with_background_color((0, 0, 0, 255))
             .with_url(site.home());
         let view = WebView::build(builder, window, cx)?;
         cx.spawn_in(window, async move |desktop, cx| {
@@ -56,8 +55,8 @@ impl Page {
                     if desktop.active == site {
                         desktop.sync_address(window, cx);
                     }
-                    if desktop.hide_chat {
-                        desktop.pages[&site].set_chat_hidden(true, cx);
+                    if let Err(error) = desktop.settings.apply(&desktop.pages[&site], cx) {
+                        eprintln!("Could not apply settings: {error:#}");
                     }
                 });
             }
@@ -68,24 +67,13 @@ impl Page {
             _context: context,
         })
     }
-
-    fn set_chat_hidden(&self, hidden: bool, cx: &App) {
-        let script = if hidden {
-            include_str!("hide-chat.js")
-        } else {
-            "document.getElementById('chess-desktop-hide-chat')?.remove()"
-        };
-        if let Err(error) = self.view.read(cx).raw().evaluate_script(script) {
-            eprintln!("Failed to update chat visibility: {error}");
-        }
-    }
 }
 
 struct Desktop {
     address: Entity<InputState>,
     active: Site,
     pages: HashMap<Site, Page>,
-    hide_chat: bool,
+    settings: Settings,
     error: Option<String>,
 }
 
@@ -138,7 +126,12 @@ fn main() -> Result<()> {
 
     app.with_assets(gpui_kit::assets::Assets).run(|cx| {
         gpui_kit::init(cx);
+        let settings = Settings::load();
         Theme::change(ThemeMode::Dark, None, cx);
+        Theme::update(cx, |theme| {
+            theme.background = rgb(0).into();
+            theme.title_bar = rgb(0).into();
+        });
         cx.on_window_closed(|cx, _| cx.quit()).detach();
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
@@ -149,14 +142,14 @@ fn main() -> Result<()> {
             window_min_size: Some(size(px(800.), px(600.))),
             ..TitleBar::window_options()
         };
-        let open = gpui_kit::open_window(options, cx, |window, cx| {
+        let open = gpui_kit::open_window(options, cx, move |window, cx| {
             window.set_window_title("Chess Desktop");
             cx.new(|cx| {
                 let mut desktop = Desktop {
                     address: Desktop::address_bar(window, cx),
                     active: Site::ChessCom,
                     pages: HashMap::new(),
-                    hide_chat: false,
+                    settings,
                     error: None,
                 };
                 desktop.select(Site::ChessCom, window, cx);

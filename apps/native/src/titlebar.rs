@@ -127,7 +127,7 @@ impl Desktop {
             .w(px(520.))
             .max_w(gpui_kit::relative(0.52))
             .rounded_lg()
-            .bg(cx.theme().background)
+            .bg(rgb(0x151515))
             .px_1()
             .child(switcher)
             .child(div().mx_1().w_px().h_4().bg(cx.theme().border))
@@ -138,21 +138,8 @@ impl Desktop {
                     .child(Input::new(&self.address).small().appearance(false)),
             );
         let actions = h_flex().pr_2().child(
-            icon_button(
-                if self.hide_chat {
-                    "Show chat"
-                } else {
-                    "Hide chat"
-                },
-                IconName::EyeOff,
-            )
-            .on_click(cx.listener(|this, _, _, cx| {
-                this.hide_chat = !this.hide_chat;
-                for page in this.pages.values() {
-                    page.set_chat_hidden(this.hide_chat, cx);
-                }
-                cx.notify();
-            })),
+            icon_button("Settings", IconName::Settings)
+                .on_click(cx.listener(|this, _, window, cx| this.open_settings(window, cx))),
         );
         TitleBar::new()
             .h(px(40.))
