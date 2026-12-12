@@ -32,6 +32,6 @@ cargo test --locked
 cargo clippy --locked --all-targets -- -D warnings
 ```
 
-For a manual check, navigate to another page, exercise back and forward, switch sites twice and confirm the original page is intact. Open settings, change zoom and visibility, dismiss the modal and restart to check persistence. Test resizing, keyboard focus, sign-in and game chat on each platform.
+For a manual check, drag the window by empty title bar space. Use the mouse to click the address field, navigate to another page, exercise back and forward, switch sites twice and confirm the original page is intact. Click the gear, change zoom and visibility, dismiss the modal and restart to check persistence. On Windows, sending click messages directly to the window skips the native hit test and can mask broken controls. Test resizing, keyboard focus, sign-in and game chat on each platform.
 
 For a memory comparison, use release builds, the same window size and matching signed-out pages. Allow both profiles to warm up. Sum private working set across each process tree, including webview processes. Measure a single site and both sites separately. The prototype retains inactive pages more aggressively than Electron, so a single homepage measurement cannot predict gameplay memory use.

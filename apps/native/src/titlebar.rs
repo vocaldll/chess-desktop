@@ -69,7 +69,8 @@ impl Desktop {
     }
 
     fn title_bar(&self, cx: &mut Context<Self>) -> TitleBar {
-        let mut navigation = h_flex().gap_1();
+        // Keep the title bar's native drag hitbox behind the interactive groups.
+        let mut navigation = h_flex().occlude().gap_1();
         if let Some(page) = self.pages.get(&self.active) {
             let site = self.active;
             let action =
@@ -124,6 +125,7 @@ impl Desktop {
             );
         }
         let address = h_flex()
+            .occlude()
             .w(px(520.))
             .max_w(gpui_kit::relative(0.52))
             .rounded_lg()
@@ -137,7 +139,7 @@ impl Desktop {
                     .flex_1()
                     .child(Input::new(&self.address).small().appearance(false)),
             );
-        let actions = h_flex().pr_2().child(
+        let actions = h_flex().occlude().pr_2().child(
             icon_button("Settings", IconName::Settings)
                 .on_click(cx.listener(|this, _, window, cx| this.open_settings(window, cx))),
         );
