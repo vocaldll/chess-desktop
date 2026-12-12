@@ -4,6 +4,10 @@ This is a standalone Rust application. The Electron app and release workflow are
 
 ## Run
 
+From the repository root, run `pnpm dev` or `pnpm dev:native` with Cargo on your PATH. Saving a file under `apps/native/src` or changing the Cargo manifest or lockfile triggers an incremental debug build. A successful build restarts the app. A failed build leaves the last working window open. Press Ctrl+C to stop the watcher.
+
+Reloading restarts the process and loses the current page and any in-memory game state. Saved preferences and browser profiles survive. Avoid using the watcher during a live game.
+
 Use stable Rust from this directory. Windows needs the MSVC C++ build tools, Windows SDK and Microsoft Edge WebView2 Runtime. Linux needs GTK 3 and WebKitGTK 4.1 development packages, GPUI's graphics and font dependencies, and an X11 or XWayland session. Only Windows x64 has been smoke-tested.
 
 ```sh
