@@ -88,11 +88,13 @@ impl Desktop {
             let action =
                 |label, icon, run: fn(&mut gpui_webview::WebView) -> anyhow::Result<()>| {
                     let view = page.view.clone();
-                    icon_button(label, icon).on_click(move |_, _, cx| {
-                        if let Err(error) = view.update(cx, |view, _| run(view)) {
-                            eprintln!("{label} failed: {error:#}");
-                        }
-                    })
+                    icon_button(label, icon)
+                        .cursor_pointer()
+                        .on_click(move |_, _, cx| {
+                            if let Err(error) = view.update(cx, |view, _| run(view)) {
+                                eprintln!("{label} failed: {error:#}");
+                            }
+                        })
                 };
             navigation = navigation
                 .child(action("Back", IconName::ArrowLeft, |view| view.back()))
@@ -120,6 +122,7 @@ impl Desktop {
             };
             switcher = switcher.child(
                 Button::new(site.name())
+                    .cursor_pointer()
                     .ghost()
                     .small()
                     .compact()
@@ -189,13 +192,23 @@ impl Desktop {
     fn title_bar(&self, window: &Window, cx: &mut Context<Self>) -> TitleBar {
         let actions = h_flex().occlude().pr_2().child(
             icon_button("Settings", IconName::Settings)
+                .cursor_pointer()
                 .on_click(cx.listener(|this, _, window, cx| this.open_settings(window, cx))),
         );
-        TitleBar::new()
-            .h(px(40.))
+        let content = h_flex()
+            .size_full()
+            .justify_between()
+            .pl_3()
+            .cursor_default()
             .child(div().w(px(124.)).child(self.navigation()))
             .child(self.address_field(window, cx))
-            .child(actions)
+            .child(actions);
+        // GPUI renders the window controls outside the draggable content.
+        TitleBar::new()
+            .h(px(40.))
+            .pl_0()
+            .cursor_pointer()
+            .child(content)
     }
 }
 
