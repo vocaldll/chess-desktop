@@ -1,4 +1,5 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -8,12 +9,17 @@ interface DesktopPackage {
   }
 }
 
-const desktopRoot = resolve(import.meta.dirname, 'apps/desktop')
 const desktopPackage = JSON.parse(
-  readFileSync(resolve(desktopRoot, 'package.json'), 'utf8'),
+  readFileSync(resolve(import.meta.dirname, 'package.json'), 'utf8'),
 ) as DesktopPackage
+// The Electron service looks for the binary in this package's node_modules/.bin, which the hoisted
+// workspace layout does not create, so the binary and entry point are passed explicitly.
+const electronBinary = createRequire(import.meta.url)('electron') as string
 const userDataDirectory = mkdtempSync(join(tmpdir(), 'chess-desktop-e2e-'))
-const appArgs = [`--user-data-dir=${userDataDirectory}`]
+const appArgs = [
+  `--app=${resolve(import.meta.dirname, 'out/main/index.js')}`,
+  `--user-data-dir=${userDataDirectory}`,
+]
 const chromedriverBinary = process.env.ELECTRON_CHROMEDRIVER_PATH
 
 if (process.platform === 'linux') {
@@ -22,7 +28,7 @@ if (process.platform === 'linux') {
 
 export const config: WebdriverIO.Config = {
   runner: 'local',
-  specs: ['./apps/desktop/test/e2e/**/*.e2e.ts'],
+  specs: ['./test/e2e/**/*.e2e.ts'],
   maxInstances: 1,
   capabilities: [
     {
@@ -41,7 +47,7 @@ export const config: WebdriverIO.Config = {
     [
       'electron',
       {
-        appEntryPoint: resolve(desktopRoot, 'out/main/index.js'),
+        appBinaryPath: electronBinary,
         appArgs,
       },
     ],

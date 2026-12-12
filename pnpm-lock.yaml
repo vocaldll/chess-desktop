@@ -201,24 +201,6 @@ importers:
       '@vitest/coverage-v8':
         specifier: ^5.1.2
         version: 5.1.2(vitest@5.1.2)
-      '@wdio/cli':
-        specifier: ^10.2.0
-        version: 10.2.0(@types/node@26.6.11)(@wdio/electron-service@10.4.1(electron@45.6.2(supports-color@8.1.1))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(bare-buffer@3.7.4)(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(puppeteer-core@25.19.0)(supports-color@8.1.1)
-      '@wdio/electron-service':
-        specifier: ^10.4.1
-        version: 10.4.1(electron@45.6.2(supports-color@8.1.1))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
-      '@wdio/globals':
-        specifier: ^10.2.0
-        version: 10.2.0(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
-      '@wdio/local-runner':
-        specifier: ^10.2.0
-        version: 10.2.0(@wdio/electron-service@10.4.1(electron@45.6.2(supports-color@8.1.1))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
-      '@wdio/mocha-framework':
-        specifier: ^10.2.0
-        version: 10.2.0(supports-color@8.1.1)
-      '@wdio/spec-reporter':
-        specifier: ^10.2.0
-        version: 10.2.0
       typescript:
         specifier: 5.9.3
         version: 5.9.3
@@ -262,6 +244,24 @@ importers:
       '@types/jsdom':
         specifier: ^30.0.0
         version: 30.0.0
+      '@wdio/cli':
+        specifier: ^10.2.0
+        version: 10.2.0(@types/node@26.6.11)(@wdio/electron-service@10.4.1(electron@45.6.2(supports-color@8.1.1))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(bare-buffer@3.7.4)(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(puppeteer-core@25.19.0)(supports-color@8.1.1)
+      '@wdio/electron-service':
+        specifier: ^10.4.1
+        version: 10.4.1(electron@45.6.2(supports-color@8.1.1))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
+      '@wdio/globals':
+        specifier: ^10.2.0
+        version: 10.2.0(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
+      '@wdio/local-runner':
+        specifier: ^10.2.0
+        version: 10.2.0(@wdio/electron-service@10.4.1(electron@45.6.2(supports-color@8.1.1))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
+      '@wdio/mocha-framework':
+        specifier: ^10.2.0
+        version: 10.2.0(supports-color@8.1.1)
+      '@wdio/spec-reporter':
+        specifier: ^10.2.0
+        version: 10.2.0
       electron:
         specifier: 45.6.2
         version: 45.6.2(supports-color@8.1.1)

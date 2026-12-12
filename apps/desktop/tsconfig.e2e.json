@@ -9,5 +9,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["wdio.conf.ts", "apps/desktop/test/e2e/**/*.ts"]
+  "include": ["wdio.conf.ts", "test/e2e/**/*.ts"]
 }
