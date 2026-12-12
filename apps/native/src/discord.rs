@@ -131,12 +131,11 @@ async fn connect() -> io::Result<tokio::net::UnixStream> {
 }
 
 async fn send(writer: &mut (impl AsyncWrite + Unpin), op: u32, body: &[u8]) -> Result<()> {
-    timeout(Duration::from_millis(500), async {
-        writer.write_u32_le(op).await?;
-        writer.write_u32_le(body.len() as u32).await?;
-        writer.write_all(body).await
-    })
-    .await??;
+    let mut frame = Vec::with_capacity(8 + body.len());
+    frame.extend_from_slice(&op.to_le_bytes());
+    frame.extend_from_slice(&u32::try_from(body.len())?.to_le_bytes());
+    frame.extend_from_slice(body);
+    timeout(Duration::from_millis(500), writer.write_all(&frame)).await??;
     Ok(())
 }
 
@@ -295,6 +294,24 @@ mod tests {
         assert_eq!(latest["assets"]["large_image"], "lichess");
         tx.send(None).unwrap();
         assert!(activity(&mut server).await.is_null());
+        task.await.unwrap().unwrap();
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn changing_activity_does_not_discard_a_partial_ping() {
+        let (client, mut server) = duplex(4096);
+        let (tx, mut rx) = watch::channel(Some(BROWSING));
+        let task = tokio::spawn(async move { publish(client, &mut rx, 123).await });
+        activity(&mut server).await;
+        server.write_u32_le(PING).await.unwrap();
+        tokio::task::yield_now().await;
+        tx.send(Some(Presence(Site::Lichess, Activity::Lesson)))
+            .unwrap();
+        assert_eq!(activity(&mut server).await["details"], "Taking a lesson");
+        server.write_u32_le(4).await.unwrap();
+        server.write_all(b"ping").await.unwrap();
+        assert_eq!(read(&mut server).await.unwrap(), (PONG, b"ping".to_vec()));
+        drop(tx);
         task.await.unwrap().unwrap();
     }
 
