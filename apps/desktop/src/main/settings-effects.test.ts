@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   applyPresenceSettings: vi.fn(),
   activateSite: vi.fn(),
   getSiteWebContents: vi.fn(),
+  applyTheme: vi.fn(),
 }))
 
 vi.mock('./audio', () => ({ applyVolume: mocks.applyVolume }))
@@ -18,6 +19,7 @@ vi.mock('./discord', () => ({ applyPresenceSettings: mocks.applyPresenceSettings
 vi.mock('./player-anonymity', () => ({ applyPlayerAnonymity: mocks.applyPlayerAnonymity }))
 vi.mock('./numbered-arrows', () => ({ applyNumberedArrows: mocks.applyNumberedArrows }))
 vi.mock('./lichess-review', () => ({ applyReviewOnLichess: mocks.applyReviewOnLichess }))
+vi.mock('./theme', () => ({ applyTheme: mocks.applyTheme }))
 vi.mock('./webview', () => ({
   activateSite: mocks.activateSite,
   getSiteWebContents: mocks.getSiteWebContents,
@@ -108,6 +110,16 @@ describe('applySettings', () => {
     expect(mocks.applyNumberedArrows).not.toHaveBeenCalled()
     expect(mocks.applyReviewOnLichess).not.toHaveBeenCalled()
     expect(mocks.applyPresenceSettings).not.toHaveBeenCalled()
+  })
+
+  it('applies a theme change to the native theme and window background', () => {
+    const window = { setBackgroundColor: vi.fn() }
+    const settings = { ...defaultSettings, theme: 'light' as const }
+
+    applySetting(window as never, settings, 'theme')
+
+    expect(mocks.applyTheme).toHaveBeenCalledWith('light')
+    expect(window.setBackgroundColor).toHaveBeenCalledWith('#ededed')
   })
 
   it('defers active-site webview effects until the new webview is ready', () => {

@@ -44,3 +44,31 @@ it.each(['Later', 'Restart now'])('saves acceleration before choosing %s', async
   expect(onClose).toHaveBeenCalledTimes(choice === 'Restart now' ? 1 : 0)
   expect(restart).toHaveBeenCalledTimes(choice === 'Restart now' ? 1 : 0)
 })
+
+it('picks a theme from the palette menu without closing settings', async () => {
+  const user = userEvent.setup()
+  const onClose = vi.fn()
+  vi.stubGlobal('api', {
+    settings: {
+      set: async (key: string, value: string) => ({ ...defaultSettings, [key]: value }),
+    },
+    shortcuts: { setRecording: vi.fn() },
+  })
+  render(SettingsModal, { open: true, onClose })
+
+  await user.click(screen.getByRole('button', { name: 'Theme' }))
+  expect(screen.getByRole('menuitemradio', { name: 'Dark' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await user.click(screen.getByRole('menuitemradio', { name: 'OLED' }))
+
+  expect(settings.current.theme).toBe('oled')
+  expect(screen.queryByRole('menu', { name: 'Theme' })).not.toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Theme' }))
+  await user.keyboard('{Escape}')
+
+  expect(screen.queryByRole('menu', { name: 'Theme' })).not.toBeInTheDocument()
+  expect(onClose).not.toHaveBeenCalled()
+})

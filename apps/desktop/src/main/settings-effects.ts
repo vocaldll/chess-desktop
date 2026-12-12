@@ -1,3 +1,4 @@
+import { backgroundColors } from '@chess-desktop/tokens'
 import type { BrowserWindow } from 'electron'
 import type { SettingKey, Settings } from '../shared/settings'
 import { toZoomFactor } from '../shared/zoom'
@@ -7,6 +8,7 @@ import { applyPresenceSettings } from './discord'
 import { applyReviewOnLichess } from './lichess-review'
 import { applyNumberedArrows } from './numbered-arrows'
 import { applyPlayerAnonymity } from './player-anonymity'
+import { applyTheme } from './theme'
 import { activateSite, getSiteWebContents } from './webview'
 
 export function applySettings(window: BrowserWindow | null, settings: Settings): void {
@@ -60,6 +62,10 @@ export function applySetting(
       return
     case 'reviewOnLichess':
       applyReviewOnLichess(contents, settings.activeSite, settings.reviewOnLichess)
+      return
+    case 'theme':
+      applyTheme(settings.theme)
+      window?.setBackgroundColor(backgroundColors[settings.theme])
       return
     case 'activeSite':
       activateSite(window)

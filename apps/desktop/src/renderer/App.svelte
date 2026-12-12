@@ -19,6 +19,10 @@
   let settingsOpen = $state(false)
   let resolved = $state(false)
 
+  $effect(() => {
+    document.documentElement.dataset.theme = settings.current.theme
+  })
+
   $effect(() =>
     window.api.window.onFullscreenChange((value) => {
       fullscreen.active = value

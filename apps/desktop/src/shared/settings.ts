@@ -1,10 +1,12 @@
 import { coerceShortcutOverrides, isShortcutOverrides, type ShortcutOverrides } from './shortcuts'
 import { DEFAULT_SITE, isSiteId, type SiteId } from './sites'
+import { DEFAULT_THEME, isTheme, type Theme } from './theme'
 import { DEFAULT_VOLUME, isVolumePercent } from './volume'
 import { coerceSiteZoom, isSiteZoom, type SiteZoom } from './zoom'
 
 export interface Settings {
   activeSite: SiteId
+  theme: Theme
   soundMuted: boolean
   volume: number
   hardwareAcceleration: boolean
@@ -24,6 +26,7 @@ export interface Settings {
 
 export const defaultSettings: Settings = {
   activeSite: DEFAULT_SITE,
+  theme: DEFAULT_THEME,
   soundMuted: false,
   volume: DEFAULT_VOLUME,
   hardwareAcceleration: true,
@@ -53,6 +56,10 @@ export function isValidSettingValue<K extends SettingKey>(
 ): value is Settings[K] {
   if (key === 'activeSite') {
     return isSiteId(value)
+  }
+
+  if (key === 'theme') {
+    return isTheme(value)
   }
 
   if (key === 'zoom') {

@@ -6,6 +6,10 @@ describe('setting keys and values', () => {
     expect(defaultSettings.reviewOnLichess).toBe(true)
   })
 
+  it('uses the dark theme by default', () => {
+    expect(defaultSettings.theme).toBe('dark')
+  })
+
   it('disables numbered arrows by default', () => {
     expect(defaultSettings.numberedArrows).toBe(false)
   })
@@ -26,6 +30,8 @@ describe('setting keys and values', () => {
   it('validates specialized values', () => {
     expect(isValidSettingValue('activeSite', 'lichess')).toBe(true)
     expect(isValidSettingValue('activeSite', 'other')).toBe(false)
+    expect(isValidSettingValue('theme', 'oled')).toBe(true)
+    expect(isValidSettingValue('theme', 'blue')).toBe(false)
     expect(isValidSettingValue('volume', 25)).toBe(true)
     expect(isValidSettingValue('volume', 25.5)).toBe(false)
     expect(isValidSettingValue('zoom', { chesscom: 90, lichess: 110 })).toBe(true)
@@ -63,6 +69,7 @@ describe('settings coercion', () => {
   it('preserves valid settings', () => {
     const source = {
       activeSite: 'lichess',
+      theme: 'light',
       soundMuted: true,
       volume: 42,
       alwaysOnTop: true,

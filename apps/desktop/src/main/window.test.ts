@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   hasOngoingGame: vi.fn(),
   ipcOn: vi.fn(),
   ipcRemoveListener: vi.fn(),
+  applyTheme: vi.fn(),
 }))
 
 vi.mock('electron', () => ({
@@ -58,6 +59,7 @@ vi.mock('./store', () => ({
   setWindowBounds: mocks.setWindowBounds,
 }))
 vi.mock('./webview', () => ({ hasOngoingGame: mocks.hasOngoingGame }))
+vi.mock('./theme', () => ({ applyTheme: mocks.applyTheme }))
 
 import { createMainWindow } from './window'
 
@@ -128,6 +130,20 @@ describe('main window', () => {
     )
     expect(window.setAlwaysOnTop).toHaveBeenCalledWith(false)
     expect(window.loadFile).toHaveBeenCalledOnce()
+  })
+
+  it('applies the saved theme before creating the window', () => {
+    mocks.getSettings.mockReturnValue({ ...defaultSettings, theme: 'light' })
+
+    createMainWindow()
+
+    expect(mocks.applyTheme).toHaveBeenCalledWith('light')
+    expect(mocks.applyTheme.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.constructWindow.mock.invocationCallOrder[0],
+    )
+    expect(mocks.constructWindow).toHaveBeenCalledWith(
+      expect.objectContaining({ backgroundColor: '#ededed' }),
+    )
   })
 
   it('restores a fitting saved position and maximized state', () => {

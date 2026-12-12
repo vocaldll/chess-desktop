@@ -1,0 +1,32 @@
+@media (prefers-color-scheme: light) {
+  :root {
+    --cd-background: #ededed;
+    --cd-surface: #fafafa;
+    --cd-surface-raised: #ffffff;
+    --cd-surface-hover: #e6e6e6;
+    --cd-border: #dadada;
+
+    --cd-text: #1a1a1a;
+    --cd-text-muted: #5c5c5c;
+    --cd-text-subtle: #858585;
+
+    --cd-accent: #1f1f1f;
+    --cd-accent-hover: #3a3a3a;
+    --cd-accent-contrast: #ffffff;
+    --cd-accent-soft: rgba(0, 0, 0, 0.06);
+    --cd-brand: #77ad45;
+    --cd-brand-hover: #5d9948;
+    --cd-danger: #dc3e42;
+
+    --cd-shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.12);
+    --cd-shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.2);
+  }
+}
+
+:root[data-theme="oled"] {
+  --cd-background: #000000;
+  --cd-surface: #000000;
+  --cd-surface-raised: #111111;
+  --cd-surface-hover: #1c1c1c;
+  --cd-border: #222222;
+}
