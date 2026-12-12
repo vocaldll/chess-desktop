@@ -11,7 +11,7 @@ use gpui_kit::{
 };
 use gpui_webview::WebView;
 use site::Site;
-use wry::{NewWindowResponse, PermissionResponse, WebContext, WebViewBuilder};
+use wry::{NewWindowResponse, PageLoadEvent, PermissionResponse, WebContext, WebViewBuilder};
 
 struct Page {
     view: Entity<WebView>,
@@ -19,15 +19,21 @@ struct Page {
 }
 
 impl Page {
-    fn open(site: Site, window: &mut Window, cx: &mut App) -> Result<Self> {
+    fn open(site: Site, window: &mut Window, cx: &mut Context<Desktop>) -> Result<Self> {
         let profile = dirs::data_local_dir()
             .context("Missing local data directory")?
             .join("chess-desktop-native")
             .join(site.domain());
         std::fs::create_dir_all(&profile)?;
         let mut context = WebContext::new(Some(profile));
+        let (loaded, events) = async_channel::bounded(1);
         let builder = WebViewBuilder::new_with_web_context(&mut context)
             .with_navigation_handler(move |url| site.allows(&url))
+            .with_on_page_load_handler(move |event, url| {
+                if matches!(event, PageLoadEvent::Finished) && site.allows(&url) {
+                    let _ = loaded.try_send(());
+                }
+            })
             .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
             .with_permission_handler(|_| PermissionResponse::Deny)
             .with_download_started_handler(|_, _| false)
@@ -35,16 +41,38 @@ impl Page {
             .with_background_color((14, 14, 14, 255))
             .with_url(site.home());
         let view = WebView::build(builder, window, cx)?;
+        cx.spawn(async move |desktop, cx| {
+            while events.recv().await.is_ok() {
+                let _ = desktop.update(cx, |desktop, cx| {
+                    if desktop.hide_chat {
+                        desktop.pages[&site].set_chat_hidden(true, cx);
+                    }
+                });
+            }
+        })
+        .detach();
         Ok(Self {
             view: cx.new(|_| view),
             _context: context,
         })
+    }
+
+    fn set_chat_hidden(&self, hidden: bool, cx: &App) {
+        let script = if hidden {
+            include_str!("hide-chat.js")
+        } else {
+            "document.getElementById('chess-desktop-hide-chat')?.remove()"
+        };
+        if let Err(error) = self.view.read(cx).raw().evaluate_script(script) {
+            eprintln!("Failed to update chat visibility: {error}");
+        }
     }
 }
 
 struct Desktop {
     active: Site,
     pages: HashMap<Site, Page>,
+    hide_chat: bool,
     error: Option<String>,
 }
 
@@ -62,7 +90,7 @@ impl Desktop {
         cx.notify();
     }
 
-    fn show(&mut self, site: Site, window: &mut Window, cx: &mut App) -> Result<()> {
+    fn show(&mut self, site: Site, window: &mut Window, cx: &mut Context<Self>) -> Result<()> {
         if let std::collections::hash_map::Entry::Vacant(entry) = self.pages.entry(site) {
             entry.insert(Page::open(site, window, cx)?);
         }
@@ -123,7 +151,22 @@ impl Render for Desktop {
                 .child(navigation("Reload", |view, _| Ok(view.raw().reload()?)))
                 .child(navigation("Home", |view, site| {
                     Ok(view.raw().load_url(site.home())?)
-                }));
+                }))
+                .child(div().flex_1())
+                .child(
+                    button(if self.hide_chat {
+                        "Show chat"
+                    } else {
+                        "Hide chat"
+                    })
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.hide_chat = !this.hide_chat;
+                        for page in this.pages.values() {
+                            page.set_chat_hidden(this.hide_chat, cx);
+                        }
+                        cx.notify();
+                    })),
+                );
         }
         div()
             .flex()
@@ -175,6 +218,7 @@ fn main() -> Result<()> {
                 let mut desktop = Desktop {
                     active: Site::ChessCom,
                     pages: HashMap::new(),
+                    hide_chat: false,
                     error: None,
                 };
                 desktop.select(Site::ChessCom, window, cx);
