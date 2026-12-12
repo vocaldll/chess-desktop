@@ -1,5 +1,5 @@
 use gpui_kit::{
-    App, Context, Focusable, Render, Window,
+    App, AssetSource, Context, Focusable, Render, Window, assets,
     component::{
         ActiveTheme, Icon, IconName, Sizable, TitleBar,
         button::{Button, ButtonVariants},
@@ -11,7 +11,12 @@ use gpui_kit::{
     px, rgb, svg,
 };
 
-use crate::{Desktop, Site};
+use crate::{
+    Desktop, Site,
+    zoom::{self, Zoom},
+};
+
+assets::icon_assets!(ZoomIcons, [ZoomIn, ZoomOut]);
 
 pub fn icon_button(label: &'static str, icon: IconName) -> Button {
     Button::new(label)
@@ -122,6 +127,35 @@ impl Desktop {
         navigation
     }
 
+    fn zoom_button(percent: u16, cx: &Context<Self>) -> Button {
+        let icon = if percent > zoom::DEFAULT {
+            assets::IconName::ZoomIn
+        } else {
+            assets::IconName::ZoomOut
+        };
+        let label = format!("Zoom is {percent}%, click to reset");
+        Button::new("reset-zoom")
+            .ghost()
+            .xsmall()
+            .rounded(px(10.))
+            .px(px(7.))
+            .bg(rgb(0x252525))
+            .text_color(rgb(0xbababa))
+            .cursor_pointer()
+            .tooltip(label.clone())
+            .accessibility_label(label)
+            .child(
+                h_flex()
+                    .gap(px(3.))
+                    .text_size(px(11.))
+                    .when_some(ZoomIcons.load(&icon.path()).ok().flatten(), |row, data| {
+                        row.child(svg().data(&data).size(px(12.)).text_color(rgb(0xbababa)))
+                    })
+                    .child(format!("{percent}%")),
+            )
+            .on_click(cx.listener(|this, _, _, cx| this.change_zoom(Zoom::Reset, cx)))
+    }
+
     fn address_field(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut switcher = h_flex().gap_1();
         for site in [Site::ChessCom, Site::Lichess] {
@@ -163,6 +197,7 @@ impl Desktop {
             );
         }
         let focused = self.address.focus_handle(cx).is_focused(window);
+        let zoom = self.settings.zoom.get(self.active);
         h_flex()
             .occlude()
             .w(px(520.))
@@ -208,6 +243,9 @@ impl Desktop {
                         .child(Icon::new(IconName::CircleAlert).with_size(px(14.)))
                         .child(hint),
                 )
+            })
+            .when(zoom != zoom::DEFAULT, |bar| {
+                bar.child(Self::zoom_button(zoom, cx))
             })
     }
 

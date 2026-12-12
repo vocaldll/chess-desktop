@@ -6,6 +6,7 @@ mod loading;
 mod settings;
 mod site;
 mod titlebar;
+mod zoom;
 
 use std::{
     collections::HashMap,
@@ -35,6 +36,7 @@ struct Page {
 
 enum PageEvent {
     Started,
+    Zoom(zoom::Zoom),
     Finished {
         allowed: bool,
     },
@@ -79,6 +81,7 @@ impl Page {
         directory.recursive(true).create(&profile)?;
         let mut context = WebContext::new(Some(profile));
         let (sender, events) = async_channel::unbounded();
+        let zoom_sender = sender.clone();
         #[cfg(target_os = "windows")]
         let focus_sender = sender.clone();
         #[cfg(target_os = "windows")]
@@ -109,6 +112,10 @@ impl Page {
             .with_background_color((0, 0, 0, 255))
             .with_url(site.home());
         let view = WebView::build(builder, window, cx)?;
+        #[cfg(target_os = "macos")]
+        zoom::bind_webview(view.raw(), zoom_sender, cx)?;
+        #[cfg(not(target_os = "macos"))]
+        zoom::bind_webview(view.raw(), zoom_sender)?;
         #[cfg(target_os = "windows")]
         {
             use webview2_com::FocusChangedEventHandler;
@@ -126,6 +133,11 @@ impl Page {
         cx.spawn_in(window, async move |desktop, cx| {
             while let Ok(event) = events.recv().await {
                 let _ = desktop.update_in(cx, |desktop, window, cx| match event {
+                    PageEvent::Zoom(command) => {
+                        if desktop.active == site {
+                            desktop.change_zoom(command, cx);
+                        }
+                    }
                     PageEvent::Started => {
                         desktop.pages[&site].indicator.update(cx, |indicator, _| {
                             indicator.start(Instant::now());
@@ -146,7 +158,8 @@ impl Page {
                                 desktop.sync_address(window, cx);
                             }
                         }
-                        if let Err(error) = desktop.settings.apply(&desktop.pages[&site], cx) {
+                        if let Err(error) = desktop.settings.apply(site, &desktop.pages[&site], cx)
+                        {
                             eprintln!("Could not apply settings: {error:#}");
                         }
                     }
@@ -281,6 +294,7 @@ fn main() -> Result<()> {
         let open = gpui_kit::open_window(options, cx, move |window, cx| {
             window.set_window_title("Chess Desktop");
             cx.new(|cx| {
+                zoom::bind_window(window, cx);
                 let mut desktop = Desktop {
                     address: Desktop::address_bar(window, cx),
                     address_hint: None,

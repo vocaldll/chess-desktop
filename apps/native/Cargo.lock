@@ -971,10 +971,12 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "async-channel",
+ "block2 0.6.2",
  "dirs 6.0.0",
  "gpui-kit",
  "gpui-webview",
  "gtk",
+ "objc2-app-kit 0.3.2",
  "serde",
  "serde_json",
  "tokio",
@@ -982,6 +984,7 @@ dependencies = [
  "uuid",
  "webkit2gtk",
  "webview2-com",
+ "windows 0.62.2",
  "wry",
 ]
 

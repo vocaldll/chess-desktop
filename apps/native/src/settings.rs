@@ -4,38 +4,25 @@ use anyhow::{Context as _, Result};
 use gpui_kit::{
     App, Context, Window,
     base::DialogClose,
-    component::{
-        ActiveTheme, Disableable, Icon, IconName, Sizable, WindowExt, h_flex, switch::Switch,
-        v_flex,
-    },
+    component::{ActiveTheme, Icon, IconName, Sizable, WindowExt, h_flex, switch::Switch, v_flex},
     div,
     prelude::*,
     px, rgb,
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{Desktop, Page, titlebar::icon_button};
+use crate::{
+    Desktop, Page, Site,
+    zoom::{SiteZoom, Zoom},
+};
 
-const ZOOM: [u16; 11] = [50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200];
-
-#[derive(Clone, Copy, Deserialize, Serialize, PartialEq, Debug)]
+#[derive(Clone, Copy, Default, Deserialize, Serialize, PartialEq, Debug)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
     pub discord_rpc_enabled: bool,
     hide_chat: bool,
     hide_ratings: bool,
-    zoom: u16,
-}
-
-impl Default for Settings {
-    fn default() -> Self {
-        Self {
-            discord_rpc_enabled: false,
-            hide_chat: false,
-            hide_ratings: false,
-            zoom: 100,
-        }
-    }
+    pub zoom: SiteZoom,
 }
 
 pub fn data_dir() -> Result<PathBuf> {
@@ -46,11 +33,7 @@ pub fn data_dir() -> Result<PathBuf> {
 
 impl Settings {
     fn parse(bytes: &[u8]) -> Self {
-        let mut settings: Self = serde_json::from_slice(bytes).unwrap_or_default();
-        if !ZOOM.contains(&settings.zoom) {
-            settings.zoom = 100;
-        }
-        settings
+        serde_json::from_slice(bytes).unwrap_or_default()
     }
 
     pub fn load() -> Self {
@@ -69,9 +52,9 @@ impl Settings {
         Ok(())
     }
 
-    pub fn apply(self, page: &Page, cx: &App) -> Result<()> {
+    pub fn apply(self, site: Site, page: &Page, cx: &App) -> Result<()> {
         let view = page.view.read(cx);
-        view.set_zoom(f64::from(self.zoom) / 100.)?;
+        view.set_zoom(f64::from(self.zoom.get(site)) / 100.)?;
         let script = format!(
             "({})({}, {})",
             include_str!("visibility.js"),
@@ -84,18 +67,40 @@ impl Settings {
 }
 
 impl Desktop {
-    fn apply_settings(&mut self, settings: Settings, cx: &mut Context<Self>) {
-        let discord_changed = self.settings.discord_rpc_enabled != settings.discord_rpc_enabled;
+    pub fn change_zoom(&mut self, command: Zoom, cx: &mut Context<Self>) {
+        let Some(page) = self.pages.get(&self.active) else {
+            return;
+        };
+        let mut settings = self.settings;
+        if !settings.zoom.change(self.active, command) {
+            return;
+        }
+        let factor = f64::from(settings.zoom.get(self.active)) / 100.;
+        if let Err(error) = page.view.read(cx).set_zoom(factor) {
+            eprintln!("Could not apply zoom: {error}");
+            self.error = Some("Could not change page zoom.".into());
+        } else {
+            self.save_settings(settings);
+        }
+        cx.notify();
+    }
+
+    fn save_settings(&mut self, settings: Settings) {
         self.settings = settings;
         self.error = settings
             .save()
             .err()
             .map(|_| "Could not save settings.".into());
+    }
+
+    fn apply_settings(&mut self, settings: Settings, cx: &mut Context<Self>) {
+        let discord_changed = self.settings.discord_rpc_enabled != settings.discord_rpc_enabled;
+        self.save_settings(settings);
         if discord_changed {
             self.track_presence(cx);
         }
-        for page in self.pages.values() {
-            if let Err(error) = settings.apply(page, cx) {
+        for (&site, page) in &self.pages {
+            if let Err(error) = settings.apply(site, page, cx) {
                 eprintln!("Could not apply settings: {error:#}");
                 self.error = Some("Could not apply page settings.".into());
             }
@@ -131,26 +136,6 @@ impl Desktop {
                         }),
                 )
             };
-            let index = ZOOM.iter().position(|&n| n == current.zoom).unwrap();
-            let step = |label, icon, target: Option<&'static u16>| {
-                let desktop = desktop.clone();
-                icon_button(label, icon)
-                    .when(target.is_some(), |button| button.cursor_pointer())
-                    .disabled(target.is_none())
-                    .on_click(move |_, _, cx| {
-                        if let Some(&zoom) = target {
-                            desktop.update(cx, |this, cx| {
-                                this.apply_settings(
-                                    Settings {
-                                        zoom,
-                                        ..this.settings
-                                    },
-                                    cx,
-                                );
-                            });
-                        }
-                    })
-            };
             let view = view.clone();
             dialog
                 .close_button(false)
@@ -177,29 +162,6 @@ impl Desktop {
                 .child(
                     v_flex()
                         .gap_2()
-                        .child(
-                            setting_row("Page zoom", "Scale both chess websites.", cx).child(
-                                h_flex()
-                                    .rounded_lg()
-                                    .bg(rgb(0x171717))
-                                    .p_0p5()
-                                    .gap_1()
-                                    .text_sm()
-                                    .child(step(
-                                        "Zoom out",
-                                        IconName::Minus,
-                                        index.checked_sub(1).and_then(|i| ZOOM.get(i)),
-                                    ))
-                                    .child(
-                                        div()
-                                            .w(px(42.))
-                                            .text_center()
-                                            .child(format!("{}%", current.zoom)),
-                                    )
-                                    .child(step("Zoom in", IconName::Plus, ZOOM.get(index + 1))),
-                            ),
-                        )
-                        .child(div().h_px().bg(cx.theme().border))
                         .child(toggle(
                             "Hide ratings",
                             "Hide both players’ ratings.",
@@ -249,6 +211,8 @@ mod tests {
         assert!(!Settings::default().discord_rpc_enabled);
         let mut settings = Settings::parse(br#"{"zoom":125,"hideChat":true}"#);
         assert!(!settings.discord_rpc_enabled);
+        assert_eq!(settings.zoom.get(Site::ChessCom), 125);
+        assert_eq!(settings.zoom.get(Site::Lichess), 125);
         settings.discord_rpc_enabled = true;
         let saved = serde_json::to_vec(&settings).unwrap();
         assert_eq!(Settings::parse(&saved), settings);
@@ -262,7 +226,6 @@ mod tests {
     fn restores_preferences_and_defaults_missing_or_invalid_values() {
         let prefs = Settings {
             hide_chat: true,
-            zoom: 125,
             ..Settings::default()
         };
         assert_eq!(Settings::parse(&serde_json::to_vec(&prefs).unwrap()), prefs);
