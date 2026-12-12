@@ -24,7 +24,13 @@ impl Page {
             .context("Missing local data directory")?
             .join("chess-desktop-native")
             .join(site.domain());
-        std::fs::create_dir_all(&profile)?;
+        let mut directory = std::fs::DirBuilder::new();
+        #[cfg(target_os = "linux")]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            directory.mode(0o700);
+        }
+        directory.recursive(true).create(&profile)?;
         let mut context = WebContext::new(Some(profile));
         let (loaded, events) = async_channel::bounded(1);
         let builder = WebViewBuilder::new_with_web_context(&mut context)
