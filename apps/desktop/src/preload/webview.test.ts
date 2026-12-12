@@ -1,9 +1,11 @@
+// @vitest-environment jsdom
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const installMasterGain = vi.hoisted(() => vi.fn())
 const installNumberedArrows = vi.hoisted(() => vi.fn())
 const electron = vi.hoisted(() => ({
-  on: vi.fn(),
+  on: vi.fn<(channel: string, listener: () => void) => void>(),
   sendToHost: vi.fn(),
 }))
 
@@ -18,6 +20,10 @@ vi.mock('electron', () => ({
 
 await import('./webview')
 
+const masterGainInstallCount = installMasterGain.mock.calls.length
+const numberedArrowsInstallCount = installNumberedArrows.mock.calls.length
+const ipcHandlers = new Map(electron.on.mock.calls)
+
 describe('guest webview preload', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
@@ -27,11 +33,11 @@ describe('guest webview preload', () => {
   })
 
   it('installs master volume handling', () => {
-    expect(installMasterGain).toHaveBeenCalledOnce()
+    expect(masterGainInstallCount).toBe(1)
   })
 
   it('installs numbered arrow handling', () => {
-    expect(installNumberedArrows).toHaveBeenCalledOnce()
+    expect(numberedArrowsInstallCount).toBe(1)
   })
 
   it.each([
@@ -85,7 +91,7 @@ describe('guest webview preload', () => {
   it('reports an unreadable PGN after navigating from game history', async () => {
     document.body.innerHTML = `<button aria-label="Share"></button>
       <div id="share-modal"><dialog open><div pgn="invalid"></div></dialog></div>`
-    electron.on.mock.calls.find(([channel]) => channel === 'review-on-lichess-continue')?.[1]()
+    ipcHandlers.get('review-on-lichess-continue')?.()
     await vi.waitFor(() => {
       expect(electron.sendToHost).toHaveBeenCalledWith('review-on-lichess-failed')
     })
@@ -129,11 +135,9 @@ describe('guest webview preload', () => {
     button.click()
 
     await vi.waitFor(() => expect(button.disabled).toBe(true))
-    const failureHandler = electron.on.mock.calls.find(
-      ([channel]) => channel === 'review-on-lichess-failed',
-    )?.[1]
+    const failureHandler = ipcHandlers.get('review-on-lichess-failed')
     expect(failureHandler).toBeTypeOf('function')
-    failureHandler()
+    failureHandler?.()
 
     expect(button.disabled).toBe(false)
     expect(button.textContent).toBe('Review on Lichess')
