@@ -30,7 +30,7 @@
     "@wdio/local-runner": "^10.2.0",
     "@wdio/mocha-framework": "^10.2.0",
     "@wdio/spec-reporter": "^10.2.0",
-    "typescript": "5.9.3",
+    "typescript": "7.0.2",
     "vitest": "^5.1.2"
   }
 }
