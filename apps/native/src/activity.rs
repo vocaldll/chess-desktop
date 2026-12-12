@@ -1,0 +1,221 @@
+use serde::Deserialize;
+use url::Url;
+
+use crate::Site;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Activity {
+    Browsing,
+    Looking,
+    Playing,
+    Watching,
+    Reviewing,
+    Puzzles,
+    Lesson,
+    Analysis,
+    Openings,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Route {
+    Page(Activity),
+    Game(GameKind),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GameKind {
+    ChessCom,
+    Archive,
+    Solo,
+    Lichess,
+    LichessPlayer,
+}
+
+impl Route {
+    pub fn from_url(site: Site, url: &Url) -> Self {
+        use Activity::*;
+        use Route::*;
+        let mut path = url.path().trim_start_matches('/').split('/');
+        let first = path.next().unwrap_or_default();
+        let second = path.next().unwrap_or_default();
+        let third = path.next().unwrap_or_default();
+        let numeric = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+
+        match site {
+            Site::ChessCom => match first {
+                "play" if matches!(second, "computer" | "coach") => Game(GameKind::Solo),
+                "play" if matches!(third, "watch" | "tournaments") => Page(Browsing),
+                "play" | "variants" => Page(Looking),
+                "game" if numeric(second) || (second == "daily" && numeric(third)) => {
+                    Game(GameKind::ChessCom)
+                }
+                "game" if numeric(third) => Game(GameKind::Archive),
+                "analysis" if second == "game" => Page(Reviewing),
+                "games" if second == "archive" => Page(Browsing),
+                "games" | "analysis" => Page(Analysis),
+                "lessons" if second == "learn-the-openings" => Page(Openings),
+                "lessons"
+                | "learn"
+                | "courses"
+                | "classroom"
+                | "train"
+                | "practice"
+                | "vision"
+                | "endgames"
+                | "learn-how-to-play-chess" => Page(Lesson),
+                "events" if !second.is_empty() => Page(Watching),
+                "tv" | "computer-chess-championship" => Page(Watching),
+                "puzzles" | "solo-chess" | "daily" => Page(Puzzles),
+                "votechess" => Page(Playing),
+                _ => Page(Browsing),
+            },
+            Site::Lichess => match first {
+                "training" if second == "coordinate" => Page(Lesson),
+                "training" | "puzzle" | "storm" | "racer" | "streak" => Page(Puzzles),
+                "analysis" | "study" | "editor" | "paste" | "importer" => Page(Analysis),
+                "opening" => Page(Openings),
+                "tv" => Page(Watching),
+                "broadcast" | "relay" if !second.is_empty() => Page(Watching),
+                "learn" | "practice" | "coordinate" => Page(Lesson),
+                id if id.bytes().all(|b| b.is_ascii_alphanumeric())
+                    && id
+                        .bytes()
+                        .any(|b| b.is_ascii_uppercase() || b.is_ascii_digit()) =>
+                {
+                    match id.len() {
+                        8 => Game(GameKind::Lichess),
+                        12 => Game(GameKind::LichessPlayer),
+                        _ => Page(Browsing),
+                    }
+                }
+                _ => Page(Browsing),
+            },
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Role {
+    #[default]
+    Unknown,
+    Playing,
+    Spectating,
+    Finished,
+    Aborted,
+}
+
+impl GameKind {
+    pub fn activity(self, role: Role) -> Activity {
+        use Activity::*;
+        match (self, role) {
+            (_, Role::Playing) => Playing,
+            (_, Role::Finished) => Reviewing,
+            (Self::Solo, _) => Looking,
+            (Self::Archive, _) | (Self::LichessPlayer, Role::Spectating) => Reviewing,
+            (_, Role::Aborted) => Browsing,
+            (Self::Lichess, _) | (_, Role::Spectating) => Watching,
+            (_, Role::Unknown) => Playing,
+        }
+    }
+}
+
+/// Board controls can disappear briefly during a move or while the site renders.
+#[derive(Default)]
+pub struct RoleTracker {
+    confirmed: Option<Role>,
+    non_player: u8,
+    unknown: u8,
+}
+
+impl RoleTracker {
+    pub fn observe(&mut self, role: Role) -> Option<Role> {
+        use Role::*;
+        if role == Unknown {
+            self.non_player = 0;
+            self.unknown = self.unknown.saturating_add(1);
+            if self.unknown >= 3 && self.confirmed.is_none() {
+                self.confirmed = Some(Unknown);
+            }
+            return self.confirmed;
+        }
+        self.unknown = 0;
+        if role == Playing {
+            self.non_player = 0;
+        } else {
+            self.non_player = self.non_player.saturating_add(1);
+            if self.non_player < 2 {
+                return self.confirmed;
+            }
+        }
+        self.confirmed = Some(match (self.confirmed, role) {
+            (Some(Playing | Finished), Spectating) => Finished,
+            (Some(Aborted), Spectating) => Aborted,
+            _ => role,
+        });
+        self.confirmed
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use Activity::*;
+    use Site::*;
+
+    fn route(site: Site, path: &str) -> Route {
+        Route::from_url(site, &Url::parse(site.home()).unwrap().join(path).unwrap())
+    }
+
+    #[test]
+    fn classifies_pages_without_probing_the_board() {
+        for (site, path, expected) in [
+            (ChessCom, "/play/online", Looking),
+            (ChessCom, "/play/online/watch", Browsing),
+            (ChessCom, "/analysis/game/live/123", Reviewing),
+            (ChessCom, "/lessons/learn-the-openings", Openings),
+            (ChessCom, "/puzzles?theme=forks", Puzzles),
+            (ChessCom, "/game/live/", Browsing),
+            (Lichess, "/training", Puzzles),
+            (Lichess, "/training/coordinate", Lesson),
+            (Lichess, "/study/Ab12Cd34", Analysis),
+            (Lichess, "/broadcast/event", Watching),
+            (Lichess, "/abcdefgh", Browsing),
+            (Lichess, "/settings", Browsing),
+        ] {
+            assert_eq!(route(site, path), Route::Page(expected), "{path}");
+        }
+    }
+
+    #[test]
+    fn game_status_depends_on_route_and_board_controls() {
+        for (site, path, unknown, spectator) in [
+            (ChessCom, "/play/computer", Looking, Looking),
+            (ChessCom, "/game/live/123", Reviewing, Reviewing),
+            (ChessCom, "/game/daily/456", Playing, Watching),
+            (Lichess, "/Ab12Cd34/black", Watching, Watching),
+            (Lichess, "/Ab12Cd34Ef56", Playing, Reviewing),
+        ] {
+            let Route::Game(game) = route(site, path) else {
+                panic!("{path}")
+            };
+            assert_eq!(game.activity(Role::Unknown), unknown);
+            assert_eq!(game.activity(Role::Spectating), spectator);
+            assert_eq!(game.activity(Role::Playing), Playing);
+            assert_eq!(game.activity(Role::Finished), Reviewing);
+        }
+        assert_eq!(GameKind::LichessPlayer.activity(Role::Aborted), Browsing);
+    }
+
+    #[test]
+    fn transient_missing_controls_do_not_end_a_game() {
+        use Role::{Finished, Playing, Spectating, Unknown};
+        let mut tracker = RoleTracker::default();
+        assert_eq!(tracker.observe(Unknown), None);
+        assert_eq!(tracker.observe(Playing), Some(Playing));
+        assert_eq!(tracker.observe(Spectating), Some(Playing));
+        assert_eq!(tracker.observe(Unknown), Some(Playing));
+        assert_eq!(tracker.observe(Spectating), Some(Playing));
+        assert_eq!(tracker.observe(Spectating), Some(Finished));
+    }
+}
