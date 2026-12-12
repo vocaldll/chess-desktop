@@ -1,7 +1,7 @@
 use gpui_kit::{
-    App, Context, Render, Window,
+    App, Context, Focusable, Render, Window,
     component::{
-        ActiveTheme, IconName, Sizable, TitleBar,
+        ActiveTheme, Icon, IconName, Sizable, TitleBar,
         button::{Button, ButtonVariants},
         h_flex,
         input::{Input, InputEvent, InputState},
@@ -34,7 +34,7 @@ impl Desktop {
             |this, input, event: &InputEvent, window, cx| match event {
                 InputEvent::PressEnter { .. } => {
                     let Some(url) = this.active.address(&input.read(cx).value()) else {
-                        this.error = Some(format!("Enter a {} address.", this.active.name()));
+                        this.address_hint = Some(format!("Use a {} URL", this.active.domain()));
                         cx.notify();
                         return;
                     };
@@ -42,15 +42,28 @@ impl Desktop {
                         let view = page.view.read(cx);
                         if view.raw().load_url(&url).is_ok() {
                             let _ = view.focus();
-                            this.error = None;
+                            window.blur(cx);
+                            this.address_hint = None;
                         } else {
-                            this.error = Some("Could not load this address.".into());
+                            this.address_hint = Some("Couldn’t open this page".into());
                         }
                         cx.notify();
                     }
                 }
-                InputEvent::Blur => this.sync_address(window, cx),
-                _ => {}
+                InputEvent::Blur => {
+                    this.address_hint = None;
+                    this.sync_address(window, cx);
+                    cx.notify();
+                }
+                InputEvent::Focus => {
+                    input.update(cx, |input, cx| input.select_all(window, cx));
+                    cx.notify();
+                }
+                InputEvent::Change => {
+                    if this.address_hint.take().is_some() {
+                        cx.notify();
+                    }
+                }
             },
         )
         .detach();
@@ -68,33 +81,33 @@ impl Desktop {
             .update(cx, |input, cx| input.set_value(address, window, cx));
     }
 
-    fn title_bar(&self, cx: &mut Context<Self>) -> TitleBar {
+    fn navigation(&self) -> impl IntoElement {
         // Keep the title bar's native drag hitbox behind the interactive groups.
         let mut navigation = h_flex().occlude().gap_1();
         if let Some(page) = self.pages.get(&self.active) {
-            let site = self.active;
             let action =
-                |label, icon, run: fn(&mut gpui_webview::WebView, Site) -> anyhow::Result<()>| {
+                |label, icon, run: fn(&mut gpui_webview::WebView) -> anyhow::Result<()>| {
                     let view = page.view.clone();
                     icon_button(label, icon).on_click(move |_, _, cx| {
-                        if let Err(error) = view.update(cx, |view, _| run(view, site)) {
+                        if let Err(error) = view.update(cx, |view, _| run(view)) {
                             eprintln!("{label} failed: {error:#}");
                         }
                     })
                 };
             navigation = navigation
-                .child(action("Back", IconName::ArrowLeft, |view, _| view.back()))
-                .child(action("Forward", IconName::ArrowRight, |view, _| {
+                .child(action("Back", IconName::ArrowLeft, |view| view.back()))
+                .child(action("Forward", IconName::ArrowRight, |view| {
                     view.forward()
                 }))
-                .child(action("Reload", IconName::RotateCw, |view, _| {
+                .child(action("Reload", IconName::RotateCw, |view| {
                     Ok(view.raw().reload()?)
-                }))
-                .child(action("Home", IconName::Globe, |view, site| {
-                    Ok(view.raw().load_url(site.home())?)
                 }));
         }
 
+        navigation
+    }
+
+    fn address_field(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut switcher = h_flex().gap_1();
         for site in [Site::ChessCom, Site::Lichess] {
             let mark: &[u8] = match site {
@@ -124,12 +137,22 @@ impl Desktop {
                     ),
             );
         }
-        let address = h_flex()
+        let focused = self.address.focus_handle(cx).is_focused(window);
+        h_flex()
             .occlude()
             .w(px(520.))
             .max_w(gpui_kit::relative(0.52))
+            .h(px(30.))
             .rounded_lg()
             .bg(rgb(0x151515))
+            .border_1()
+            .border_color(rgb(if self.address_hint.is_some() {
+                0xa96448
+            } else if focused {
+                0x626262
+            } else {
+                0x202020
+            }))
             .px_1()
             .child(switcher)
             .child(div().mx_1().w_px().h_4().bg(cx.theme().border))
@@ -137,22 +160,47 @@ impl Desktop {
                 div()
                     .min_w_0()
                     .flex_1()
+                    .when(focused, |field| {
+                        field
+                            .on_mouse_down_out(|_, window, cx| window.blur(cx))
+                            .capture_key_down(|event, window, cx| {
+                                if event.keystroke.key == "escape" {
+                                    window.blur(cx);
+                                    cx.stop_propagation();
+                                }
+                            })
+                    })
                     .child(Input::new(&self.address).small().appearance(false)),
-            );
+            )
+            .when_some(self.address_hint.clone(), |bar, hint| {
+                bar.child(
+                    h_flex()
+                        .flex_none()
+                        .gap_1()
+                        .pr_2()
+                        .text_xs()
+                        .text_color(rgb(0xffb392))
+                        .child(Icon::new(IconName::CircleAlert).with_size(px(14.)))
+                        .child(hint),
+                )
+            })
+    }
+
+    fn title_bar(&self, window: &Window, cx: &mut Context<Self>) -> TitleBar {
         let actions = h_flex().occlude().pr_2().child(
             icon_button("Settings", IconName::Settings)
                 .on_click(cx.listener(|this, _, window, cx| this.open_settings(window, cx))),
         );
         TitleBar::new()
             .h(px(40.))
-            .child(navigation)
-            .child(address)
+            .child(div().w(px(124.)).child(self.navigation()))
+            .child(self.address_field(window, cx))
             .child(actions)
     }
 }
 
 impl Render for Desktop {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         div()
             .flex()
             .flex_col()
@@ -160,8 +208,28 @@ impl Render for Desktop {
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground)
             .text_sm()
-            .child(self.title_bar(cx))
-            .children(self.error.clone())
+            .child(self.title_bar(window, cx))
+            .when_some(self.error.clone(), |root, message| {
+                root.child(
+                    h_flex()
+                        .px_3()
+                        .py_1()
+                        .gap_2()
+                        .bg(rgb(0x231a16))
+                        .text_color(rgb(0xffc6ac))
+                        .text_sm()
+                        .child(Icon::new(IconName::CircleAlert).small())
+                        .child(div().flex_1().child(message))
+                        .child(
+                            icon_button("Dismiss", IconName::Close).on_click(cx.listener(
+                                |this, _, _, cx| {
+                                    this.error = None;
+                                    cx.notify();
+                                },
+                            )),
+                        ),
+                )
+            })
             .when_some(self.pages.get(&self.active), |root, page| {
                 root.child(div().flex_1().min_h_0().child(page.view.clone()))
             })

@@ -14,7 +14,7 @@ Use stable Rust from this directory. Windows needs the MSVC C++ build tools, Win
 cargo run --release --locked
 ```
 
-Click the pawn or knight to switch sites. Enter a URL for the active site or a path such as `/play`. The gear opens settings for page zoom, chat and ratings. Changes apply to both sites and save immediately. Escape, the close button and a click outside the dialog return to the page.
+Click the pawn or knight to switch sites. Enter a URL for the active site or a path such as `/play`. Enter `/` to go home or press Escape to cancel an edit. The gear opens settings for page zoom, chat and ratings. Changes apply to both sites and save immediately. Escape, the close button and a click outside the dialog return to the page.
 
 ## Implementation
 
@@ -33,5 +33,7 @@ cargo clippy --locked --all-targets -- -D warnings
 ```
 
 For a manual check, drag the window by empty title bar space. Use the mouse to click the address field, navigate to another page, exercise back and forward, switch sites twice and confirm the original page is intact. Click the gear, change zoom and visibility, dismiss the modal and restart to check persistence. On Windows, sending click messages directly to the window skips the native hit test and can mask broken controls. Test resizing, keyboard focus, sign-in and game chat on each platform.
+
+At the minimum window width, enter an address from the other site. Check that the inline hint leaves the page in place and clears as you type. Click inside the website and confirm that the original URL returns and the caret disappears. Repeat with Escape.
 
 For a memory comparison, use release builds, the same window size and matching signed-out pages. Allow both profiles to warm up. Sum private working set across each process tree, including webview processes. Measure a single site and both sites separately. The prototype retains inactive pages more aggressively than Electron, so a single homepage measurement cannot predict gameplay memory use.

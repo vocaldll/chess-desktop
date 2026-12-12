@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 use gpui_kit::{
-    Bounds, Entity, Window, WindowBounds, WindowOptions,
+    Bounds, Entity, Focusable, Window, WindowBounds, WindowOptions,
     component::{Theme, ThemeMode, TitleBar, input::InputState},
     prelude::*,
     px, rgb, size,
@@ -23,6 +23,12 @@ struct Page {
     _context: WebContext,
 }
 
+enum PageEvent {
+    Loaded,
+    #[cfg(target_os = "windows")]
+    Focused,
+}
+
 impl Page {
     fn open(site: Site, window: &mut Window, cx: &mut Context<Desktop>) -> Result<Self> {
         let profile = settings::data_dir()?.join(site.domain());
@@ -34,12 +40,14 @@ impl Page {
         }
         directory.recursive(true).create(&profile)?;
         let mut context = WebContext::new(Some(profile));
-        let (loaded, events) = async_channel::bounded(1);
+        let (sender, events) = async_channel::unbounded();
+        #[cfg(target_os = "windows")]
+        let focus_sender = sender.clone();
         let builder = WebViewBuilder::new_with_web_context(&mut context)
             .with_navigation_handler(move |url| site.allows(&url))
             .with_on_page_load_handler(move |event, url| {
                 if matches!(event, PageLoadEvent::Finished) && site.allows(&url) {
-                    let _ = loaded.try_send(());
+                    let _ = sender.try_send(PageEvent::Loaded);
                 }
             })
             .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
@@ -49,14 +57,40 @@ impl Page {
             .with_background_color((0, 0, 0, 255))
             .with_url(site.home());
         let view = WebView::build(builder, window, cx)?;
+        #[cfg(target_os = "windows")]
+        {
+            use webview2_com::FocusChangedEventHandler;
+            use wry::WebViewExtWindows;
+
+            // WebView2 gets clicks in its own child window, outside GPUI's focus handling.
+            let handler = FocusChangedEventHandler::create(Box::new(move |_, _| {
+                let _ = focus_sender.try_send(PageEvent::Focused);
+                Ok(())
+            }));
+            let mut token = 0;
+            // The controller owns the handler until the view closes. Both are on the UI thread.
+            unsafe { view.raw().controller().add_GotFocus(&handler, &mut token)? };
+        }
         cx.spawn_in(window, async move |desktop, cx| {
-            while events.recv().await.is_ok() {
-                let _ = desktop.update_in(cx, |desktop, window, cx| {
-                    if desktop.active == site {
-                        desktop.sync_address(window, cx);
+            while let Ok(event) = events.recv().await {
+                let _ = desktop.update_in(cx, |desktop, window, cx| match event {
+                    PageEvent::Loaded => {
+                        if desktop.active == site
+                            && !desktop.address.focus_handle(cx).is_focused(window)
+                        {
+                            desktop.sync_address(window, cx);
+                        }
+                        if let Err(error) = desktop.settings.apply(&desktop.pages[&site], cx) {
+                            eprintln!("Could not apply settings: {error:#}");
+                        }
                     }
-                    if let Err(error) = desktop.settings.apply(&desktop.pages[&site], cx) {
-                        eprintln!("Could not apply settings: {error:#}");
+                    #[cfg(target_os = "windows")]
+                    PageEvent::Focused => {
+                        if desktop.active == site
+                            && desktop.address.focus_handle(cx).is_focused(window)
+                        {
+                            window.blur(cx);
+                        }
                     }
                 });
             }
@@ -71,6 +105,7 @@ impl Page {
 
 struct Desktop {
     address: Entity<InputState>,
+    address_hint: Option<String>,
     active: Site,
     pages: HashMap<Site, Page>,
     settings: Settings,
@@ -79,6 +114,7 @@ struct Desktop {
 
 impl Desktop {
     fn select(&mut self, site: Site, window: &mut Window, cx: &mut Context<Self>) {
+        self.address_hint = None;
         if let Err(error) = self.show(site, window, cx) {
             eprintln!("Failed to open {}: {error:#}", site.name());
             self.error = Some(format!(
@@ -147,6 +183,7 @@ fn main() -> Result<()> {
             cx.new(|cx| {
                 let mut desktop = Desktop {
                     address: Desktop::address_bar(window, cx),
+                    address_hint: None,
                     active: Site::ChessCom,
                     pages: HashMap::new(),
                     settings,
