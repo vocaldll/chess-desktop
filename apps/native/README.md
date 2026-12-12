@@ -1,0 +1,33 @@
+# Chess Desktop native prototype
+
+This is a standalone Rust application. The Electron app and release workflow are unchanged.
+
+## Run
+
+Use stable Rust from this directory. Windows needs the MSVC C++ build tools, Windows SDK and Microsoft Edge WebView2 Runtime. Linux needs GTK 3 and WebKitGTK 4.1 development packages, GPUI's graphics and font dependencies, and an X11 or XWayland session. Only Windows x64 has been smoke-tested.
+
+```sh
+cargo run --release --locked
+```
+
+Click the pawn or knight to switch sites. Enter a URL for the active site or a path such as `/play`. The gear opens settings for page zoom, chat and ratings. Changes apply to both sites and save immediately. Escape, the close button and a click outside the dialog return to the page.
+
+## Implementation
+
+[GPUI Kit](https://gpui-kit.com/docs/webview/) renders the black title bar, address input, window controls and modal. Its experimental webview component manages [Wry](https://docs.rs/wry/) child views, including resizing, focus and GTK event processing. Wry uses WebView2 on Windows and WebKitGTK on Linux. On Windows the child can cover GPUI overlays, so opening settings hides the child without navigating away. The page can continue running while hidden, including game clocks.
+
+Each site has its own persistent browser profile under `chess-desktop-native` in the user's local data directory. On Windows this is `%LOCALAPPDATA%\chess-desktop-native`. The app does not import Electron cookies or settings. Each site loads on first use and stays resident until exit. The app allows HTTPS navigation to the selected domain and its subdomains. Popups, downloads, external navigation and permission requests are blocked, so third-party login flows may fail.
+
+The app injects a small visibility script after page loads and when preferences change. The selectors depend on each website's markup. The prototype does not yet detect games, warn before closing a game, restore the last page, or implement the rest of the Electron integrations. Use a disposable session for testing.
+
+## Check a change
+
+```sh
+cargo fmt --check
+cargo test --locked
+cargo clippy --locked --all-targets -- -D warnings
+```
+
+For a manual check, navigate to another page, exercise back and forward, switch sites twice and confirm the original page is intact. Open settings, change zoom and visibility, dismiss the modal and restart to check persistence. Test resizing, keyboard focus, sign-in and game chat on each platform.
+
+For a memory comparison, use release builds, the same window size and matching signed-out pages. Allow both profiles to warm up. Sum private working set across each process tree, including webview processes. Measure a single site and both sites separately. The prototype retains inactive pages more aggressively than Electron, so a single homepage measurement cannot predict gameplay memory use.
