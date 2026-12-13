@@ -123,7 +123,12 @@ impl Desktop {
             .map(|_| "Could not save settings.".into());
     }
 
-    fn apply_settings(&mut self, settings: Settings, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn apply_settings(
+        &mut self,
+        settings: Settings,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let previous = self.settings;
         if previous.always_on_top != settings.always_on_top
             && let Err(error) =

@@ -109,6 +109,11 @@ impl Settings {
 }
 
 impl Desktop {
+    pub fn toggle_mute(&mut self, cx: &mut Context<Self>) {
+        self.save_settings(self.settings.toggle_mute());
+        self.apply_volume(self.settings.volume, cx);
+    }
+
     fn apply_volume(&mut self, volume: Volume, cx: &mut Context<Self>) {
         for page in self.pages.values() {
             if let Err(error) = volume.apply(self.settings.sound_muted, page.view.read(cx).raw()) {
@@ -154,10 +159,7 @@ pub fn row(desktop: &Entity<Desktop>, slider: &Entity<SliderState>, cx: &App) ->
         .text_sm()
         .child("Volume")
         .child(volume.mute_button(muted).on_click(move |_, _, cx| {
-            desktop.update(cx, |this, cx| {
-                this.save_settings(this.settings.toggle_mute());
-                this.apply_volume(this.settings.volume, cx);
-            });
+            desktop.update(cx, |this, cx| this.toggle_mute(cx));
         }))
         .child(
             div()

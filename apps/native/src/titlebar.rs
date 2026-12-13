@@ -308,6 +308,8 @@ impl Desktop {
 
 impl Render for Desktop {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let fullscreen = window.is_fullscreen();
+        self.shortcuts.fullscreen.set(fullscreen);
         let mut root = div();
         // The child webview handles its own side buttons. GPUI receives the rest.
         for direction in [NavigationDirection::Back, NavigationDirection::Forward] {
@@ -326,7 +328,10 @@ impl Render for Desktop {
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground)
             .text_sm()
-            .child(self.title_bar(window, cx))
+            .when(
+                !fullscreen || self.address.focus_handle(cx).is_focused(window),
+                |root| root.child(self.title_bar(window, cx)),
+            )
             .when_some(self.error.clone(), |root, message| {
                 root.child(
                     h_flex()

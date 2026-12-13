@@ -13,6 +13,7 @@ mod notifications;
 mod review;
 mod session;
 mod settings;
+mod shortcuts;
 mod sign_in;
 mod site;
 mod titlebar;
@@ -59,7 +60,7 @@ enum PageEvent {
     Failed(String),
     Link(String),
     SignInHelp(sign_in::Provider),
-    Zoom(zoom::Zoom),
+    Shortcut(shortcuts::Command),
     Review {
         game: String,
         pgn: String,
@@ -102,6 +103,7 @@ impl Page {
         start_url: &str,
         accelerated: bool,
         notifications_enabled: bool,
+        shortcuts: Rc<shortcuts::Shortcuts>,
         window: &mut Window,
         cx: &mut Context<Desktop>,
     ) -> Result<Self> {
@@ -116,7 +118,7 @@ impl Page {
         let mut context = WebContext::new(Some(profile));
         let (sender, events) = async_channel::unbounded();
         let ipc_sender = sender.clone();
-        let zoom_sender = sender.clone();
+        let key_sender = sender.clone();
         #[cfg(target_os = "windows")]
         let focus_sender = sender.clone();
         let navigation_sender = sender.clone();
@@ -218,9 +220,9 @@ impl Page {
             }
         }
         #[cfg(target_os = "macos")]
-        zoom::bind_webview(view.raw(), zoom_sender, cx)?;
+        shortcuts::bind_webview(view.raw(), key_sender, shortcuts, cx)?;
         #[cfg(not(target_os = "macos"))]
-        zoom::bind_webview(view.raw(), zoom_sender)?;
+        shortcuts::bind_webview(view.raw(), key_sender, shortcuts)?;
         #[cfg(target_os = "windows")]
         {
             use webview2_com::FocusChangedEventHandler;
@@ -240,9 +242,9 @@ impl Page {
             while let Ok(event) = events.recv().await {
                 let _ = desktop.update_in(cx, |desktop, window, cx| match event {
                     PageEvent::Link(url) => desktop.open_link(site, url, window, cx),
-                    PageEvent::Zoom(command) => {
+                    PageEvent::Shortcut(command) => {
                         if desktop.active == site {
-                            desktop.change_zoom(command, cx);
+                            desktop.run_shortcut(command, window, cx);
                         }
                     }
                     PageEvent::Started => {
@@ -323,6 +325,7 @@ struct Desktop {
     address_hint: Option<String>,
     active: Site,
     pages: HashMap<Site, Page>,
+    shortcuts: Rc<shortcuts::Shortcuts>,
     closing: bool,
     restart: Rc<Cell<bool>>,
     settings: Settings,
@@ -414,6 +417,7 @@ impl Desktop {
                 self.session.start_url(site),
                 self.startup_acceleration,
                 self.settings.notifications_enabled,
+                self.shortcuts.clone(),
                 window,
                 cx,
             )?);
@@ -468,7 +472,7 @@ fn main() -> Result<ExitCode> {
         let open = gpui_kit::open_window(options, cx, move |window, cx| {
             window.set_window_title("Chess Desktop");
             cx.new(|cx| {
-                zoom::bind_window(window, cx);
+                shortcuts::bind_window(window, cx);
                 let desktop = cx.weak_entity();
                 window.on_window_should_close(cx, move |window, cx| {
                     desktop
@@ -481,6 +485,7 @@ fn main() -> Result<ExitCode> {
                     active: session.active,
                     pages: HashMap::new(),
                     closing: false,
+                    shortcuts: Rc::default(),
                     restart: restart_requested,
                     settings,
                     session,
