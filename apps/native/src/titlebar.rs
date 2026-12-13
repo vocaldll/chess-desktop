@@ -2,7 +2,7 @@ use gpui_kit::{
     App, AssetSource, Context, DispatchPhase, Focusable, MouseButton, MouseDownEvent,
     NavigationDirection, Pixels, Render, Window, WindowControlArea, assets, canvas,
     component::{
-        ActiveTheme, Icon, IconName, Sizable, TITLE_BAR_HEIGHT, TitleBar, WindowExt,
+        ActiveTheme, Disableable, Icon, IconName, Sizable, TITLE_BAR_HEIGHT, TitleBar, WindowExt,
         button::{Button, ButtonVariants},
         dialog::{AlertDialog, Dialog},
         h_flex,
@@ -112,6 +112,21 @@ impl Page {
                 }
             })
     }
+
+    fn history_button(&self, direction: NavigationDirection, cx: &App) -> Button {
+        let button = match direction {
+            NavigationDirection::Back => {
+                self.navigation_button("Back", IconName::ArrowLeft, |view| view.back())
+            }
+            NavigationDirection::Forward => {
+                self.navigation_button("Forward", IconName::ArrowRight, |view| view.forward())
+            }
+        };
+        let enabled = self.can_go(direction, cx);
+        button
+            .disabled(!enabled)
+            .when(!enabled, |button| button.cursor_default())
+    }
 }
 
 impl Desktop {
@@ -203,10 +218,8 @@ impl Desktop {
                 })
             };
             navigation = navigation
-                .child(page.navigation_button("Back", IconName::ArrowLeft, |view| view.back()))
-                .child(
-                    page.navigation_button("Forward", IconName::ArrowRight, |view| view.forward()),
-                )
+                .child(page.history_button(NavigationDirection::Back, cx))
+                .child(page.history_button(NavigationDirection::Forward, cx))
                 .child(reload)
                 .when_some(
                     TitleBarIcons

@@ -34,7 +34,7 @@ use activity::Detector;
 use anyhow::Result;
 use discord::{Discord, Presence};
 use gpui_kit::{
-    App, Entity, Focusable, Task, Window,
+    App, Entity, Focusable, NavigationDirection, Task, Window,
     component::{Theme, ThemeMode, input::InputState},
     prelude::*,
     rgb,
@@ -71,6 +71,8 @@ enum PageEvent {
     },
     #[cfg(target_os = "windows")]
     Focused,
+    #[cfg(not(target_os = "macos"))]
+    History,
 }
 
 impl Page {
@@ -99,6 +101,49 @@ impl Page {
         Ok(())
     }
 
+    fn can_go(&self, direction: NavigationDirection, cx: &App) -> bool {
+        let view = self.view.read(cx).raw();
+        let back = direction == NavigationDirection::Back;
+        #[cfg(target_os = "windows")]
+        {
+            use wry::WebViewExtWindows;
+            let mut allowed = Default::default();
+            // WebView2 is queried on its UI thread.
+            let result = unsafe {
+                if back {
+                    view.webview().CanGoBack(&mut allowed)
+                } else {
+                    view.webview().CanGoForward(&mut allowed)
+                }
+            };
+            result.is_ok() && allowed.as_bool()
+        }
+        #[cfg(target_os = "linux")]
+        {
+            use webkit2gtk::WebViewExt;
+            use wry::WebViewExtUnix;
+            let view = view.webview();
+            if back {
+                view.can_go_back()
+            } else {
+                view.can_go_forward()
+            }
+        }
+        #[cfg(target_os = "macos")]
+        {
+            use wry::WebViewExtMacOS;
+            let view = view.webview();
+            // The WKWebView is accessed on the main thread.
+            unsafe {
+                if back {
+                    view.canGoBack()
+                } else {
+                    view.canGoForward()
+                }
+            }
+        }
+    }
+
     fn open(
         site: Site,
         accelerated: bool,
@@ -121,6 +166,8 @@ impl Page {
         let key_sender = sender.clone();
         #[cfg(target_os = "windows")]
         let focus_sender = sender.clone();
+        #[cfg(not(target_os = "macos"))]
+        let history_sender = sender.clone();
         let navigation_sender = sender.clone();
         let popup_sender = sender.clone();
         #[cfg(not(target_os = "macos"))]
@@ -225,7 +272,7 @@ impl Page {
         shortcuts::bind_webview(view.raw(), key_sender, shortcuts)?;
         #[cfg(target_os = "windows")]
         {
-            use webview2_com::FocusChangedEventHandler;
+            use webview2_com::{FocusChangedEventHandler, HistoryChangedEventHandler};
             use wry::WebViewExtWindows;
 
             // WebView2 gets clicks in its own child window, outside GPUI's focus handling.
@@ -236,6 +283,25 @@ impl Page {
             let mut token = 0;
             // The controller owns the handler until the view closes. Both are on the UI thread.
             unsafe { view.raw().controller().add_GotFocus(&handler, &mut token)? };
+            let handler = HistoryChangedEventHandler::create(Box::new(move |_, _| {
+                let _ = history_sender.try_send(PageEvent::History);
+                Ok(())
+            }));
+            // The WebView2 instance owns the handler on the UI thread.
+            unsafe {
+                view.raw()
+                    .webview()
+                    .add_HistoryChanged(&handler, &mut token)?
+            };
+        }
+        #[cfg(target_os = "linux")]
+        {
+            use webkit2gtk::WebViewExt;
+            use wry::WebViewExtUnix;
+            // History changes without a page load also change the URI.
+            view.raw().webview().connect_uri_notify(move |_| {
+                let _ = history_sender.try_send(PageEvent::History);
+            });
         }
         view.raw().load_url(site.home())?;
         cx.spawn_in(window, async move |desktop, cx| {
@@ -297,6 +363,12 @@ impl Page {
                         }
                         desktop.restore_notice(site, cx);
                     }
+                    #[cfg(not(target_os = "macos"))]
+                    PageEvent::History => {
+                        if desktop.active == site {
+                            cx.notify();
+                        }
+                    }
                     #[cfg(target_os = "windows")]
                     PageEvent::Focused => {
                         if desktop.active == site
@@ -352,9 +424,17 @@ impl Desktop {
         let view = page.view.clone();
         page.monitor = Some(cx.spawn(async move |desktop, cx| {
             let mut detector = Detector::default();
+            #[cfg(target_os = "macos")]
+            let mut last_url = None;
             loop {
                 // In-page navigation can change the URL without a page load event.
                 let url = view.read_with(cx, |view, _| view.raw().url().ok());
+                // WKWebView reports no history changes, so refresh Back and Forward here.
+                #[cfg(target_os = "macos")]
+                if url != last_url {
+                    last_url = url.clone();
+                    let _ = desktop.update(cx, |_, cx| cx.notify());
+                }
                 let status = detector.detect(site, &view, url.as_deref(), cx).await;
                 let _ = desktop.update(cx, |desktop, cx| {
                     let page = desktop.pages.get_mut(&site).unwrap();
