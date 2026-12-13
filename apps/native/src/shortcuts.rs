@@ -139,6 +139,8 @@ impl Binding {
             "up" => "↑".into(),
             "down" => "↓".into(),
             "escape" => "Esc".into(),
+            "+" => "Plus".into(),
+            "-" => "Minus".into(),
             "pageup" => "Page Up".into(),
             "pagedown" => "Page Down".into(),
             key => {
@@ -855,8 +857,8 @@ mod tests {
         for (text, label) in [
             ("ctrl-alt-p", "Ctrl+Alt+P"),
             ("alt-left", "Alt+←"),
-            ("ctrl--", "Ctrl+-"),
-            ("ctrl-+", "Ctrl++"),
+            ("ctrl--", "Ctrl+Minus"),
+            ("ctrl-+", "Ctrl+Plus"),
             ("f5", "F5"),
             ("ctrl-shift-pageup", "Ctrl+Shift+Page Up"),
         ] {
