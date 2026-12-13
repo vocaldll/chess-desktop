@@ -1,14 +1,14 @@
 use gpui_kit::{
     App, AssetSource, Context, Focusable, MouseButton, NavigationDirection, Pixels, Render, Window,
-    assets,
+    WindowControlArea, assets,
     component::{
-        ActiveTheme, Icon, IconName, Sizable, TitleBar, WindowExt,
+        ActiveTheme, Icon, IconName, Sizable, TITLE_BAR_HEIGHT, TitleBar, WindowExt,
         button::{Button, ButtonVariants},
         dialog::{AlertDialog, Dialog},
         h_flex,
         input::{Input, InputEvent, InputState},
     },
-    div,
+    deferred, div,
     prelude::*,
     px, rgb, svg,
 };
@@ -330,6 +330,77 @@ impl Desktop {
     }
 }
 
+// Every dialog covers the window with a drag area, which hides the title bar's
+// minimize, maximize and close buttons from hit testing. This copy is layered above
+// dialogs so the window stays controllable while one is open.
+fn raised_window_controls(window: &Window, cx: &Context<Desktop>) -> impl IntoElement {
+    let desktop = cx.entity();
+    let theme = cx.theme();
+    let control = |id: &'static str, icon: IconName, area: WindowControlArea| {
+        let close = area == WindowControlArea::Close;
+        let (hover_bg, active_bg, hover_fg) = if close {
+            (theme.danger, theme.danger_active, theme.danger_foreground)
+        } else {
+            (
+                theme.secondary_hover,
+                theme.secondary_active,
+                theme.secondary_foreground,
+            )
+        };
+        let desktop = desktop.clone();
+        div()
+            .id(id)
+            .occlude()
+            .flex()
+            .w(TITLE_BAR_HEIGHT)
+            .h_full()
+            .items_center()
+            .justify_center()
+            .text_color(theme.foreground)
+            .hover(|style| style.bg(hover_bg).text_color(hover_fg))
+            .active(|style| style.bg(active_bg).text_color(hover_fg))
+            .when(cfg!(windows), |control| control.window_control_area(area))
+            .when(cfg!(target_os = "linux"), |control| {
+                control.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    match area {
+                        WindowControlArea::Min => window.minimize_window(),
+                        WindowControlArea::Max => window.zoom_window(),
+                        _ => desktop.update(cx, |this, cx| this.request_close(window, cx)),
+                    }
+                })
+            })
+            .child(Icon::new(icon).small())
+    };
+    deferred(
+        h_flex()
+            .absolute()
+            .top_0()
+            .right_0()
+            .h(HEIGHT)
+            .child(control(
+                "raised-minimize",
+                IconName::WindowMinimize,
+                WindowControlArea::Min,
+            ))
+            .child(control(
+                "raised-maximize",
+                if window.is_maximized() {
+                    IconName::WindowRestore
+                } else {
+                    IconName::WindowMaximize
+                },
+                WindowControlArea::Max,
+            ))
+            .child(control(
+                "raised-close",
+                IconName::WindowClose,
+                WindowControlArea::Close,
+            )),
+    )
+    .with_priority(100)
+}
+
 impl Render for Desktop {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let fullscreen = window.is_fullscreen();
@@ -355,6 +426,10 @@ impl Render for Desktop {
             .when(
                 !fullscreen || self.address.focus_handle(cx).is_focused(window),
                 |root| root.child(self.title_bar(window, cx)),
+            )
+            .when(
+                !fullscreen && !cfg!(target_os = "macos") && window.has_active_dialog(cx),
+                |root| root.child(raised_window_controls(window, cx)),
             )
             .when_some(self.error.clone(), |root, message| {
                 root.child(
