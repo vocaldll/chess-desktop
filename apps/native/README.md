@@ -36,13 +36,13 @@ Discord Rich Presence is off by default. Enable it in Settings to share the acti
 
 [GPUI Kit](https://gpui-kit.com/docs/webview/) renders the black title bar, address input, window controls and modal. Its experimental webview component manages [Wry](https://docs.rs/wry/) child views, including resizing, focus and GTK event processing. Wry uses WebView2 on Windows and WebKitGTK on Linux. On Windows the child can cover GPUI overlays, so opening settings hides the child without navigating away. The page can continue running while hidden, including game clocks.
 
-Each site has its own persistent browser profile under `chess-desktop-native` in the user's local data directory. On Windows this is `%LOCALAPPDATA%\chess-desktop-native`. The app does not import Electron cookies or settings. Each site loads on first use and stays resident until exit. The app allows HTTPS navigation to the selected domain and its subdomains. Popups, downloads, external navigation and permission requests are blocked, so third-party login flows may fail.
+Each site has its own persistent browser profile under `chess-desktop` in the user's local data directory. On Windows this is `%LOCALAPPDATA%\chess-desktop`. The app does not import Electron cookies or settings. Each site loads on first use and stays resident until exit. The app allows HTTPS navigation to the selected domain and its subdomains. Popups, downloads, external navigation and permission requests are blocked, so third-party login flows may fail.
 
 The app checks each loaded site's URL every three seconds and inspects board controls on game pages. It keeps the display awake while you play, including when you switch sites. On close, it checks both loaded sites and asks for confirmation if it detects an ongoing game. These protections work independently of Discord. Detection can be inaccurate when site markup changes. Use a disposable session for testing.
 
 ## Windows installer
 
-`installer/installer.nsi` builds one NSIS installer for x64 and ARM64. It installs only the binary that matches the machine, per user, into `%LOCALAPPDATA%\Programs\Chess Desktop` by default. It adds Start menu and desktop shortcuts and an entry in Installed apps. If the Microsoft Edge WebView2 Runtime is missing, it runs Microsoft's bootstrapper, which downloads the runtime.
+`installer/installer.nsi` builds one NSIS installer for x64 and ARM64. It installs only the binary that matches the machine, per user, into `%LOCALAPPDATA%\Programs\chess-desktop` by default. It adds Start menu and desktop shortcuts and an entry in Installed apps. If the Microsoft Edge WebView2 Runtime is missing, it runs Microsoft's bootstrapper, which downloads the runtime.
 
 The installer also removes the Electron version. It finds Electron's install through its registry entries and runs Electron's uninstaller silently, keeping Electron's app data. Existing desktop shortcuts and taskbar pins are pointed at the new executable. An all-users Electron install asks for administrator rights to remove.
 

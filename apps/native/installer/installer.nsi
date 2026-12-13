@@ -8,13 +8,14 @@ RequestExecutionLevel user
 !endif
 
 !define PRODUCT_NAME "Chess Desktop"
+!define FOLDER_NAME "chess-desktop"
 !define PUBLISHER "vocal"
 !define HOMEPAGE "https://chessdesktop.app"
 !define EXE "chess-desktop.exe"
 !define UNINSTALLER "Uninstall ${PRODUCT_NAME}.exe"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\ChessDesktop"
 ; Must match settings::data_dir.
-!define DATA_DIR "$LOCALAPPDATA\chess-desktop-native"
+!define DATA_DIR "$LOCALAPPDATA\${FOLDER_NAME}"
 ; electron-builder derives this from the Electron appId app.chessdesktop.client.
 !define ELECTRON_GUID "a7e51e9e-48bd-5dbb-9d46-83cfa446d935"
 !define WEBVIEW2_CLIENT "Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -28,7 +29,7 @@ RequestExecutionLevel user
 
 Name "${PRODUCT_NAME}"
 OutFile "${OUT_FILE}"
-InstallDir "$LOCALAPPDATA\Programs\${PRODUCT_NAME}"
+InstallDir "$LOCALAPPDATA\Programs\${FOLDER_NAME}"
 InstallDirRegKey HKCU "${UNINSTALL_KEY}" "InstallLocation"
 BrandingText "${PRODUCT_NAME} ${VERSION}"
 
@@ -129,8 +130,8 @@ Function EnsureAppFolder
     Return
   ${EndIf}
   ${GetFileName} "$INSTDIR" $0
-  ${If} $0 != "${PRODUCT_NAME}"
-    StrCpy $INSTDIR "$INSTDIR\${PRODUCT_NAME}"
+  ${If} $0 != "${FOLDER_NAME}"
+    StrCpy $INSTDIR "$INSTDIR\${FOLDER_NAME}"
   ${EndIf}
 FunctionEnd
 

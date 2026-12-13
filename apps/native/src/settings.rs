@@ -67,7 +67,7 @@ impl Default for Settings {
 pub fn data_dir() -> Result<PathBuf> {
     Ok(dirs::data_local_dir()
         .context("Missing local data directory")?
-        .join("chess-desktop-native"))
+        .join("chess-desktop"))
 }
 
 impl Settings {
