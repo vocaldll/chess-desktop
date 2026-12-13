@@ -52,6 +52,8 @@ struct Page {
     indicator: Entity<LoadIndicator>,
     failed_url: Option<String>,
     notifications: Rc<Cell<bool>>,
+    // Dropping the page stops its queued events from reaching a replacement page.
+    _events: Task<()>,
     _context: WebContext,
 }
 
@@ -146,6 +148,7 @@ impl Page {
 
     fn open(
         site: Site,
+        start_url: &str,
         accelerated: bool,
         notifications_enabled: bool,
         shortcuts: Rc<shortcuts::Shortcuts>,
@@ -303,8 +306,8 @@ impl Page {
                 let _ = history_sender.try_send(PageEvent::History);
             });
         }
-        view.raw().load_url(site.home())?;
-        cx.spawn_in(window, async move |desktop, cx| {
+        view.raw().load_url(start_url)?;
+        let events = cx.spawn_in(window, async move |desktop, cx| {
             while let Ok(event) = events.recv().await {
                 let _ = desktop.update_in(cx, |desktop, window, cx| match event {
                     PageEvent::Link(url) => desktop.open_link(site, url, window, cx),
@@ -379,8 +382,7 @@ impl Page {
                     }
                 });
             }
-        })
-        .detach();
+        });
         Ok(Self {
             view: cx.new(|_| view),
             monitor: None,
@@ -388,6 +390,7 @@ impl Page {
             indicator: cx.new(|_| LoadIndicator::default()),
             failed_url: None,
             notifications,
+            _events: events,
             _context: context,
         })
     }
@@ -398,6 +401,7 @@ struct Desktop {
     address_hint: Option<String>,
     active: Site,
     pages: HashMap<Site, Page>,
+    unloaded: HashMap<Site, String>,
     shortcuts: Rc<shortcuts::Shortcuts>,
     shortcut_editor: shortcuts::Editor,
     notice: Option<notice::Shown>,
@@ -504,22 +508,48 @@ impl Desktop {
         if let std::collections::hash_map::Entry::Vacant(entry) = self.pages.entry(site) {
             entry.insert(Page::open(
                 site,
+                self.unloaded.get(&site).map_or(site.home(), String::as_str),
                 self.startup_acceleration,
                 self.settings.notifications_enabled,
                 self.shortcuts.clone(),
                 window,
                 cx,
             )?);
+            self.unloaded.remove(&site);
         }
         if self.active != site {
             if let Some(previous) = self.pages.get(&self.active) {
                 previous.view.read(cx).set_visible(false)?;
             }
             self.active = site;
+            self.unload_background_site(cx);
         }
         let page = &self.pages[&site];
         page.view.read(cx).set_visible(page.failed_url.is_none())?;
         Ok(())
+    }
+
+    /// Closes the site in the background unless it is in a game, so it reopens
+    /// where it was when the user returns.
+    pub fn unload_background_site(&mut self, cx: &mut Context<Self>) {
+        if self.settings.keep_sites_loaded {
+            return;
+        }
+        let Some((&site, page)) = self.pages.iter().find(|(site, _)| **site != self.active) else {
+            return;
+        };
+        if page.status.is_some_and(|status| status.playing) {
+            return;
+        }
+        let address = page
+            .failed_url
+            .clone()
+            .or_else(|| page.view.read(cx).raw().url().ok())
+            .filter(|address| site.allows(address));
+        self.pages.remove(&site);
+        if let Some(address) = address {
+            self.unloaded.insert(site, address);
+        }
     }
 }
 
@@ -581,6 +611,7 @@ fn main() -> Result<ExitCode> {
                     address_hint: None,
                     active: session.active,
                     pages: HashMap::new(),
+                    unloaded: HashMap::new(),
                     closing: false,
                     shortcuts: Rc::new(shortcuts::Shortcuts::load()),
                     shortcut_editor: shortcuts::Editor::default(),

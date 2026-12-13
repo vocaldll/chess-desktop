@@ -115,13 +115,21 @@ impl Desktop {
             .notice
             .as_ref()
             .is_some_and(|shown| shown.notice.icon == Icon::Fullscreen)
-            && let Some(shown) = self.notice.take()
         {
+            self.clear_notice(cx);
+        }
+    }
+
+    pub fn clear_notice(&mut self, cx: &mut Context<Self>) {
+        if let Some(shown) = self.notice.take() {
             self.render_notice(shown.site, None, cx);
         }
     }
 
     fn show_notice(&mut self, notice: Notice, cx: &mut Context<Self>) {
+        if !self.settings.shortcut_messages {
+            return;
+        }
         if let Some(shown) = self.notice.take()
             && shown.site != self.active
         {

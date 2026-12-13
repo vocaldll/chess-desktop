@@ -33,6 +33,8 @@ pub struct Settings {
     pub notifications_enabled: bool,
     pub discord_rpc_enabled: bool,
     pub hardware_acceleration: bool,
+    pub keep_sites_loaded: bool,
+    pub shortcut_messages: bool,
     hide_chat: bool,
     hide_opponent: bool,
     hide_ratings: bool,
@@ -49,6 +51,8 @@ impl Default for Settings {
             notifications_enabled: false,
             discord_rpc_enabled: false,
             hardware_acceleration: true,
+            keep_sites_loaded: true,
+            shortcut_messages: true,
             hide_chat: false,
             hide_opponent: false,
             hide_ratings: false,
@@ -187,6 +191,12 @@ impl Desktop {
         if previous.discord_rpc_enabled != settings.discord_rpc_enabled {
             self.update_presence();
         }
+        if !settings.keep_sites_loaded && previous.keep_sites_loaded {
+            Desktop::run_in_task(window, cx, |this, _, cx| this.unload_background_site(cx));
+        }
+        if !settings.shortcut_messages {
+            self.clear_notice(cx);
+        }
         if previous.hide_chat != settings.hide_chat
             || previous.hide_opponent != settings.hide_opponent
             || previous.hide_ratings != settings.hide_ratings
@@ -247,21 +257,35 @@ impl Desktop {
                     current.always_on_top,
                     |s, v| s.always_on_top = v,
                 ))
+                .child(divider())
+                .child(toggle(
+                    "Shortcut messages",
+                    "Show a brief message for shortcuts like mute and full screen.",
+                    current.shortcut_messages,
+                    |s, v| s.shortcut_messages = v,
+                ))
                 .when(!cfg!(target_os = "macos"), |rows| {
-                    rows.child(divider())
-                        .child(toggle(
-                            "Desktop notifications",
-                            "Allow Chess.com and Lichess to send notifications.",
-                            current.notifications_enabled,
-                            |s, v| s.notifications_enabled = v,
-                        ))
-                        .child(divider())
-                        .child(toggle(
-                            "Hardware acceleration",
-                            acceleration_detail,
-                            current.hardware_acceleration,
-                            |s, v| s.hardware_acceleration = v,
-                        ))
+                    rows.child(divider()).child(toggle(
+                        "Desktop notifications",
+                        "Allow Chess.com and Lichess to send notifications.",
+                        current.notifications_enabled,
+                        |s, v| s.notifications_enabled = v,
+                    ))
+                });
+            let performance = v_flex()
+                .child(toggle(
+                    "Keep both sites loaded",
+                    "Switch between sites instantly. Turn off to save memory.",
+                    current.keep_sites_loaded,
+                    |s, v| s.keep_sites_loaded = v,
+                ))
+                .when(!cfg!(target_os = "macos"), |rows| {
+                    rows.child(divider()).child(toggle(
+                        "Hardware acceleration",
+                        acceleration_detail,
+                        current.hardware_acceleration,
+                        |s, v| s.hardware_acceleration = v,
+                    ))
                 });
             let gameplay = v_flex()
                 .child(toggle(
@@ -346,17 +370,21 @@ impl Desktop {
                     },
                 )
             };
+            let column = || v_flex().flex_1().gap_4();
+            let body = h_flex().flex_shrink_0().items_start().gap_4();
             let body = if editing_shortcuts {
-                v_flex()
-                    .flex_shrink_0()
-                    .child(card(shortcuts::editor(&desktop, cx)))
+                body.children(shortcuts::editor(&desktop, cx).map(|rows| card(rows).flex_1()))
             } else {
-                v_flex()
-                    .flex_shrink_0()
-                    .gap_4()
-                    .child(section("General", general, cx))
-                    .child(section("Gameplay", gameplay, cx))
-                    .child(section("Integrations", integrations, cx))
+                body.child(
+                    column()
+                        .child(section("General", general, cx))
+                        .child(section("Performance", performance, cx)),
+                )
+                .child(
+                    column()
+                        .child(section("Gameplay", gameplay, cx))
+                        .child(section("Integrations", integrations, cx)),
+                )
             };
             let desktop = desktop.clone();
             let slider = slider.clone();
@@ -384,7 +412,7 @@ impl Desktop {
                         }))),
                 )
                 .center_on_page()
-                .width(px(500.))
+                .width(px(860.))
                 .on_close(move |_, _, cx| {
                     desktop.update(cx, |this, cx| {
                         this.shortcut_editor = shortcuts::Editor::default();
@@ -445,13 +473,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn existing_profiles_keep_acceleration_and_start_unpinned() {
+    fn existing_profiles_keep_acceleration_both_sites_and_messages_and_start_unpinned() {
         let mut settings = Settings::parse(br#"{"hideChat":true}"#);
         assert!(settings.hardware_acceleration);
         assert!(!settings.always_on_top);
         assert!(!settings.notifications_enabled);
+        assert!(settings.keep_sites_loaded);
+        assert!(settings.shortcut_messages);
         settings.always_on_top = true;
         settings.hardware_acceleration = false;
+        settings.keep_sites_loaded = false;
+        settings.shortcut_messages = false;
         assert_eq!(
             Settings::parse(&serde_json::to_vec(&settings).unwrap()),
             settings

@@ -380,7 +380,7 @@ impl Desktop {
     }
 }
 
-pub fn editor(desktop: &Entity<Desktop>, cx: &App) -> Div {
+pub fn editor(desktop: &Entity<Desktop>, cx: &App) -> [Div; 2] {
     let this = desktop.read(cx);
     let editor = &this.shortcut_editor;
     let muted = cx.theme().muted_foreground;
@@ -440,8 +440,7 @@ pub fn editor(desktop: &Entity<Desktop>, cx: &App) -> Div {
             )
             .child(keys)
     };
-    let divider = || div().h_px().bg(cx.theme().border);
-    let mut rows = v_flex();
+    let mut rows = Vec::new();
     for &(label, commands) in ROWS {
         let mut keys = h_flex().gap_1p5().items_center();
         for (index, &command) in commands.iter().enumerate() {
@@ -453,9 +452,9 @@ pub fn editor(desktop: &Entity<Desktop>, cx: &App) -> Div {
         let recording = editor
             .recording
             .is_some_and(|command| commands.contains(&command));
-        rows = rows.child(row(label, recording, keys)).child(divider());
+        rows.push(row(label, recording, keys));
     }
-    rows.child(row(
+    rows.push(row(
         "Exit full screen",
         false,
         h_flex().child(
@@ -467,7 +466,19 @@ pub fn editor(desktop: &Entity<Desktop>, cx: &App) -> Div {
                 .text_color(muted)
                 .child("Esc"),
         ),
-    ))
+    ));
+    let divider = || div().h_px().bg(cx.theme().border);
+    let second = rows.split_off(rows.len().div_ceil(2));
+    [rows, second].map(|rows| {
+        let mut column = v_flex();
+        for (index, row) in rows.into_iter().enumerate() {
+            if index > 0 {
+                column = column.child(divider());
+            }
+            column = column.child(row);
+        }
+        column
+    })
 }
 
 impl Desktop {
