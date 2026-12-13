@@ -411,11 +411,24 @@ impl Desktop {
                     h_flex()
                         .w_full()
                         .justify_between()
-                        .child(if editing_shortcuts {
-                            "Keyboard shortcuts"
-                        } else {
-                            "Settings"
-                        })
+                        .child(
+                            h_flex()
+                                .gap_2()
+                                .child(if editing_shortcuts {
+                                    "Keyboard shortcuts"
+                                } else {
+                                    "Settings"
+                                })
+                                .when(!editing_shortcuts, |heading| {
+                                    heading.child(
+                                        div()
+                                            .text_xs()
+                                            .font_weight(FontWeight::NORMAL)
+                                            .text_color(cx.theme().muted_foreground)
+                                            .child(concat!("v", env!("CARGO_PKG_VERSION"))),
+                                    )
+                                }),
+                        )
                         .child(actions.gap_1().child(DialogClose::new().trigger(|button| {
                             button
                                 .cursor_pointer()
