@@ -270,6 +270,12 @@ struct Desktop {
 }
 
 impl Desktop {
+    fn is_playing(&self) -> bool {
+        self.pages
+            .values()
+            .any(|page| page.status.is_some_and(|status| status.playing))
+    }
+
     fn monitor(&mut self, site: Site, cx: &mut Context<Self>) {
         let page = self.pages.get_mut(&site).unwrap();
         let view = page.view.clone();
@@ -290,10 +296,7 @@ impl Desktop {
                         return;
                     }
                     page.status = status;
-                    let playing = desktop
-                        .pages
-                        .values()
-                        .any(|page| page.status.is_some_and(|s| s.playing));
+                    let playing = desktop.is_playing();
                     if playing != desktop.awake.is_some() {
                         desktop.awake = playing.then(|| awake::inhibit(cx));
                     }

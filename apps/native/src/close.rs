@@ -8,7 +8,12 @@ impl Desktop {
             return;
         }
         self.closing = true;
-        // A game can still be running in the hidden site, even with Discord disabled.
+        // Controls can disappear during a move. Keep a confirmed game protected.
+        if self.is_playing() {
+            self.confirm_close(window, cx);
+            return;
+        }
+        // A game may have started on either site since the last poll.
         let pages: Vec<_> = self
             .pages
             .iter()
