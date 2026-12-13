@@ -32,20 +32,13 @@ impl Desktop {
                     return;
                 }
             }
-            let _ = desktop.update_in(cx, |this, window, cx| {
-                this.finish_close(restart, window, cx)
-            });
+            let _ = desktop.update_in(cx, |this, window, _| this.finish_close(restart, window));
         })
         .detach();
     }
 
-    fn finish_close(&mut self, restart: bool, window: &mut Window, cx: &Context<Self>) {
+    fn finish_close(&mut self, restart: bool, window: &mut Window) {
         self.session.remember_window(window.window_bounds());
-        for (&site, page) in &self.pages {
-            if let Ok(url) = page.view.read(cx).raw().url() {
-                self.session.remember(site, &url);
-            }
-        }
         self.session.save();
         self.restart.set(restart);
         window.remove_window();
@@ -79,7 +72,7 @@ impl Desktop {
                 .cancel_text("Keep playing")
                 .ok_text(if restart { "Restart now" } else { "Close app" })
                 .on_ok(move |_, window, cx| {
-                    closing.update(cx, |this, cx| this.finish_close(restart, window, cx));
+                    closing.update(cx, |this, _| this.finish_close(restart, window));
                     true
                 })
                 .on_close(move |_, _, cx| {

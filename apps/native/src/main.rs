@@ -101,7 +101,6 @@ impl Page {
 
     fn open(
         site: Site,
-        start_url: &str,
         accelerated: bool,
         notifications_enabled: bool,
         shortcuts: Rc<shortcuts::Shortcuts>,
@@ -238,7 +237,7 @@ impl Page {
             // The controller owns the handler until the view closes. Both are on the UI thread.
             unsafe { view.raw().controller().add_GotFocus(&handler, &mut token)? };
         }
-        view.raw().load_url(start_url)?;
+        view.raw().load_url(site.home())?;
         cx.spawn_in(window, async move |desktop, cx| {
             while let Ok(event) = events.recv().await {
                 let _ = desktop.update_in(cx, |desktop, window, cx| match event {
@@ -358,11 +357,6 @@ impl Desktop {
                 let url = view.read_with(cx, |view, _| view.raw().url().ok());
                 let status = detector.detect(site, &view, url.as_deref(), cx).await;
                 let _ = desktop.update(cx, |desktop, cx| {
-                    if let Some(address) = &url
-                        && desktop.session.remember(site, address)
-                    {
-                        desktop.session.save();
-                    }
                     let page = desktop.pages.get_mut(&site).unwrap();
                     if page.status == status {
                         return;
@@ -430,7 +424,6 @@ impl Desktop {
         if let std::collections::hash_map::Entry::Vacant(entry) = self.pages.entry(site) {
             entry.insert(Page::open(
                 site,
-                self.session.start_url(site),
                 self.startup_acceleration,
                 self.settings.notifications_enabled,
                 self.shortcuts.clone(),
