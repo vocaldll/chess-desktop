@@ -422,6 +422,7 @@ impl Desktop {
                         .justify_between()
                         .child(
                             h_flex()
+                                .items_baseline()
                                 .gap_2()
                                 .child(if editing_shortcuts {
                                     "Keyboard shortcuts"
