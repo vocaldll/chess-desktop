@@ -460,7 +460,9 @@ pub fn editor(desktop: &Entity<Desktop>, cx: &App) -> [Div; 2] {
         h_flex().child(
             div()
                 .px_2()
-                .py_1()
+                .h_6()
+                .flex()
+                .items_center()
                 .rounded_md()
                 .text_sm()
                 .text_color(muted)
