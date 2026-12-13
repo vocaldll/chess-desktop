@@ -28,6 +28,7 @@ impl Desktop {
     }
 
     fn finish_close(&mut self, window: &mut Window, cx: &Context<Self>) {
+        self.session.remember_window(window.window_bounds());
         for (&site, page) in &self.pages {
             if let Ok(url) = page.view.read(cx).raw().url() {
                 self.session.remember(site, &url);

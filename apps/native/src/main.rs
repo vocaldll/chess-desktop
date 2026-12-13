@@ -23,10 +23,10 @@ use activity::Detector;
 use anyhow::Result;
 use discord::{Discord, Presence};
 use gpui_kit::{
-    App, Bounds, Entity, Focusable, Task, Window, WindowBounds, WindowOptions,
-    component::{Theme, ThemeMode, TitleBar, input::InputState},
+    App, Entity, Focusable, Task, Window,
+    component::{Theme, ThemeMode, input::InputState},
     prelude::*,
-    px, rgb, size,
+    rgb,
 };
 use gpui_webview::WebView;
 use loading::LoadIndicator;
@@ -374,15 +374,7 @@ fn main() -> Result<()> {
             theme.title_bar = rgb(0).into();
         });
         cx.on_window_closed(|cx, _| cx.quit()).detach();
-        let options = WindowOptions {
-            window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
-                None,
-                size(px(1280.), px(820.)),
-                cx,
-            ))),
-            window_min_size: Some(size(px(1024.), px(720.))),
-            ..TitleBar::window_options()
-        };
+        let options = session.window_options(cx);
         let open = gpui_kit::open_window(options, cx, move |window, cx| {
             window.set_window_title("Chess Desktop");
             cx.new(|cx| {
