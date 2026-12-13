@@ -233,6 +233,10 @@ impl Shortcuts {
         }
     }
 
+    pub fn label(&self, command: Command) -> Option<String> {
+        self.binding(command).map(|binding| binding.label())
+    }
+
     fn is_customized(&self) -> bool {
         !self.overrides.borrow().is_empty()
     }
@@ -504,10 +508,14 @@ impl Desktop {
                     Site::Lichess
                 };
                 Self::run_in_task(window, cx, move |this, window, cx| {
+                    let previous = this.active;
                     window.blur(cx);
                     this.select(site, window, cx);
                     if let Some(page) = this.pages.get(&this.active) {
                         let _ = page.view.read(cx).focus();
+                    }
+                    if this.active != previous {
+                        this.notify_site_switch(previous, cx);
                     }
                 });
             }
@@ -515,15 +523,27 @@ impl Desktop {
                 let mut next = self.settings;
                 next.always_on_top = !next.always_on_top;
                 self.apply_settings(next, window, cx);
+                if self.settings.always_on_top == next.always_on_top {
+                    self.notify_always_on_top(cx);
+                }
             }
-            Mute => self.toggle_mute(cx),
+            Mute => {
+                self.toggle_mute(cx);
+                self.notify_mute(cx);
+            }
             ZoomIn => self.change_zoom(Zoom::In, cx),
             ZoomOut => self.change_zoom(Zoom::Out, cx),
             ZoomReset => self.change_zoom(Zoom::Reset, cx),
             Fullscreen | ExitFullscreen => {
-                if command == Fullscreen || window.is_fullscreen() {
+                let entering = !window.is_fullscreen();
+                if command == Fullscreen || !entering {
                     window.blur(cx);
                     window.toggle_fullscreen();
+                    if entering {
+                        self.notify_fullscreen(cx);
+                    } else {
+                        self.clear_fullscreen_notice(cx);
+                    }
                     cx.notify();
                 }
             }

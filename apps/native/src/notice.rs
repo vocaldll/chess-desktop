@@ -1,0 +1,169 @@
+use std::time::{Duration, Instant};
+
+use gpui_kit::Context;
+use serde::Serialize;
+
+use crate::{Desktop, Site, shortcuts::Command};
+
+const DURATION: Duration = Duration::from_secs(4);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Icon {
+    SoundOn,
+    SoundOff,
+    Pin,
+    PinOff,
+    SiteSwitch,
+    Fullscreen,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Notice {
+    icon: Icon,
+    title: String,
+    keys: Vec<String>,
+    action: String,
+}
+
+pub struct Shown {
+    site: Site,
+    since: Instant,
+    notice: Notice,
+}
+
+#[derive(Serialize)]
+struct Script<'a> {
+    #[serde(flatten)]
+    notice: &'a Notice,
+    duration: u128,
+    zoom: f64,
+}
+
+impl Desktop {
+    fn notice(
+        &self,
+        icon: Icon,
+        title: impl Into<String>,
+        command: Command,
+        action: impl Into<String>,
+    ) -> Notice {
+        Notice {
+            icon,
+            title: title.into(),
+            keys: self.shortcuts.label(command).into_iter().collect(),
+            action: action.into(),
+        }
+    }
+
+    pub fn notify_mute(&mut self, cx: &mut Context<Self>) {
+        let muted = self.settings.sound_muted;
+        let notice = if muted {
+            self.notice(Icon::SoundOff, "Sound off", Command::Mute, "unmute")
+        } else {
+            self.notice(Icon::SoundOn, "Sound on", Command::Mute, "mute")
+        };
+        self.show_notice(notice, cx);
+    }
+
+    pub fn notify_always_on_top(&mut self, cx: &mut Context<Self>) {
+        let notice = if self.settings.always_on_top {
+            self.notice(
+                Icon::Pin,
+                "Always on top enabled",
+                Command::AlwaysOnTop,
+                "disable",
+            )
+        } else {
+            self.notice(
+                Icon::PinOff,
+                "Always on top disabled",
+                Command::AlwaysOnTop,
+                "enable",
+            )
+        };
+        self.show_notice(notice, cx);
+    }
+
+    pub fn notify_site_switch(&mut self, previous: Site, cx: &mut Context<Self>) {
+        let back = match previous {
+            Site::ChessCom => Command::ChessCom,
+            Site::Lichess => Command::Lichess,
+        };
+        let notice = self.notice(
+            Icon::SiteSwitch,
+            format!("Switched to {}", self.active.name()),
+            back,
+            format!("go back to {}", previous.name()),
+        );
+        self.show_notice(notice, cx);
+    }
+
+    pub fn notify_fullscreen(&mut self, cx: &mut Context<Self>) {
+        let mut notice = self.notice(
+            Icon::Fullscreen,
+            "You're in full screen",
+            Command::Fullscreen,
+            "exit",
+        );
+        notice.keys.insert(0, "Esc".into());
+        self.show_notice(notice, cx);
+    }
+
+    pub fn clear_fullscreen_notice(&mut self, cx: &mut Context<Self>) {
+        if self
+            .notice
+            .as_ref()
+            .is_some_and(|shown| shown.notice.icon == Icon::Fullscreen)
+            && let Some(shown) = self.notice.take()
+        {
+            self.render_notice(shown.site, None, cx);
+        }
+    }
+
+    fn show_notice(&mut self, notice: Notice, cx: &mut Context<Self>) {
+        if let Some(shown) = self.notice.take()
+            && shown.site != self.active
+        {
+            self.render_notice(shown.site, None, cx);
+        }
+        self.notice = Some(Shown {
+            site: self.active,
+            since: Instant::now(),
+            notice,
+        });
+        self.restore_notice(self.active, cx);
+    }
+
+    /// A page load discards the toast, so a load that finishes while it is due
+    /// shows it again for the time it has left.
+    pub fn restore_notice(&mut self, site: Site, cx: &mut Context<Self>) {
+        let Some(shown) = self.notice.as_ref().filter(|shown| shown.site == site) else {
+            return;
+        };
+        let Some(remaining) = DURATION.checked_sub(shown.since.elapsed()) else {
+            self.notice = None;
+            return;
+        };
+        let script = Script {
+            notice: &shown.notice,
+            duration: remaining.as_millis(),
+            zoom: f64::from(self.settings.zoom.get(site)) / 100.,
+        };
+        self.render_notice(site, Some(&script), cx);
+    }
+
+    fn render_notice(&self, site: Site, script: Option<&Script>, cx: &mut Context<Self>) {
+        let Some(page) = self.pages.get(&site) else {
+            return;
+        };
+        let argument = script.map_or_else(
+            || "null".into(),
+            |script| serde_json::to_string(script).unwrap_or_else(|_| "null".into()),
+        );
+        let source = format!("({})({argument})", include_str!("notice.js"));
+        if let Err(error) = page.view.read(cx).raw().evaluate_script(&source) {
+            eprintln!("Could not show notice: {error}");
+        }
+    }
+}

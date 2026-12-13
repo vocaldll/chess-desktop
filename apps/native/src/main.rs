@@ -9,6 +9,7 @@ mod instance;
 mod links;
 mod loading;
 #[cfg(not(target_os = "macos"))]
+mod notice;
 mod notifications;
 mod review;
 mod session;
@@ -295,6 +296,7 @@ impl Page {
                         {
                             eprintln!("Could not apply settings: {error:#}");
                         }
+                        desktop.restore_notice(site, cx);
                     }
                     #[cfg(target_os = "windows")]
                     PageEvent::Focused => {
@@ -327,6 +329,7 @@ struct Desktop {
     pages: HashMap<Site, Page>,
     shortcuts: Rc<shortcuts::Shortcuts>,
     shortcut_editor: shortcuts::Editor,
+    notice: Option<notice::Shown>,
     closing: bool,
     restart: Rc<Cell<bool>>,
     settings: Settings,
@@ -504,6 +507,7 @@ fn main() -> Result<ExitCode> {
                     closing: false,
                     shortcuts: Rc::new(shortcuts::Shortcuts::load()),
                     shortcut_editor: shortcuts::Editor::default(),
+                    notice: None,
                     restart: restart_requested,
                     settings,
                     session,
