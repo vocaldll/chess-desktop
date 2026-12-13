@@ -11,6 +11,7 @@ mod loading;
 #[cfg(not(target_os = "macos"))]
 mod notice;
 mod notifications;
+mod onboarding;
 mod review;
 mod session;
 mod settings;
@@ -400,6 +401,7 @@ struct Desktop {
     address: Entity<InputState>,
     address_hint: Option<String>,
     active: Site,
+    tour: Option<onboarding::Tour>,
     pages: HashMap<Site, Page>,
     unloaded: HashMap<Site, String>,
     shortcuts: Rc<shortcuts::Shortcuts>,
@@ -610,6 +612,7 @@ fn main() -> Result<ExitCode> {
                     address: Desktop::address_bar(window, cx),
                     address_hint: None,
                     active: session.active,
+                    tour: None,
                     pages: HashMap::new(),
                     unloaded: HashMap::new(),
                     closing: false,
@@ -625,7 +628,14 @@ fn main() -> Result<ExitCode> {
                     awake: None,
                     error: None,
                 };
-                desktop.select(desktop.active, window, cx);
+                if settings.onboarding_completed {
+                    desktop.select(desktop.active, window, cx);
+                } else {
+                    desktop.tour = Some(onboarding::Tour::new(
+                        desktop.active,
+                        desktop.volume_slider(cx),
+                    ));
+                }
                 if settings.always_on_top
                     && let Err(error) = window_level::set_always_on_top(window, true)
                 {

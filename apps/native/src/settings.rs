@@ -29,6 +29,7 @@ assets::icon_assets!(SettingsIcons, [Keyboard]);
 #[derive(Clone, Copy, Deserialize, Serialize, PartialEq, Debug)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
+    pub onboarding_completed: bool,
     pub always_on_top: bool,
     pub notifications_enabled: bool,
     pub discord_rpc_enabled: bool,
@@ -47,6 +48,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            onboarding_completed: false,
             always_on_top: false,
             notifications_enabled: false,
             discord_rpc_enabled: false,
@@ -249,7 +251,7 @@ impl Desktop {
                 };
             let divider = || div().h_px().bg(cx.theme().border);
             let general = v_flex()
-                .child(volume::row(&desktop, &slider, cx))
+                .child(volume::row(&desktop, &slider, current.sound_muted, cx))
                 .child(divider())
                 .child(toggle(
                     "Always on top",
@@ -471,6 +473,21 @@ fn setting_row(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn onboarding_runs_once_and_preserves_existing_preferences() {
+        let mut settings = Settings::parse(br#"{"hideChat":true,"volume":40}"#);
+        assert!(!settings.onboarding_completed);
+        settings.onboarding_completed = true;
+        let saved = serde_json::to_value(settings).unwrap();
+        assert_eq!(saved["onboardingCompleted"], true);
+        assert_eq!(saved["hideChat"], true);
+        assert_eq!(saved["volume"], 40);
+        assert_eq!(
+            Settings::parse(&serde_json::to_vec(&saved).unwrap()),
+            settings
+        );
+    }
 
     #[test]
     fn existing_profiles_keep_acceleration_both_sites_and_messages_and_start_unpinned() {

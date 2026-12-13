@@ -14,7 +14,9 @@ Use stable Rust from this directory. Windows needs the MSVC C++ build tools, Win
 cargo run --release --locked
 ```
 
-Launching the app again brings the existing window forward. Click the pawn or knight to switch sites. The app remembers the selected site and each site's last page in `session.json`. It skips sign-in redirects and checks saved addresses against the site before loading them. On close, it also saves window size, position and maximized state. If the previous monitor is unavailable, the window reopens on the primary display.
+On first launch, choose Chess.com or Lichess and take a short tour. Try the site switcher without changing your choice. Volume and mute changes save immediately. Use Back and Next or the arrow keys to navigate. Skip tour or Escape opens the selected site and dismisses the tour for future launches.
+
+Launching the app again brings the existing window forward. Click the pawn or knight to switch sites. The app remembers the selected site in `session.json` and opens its homepage on the next launch. On close, it also saves window size, position and maximized state. If the previous monitor is unavailable, the window reopens on the primary display.
 
 Enter a URL for the active site or a path such as `/play`. Click Home next to Reload or enter `/` to open the active site's homepage. Press Escape to cancel an edit. The gear opens Settings. Changes save immediately. Escape, the close button and a click outside the dialog return to the page.
 

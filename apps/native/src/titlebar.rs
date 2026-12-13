@@ -274,24 +274,13 @@ impl Desktop {
     fn address_field(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut switcher = h_flex().gap_1();
         for site in [Site::ChessCom, Site::Lichess] {
-            let mark: &[u8] = match site {
-                Site::ChessCom => include_bytes!("chesscom.svg"),
-                Site::Lichess => include_bytes!("lichess.svg"),
-            };
-            let color = match site {
-                Site::ChessCom => rgb(0x81b64c).into(),
-                Site::Lichess => cx.theme().foreground,
-            };
             let active = self.active == site;
             let icon = h_flex()
                 .relative()
                 .size(px(24.))
                 .justify_center()
                 .child(
-                    svg()
-                        .data(mark)
-                        .size(px(16.))
-                        .text_color(color)
+                    site.mark(px(16.), cx)
                         .when(!active, |mark| mark.opacity(0.38)),
                 )
                 .when_some(self.pages.get(&site).filter(|_| active), |icon, page| {
@@ -367,6 +356,13 @@ impl Desktop {
     }
 
     fn title_bar(&self, window: &Window, cx: &mut Context<Self>) -> TitleBar {
+        let bar = TitleBar::new()
+            .on_close_window(cx.listener(|this, _, window, cx| this.request_close(window, cx)))
+            .h(HEIGHT)
+            .pl_0();
+        if self.tour.is_some() {
+            return bar;
+        }
         let actions = h_flex().occlude().pr_2().child(
             icon_button("Settings", IconName::Settings)
                 .cursor_pointer()
@@ -381,12 +377,17 @@ impl Desktop {
             .child(self.address_field(window, cx))
             .child(actions);
         // GPUI renders the window controls outside the draggable content.
-        TitleBar::new()
-            .on_close_window(cx.listener(|this, _, window, cx| this.request_close(window, cx)))
-            .h(HEIGHT)
-            .pl_0()
-            .cursor_pointer()
-            .child(content)
+        bar.cursor_pointer().child(content)
+    }
+}
+
+impl Site {
+    pub fn mark(self, size: Pixels, cx: &App) -> gpui_kit::Svg {
+        let (data, color): (&[u8], _) = match self {
+            Site::ChessCom => (include_bytes!("chesscom.svg"), rgb(0x81b64c).into()),
+            Site::Lichess => (include_bytes!("lichess.svg"), cx.theme().foreground),
+        };
+        svg().data(data).size(size).text_color(color)
     }
 }
 
@@ -518,6 +519,9 @@ impl Render for Desktop {
                             )),
                         ),
                 )
+            })
+            .when_some(self.tour.as_ref(), |root, tour| {
+                root.child(self.render_tour(tour, cx))
             })
             .when_some(self.pages.get(&self.active), |root, page| {
                 if let Some(url) = &page.failed_url {

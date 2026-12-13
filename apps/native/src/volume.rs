@@ -1,5 +1,5 @@
 use gpui_kit::{
-    App, AssetSource, Context, Entity, assets,
+    App, AssetSource, Context, Div, Entity, assets,
     component::{
         ActiveTheme, Sizable,
         button::{Button, ButtonVariants},
@@ -149,9 +149,8 @@ impl Desktop {
     }
 }
 
-pub fn row(desktop: &Entity<Desktop>, slider: &Entity<SliderState>, cx: &App) -> impl IntoElement {
+pub fn row(desktop: &Entity<Desktop>, slider: &Entity<SliderState>, muted: bool, cx: &App) -> Div {
     let desktop = desktop.clone();
-    let muted = desktop.read(cx).settings.sound_muted;
     let volume = Volume::from_slider(slider.read(cx).value());
     h_flex()
         .py_2()
