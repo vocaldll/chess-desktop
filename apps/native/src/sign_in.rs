@@ -5,7 +5,7 @@ use gpui_kit::{
     px,
 };
 
-use crate::{Desktop, Site};
+use crate::{Desktop, Site, titlebar::CenterOnPage};
 
 const HELP_URL: &str = "https://support.chess.com/en/articles/15905869-i-signed-up-with-google-facebook-or-apple-how-do-i-log-in";
 const ACCOUNT_URL: &str = "https://www.chess.com/settings/account";
@@ -64,7 +64,7 @@ impl Desktop {
             let view = view.clone();
             alert
                 .confirm()
-                .centered()
+                .center_on_page()
                 .width(px(480.))
                 .title("Sign in to Chess.com")
                 .description(provider.instructions())

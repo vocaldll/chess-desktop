@@ -2,7 +2,7 @@ use std::{rc::Rc, time::Duration};
 
 use gpui_kit::{Context, FutureExt, Task, Window, component::WindowExt};
 
-use crate::{Desktop, Site};
+use crate::{Desktop, Site, titlebar::CenterOnPage};
 
 const IMPORT_URL: &str = "https://lichess.org/paste";
 pub const MAX_PGN: usize = 1_000_000;
@@ -94,7 +94,7 @@ impl Desktop {
             let desktop = desktop.clone();
             let view = view.clone();
             let pgn = pgn.clone();
-            alert.confirm().centered()
+            alert.confirm().center_on_page()
                 .title("Review on Lichess?")
                 .description(format!("Game #{game} will be public on Lichess, including player names and ratings. This replaces the current Lichess page and requests computer analysis when available."))
                 .ok_text("Import game")

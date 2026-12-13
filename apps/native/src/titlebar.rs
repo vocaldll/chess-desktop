@@ -1,8 +1,10 @@
 use gpui_kit::{
-    App, AssetSource, Context, Focusable, MouseButton, NavigationDirection, Render, Window, assets,
+    App, AssetSource, Context, Focusable, MouseButton, NavigationDirection, Pixels, Render, Window,
+    assets,
     component::{
         ActiveTheme, Icon, IconName, Sizable, TitleBar, WindowExt,
         button::{Button, ButtonVariants},
+        dialog::{AlertDialog, Dialog},
         h_flex,
         input::{Input, InputEvent, InputState},
     },
@@ -17,6 +19,26 @@ use crate::{
 };
 
 assets::icon_assets!(TitleBarIcons, [House, ZoomIn, ZoomOut]);
+
+const HEIGHT: Pixels = px(40.);
+
+pub trait CenterOnPage: Styled + Sized {
+    fn center_on_page(self) -> Self;
+}
+
+// GPUI centers dialogs in the whole window. Shifting them by half the title bar
+// centers them in the page area below it without changing their layout.
+impl CenterOnPage for Dialog {
+    fn center_on_page(self) -> Self {
+        self.centered().relative().top(HEIGHT / 2.)
+    }
+}
+
+impl CenterOnPage for AlertDialog {
+    fn center_on_page(self) -> Self {
+        self.centered().relative().top(HEIGHT / 2.)
+    }
+}
 
 pub fn icon_button(label: &'static str, icon: impl Into<Icon>) -> Button {
     Button::new(label)
@@ -301,7 +323,7 @@ impl Desktop {
         // GPUI renders the window controls outside the draggable content.
         TitleBar::new()
             .on_close_window(cx.listener(|this, _, window, cx| this.request_close(window, cx)))
-            .h(px(40.))
+            .h(HEIGHT)
             .pl_0()
             .cursor_pointer()
             .child(content)

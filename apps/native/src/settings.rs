@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     Desktop, Page, Site, shortcuts,
-    titlebar::icon_button,
+    titlebar::{CenterOnPage, icon_button},
     volume::{self, Volume},
     zoom::{SiteZoom, Zoom},
 };
@@ -170,7 +170,7 @@ impl Desktop {
             let desktop = cx.entity();
             window.open_alert_dialog(cx, move |alert, _, _| {
                 let desktop = desktop.clone();
-                alert.confirm().centered()
+                alert.confirm().center_on_page()
                     .title("Restart Chess Desktop?")
                     .description("The hardware acceleration change takes effect the next time the app starts.")
                     .cancel_text("Later")
@@ -383,7 +383,7 @@ impl Desktop {
                                 .child(Icon::new(IconName::Close).small())
                         }))),
                 )
-                .centered()
+                .center_on_page()
                 .width(px(500.))
                 .on_close(move |_, _, cx| {
                     desktop.update(cx, |this, cx| {

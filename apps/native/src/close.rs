@@ -1,6 +1,6 @@
 use gpui_kit::{Context, Window, component::WindowExt};
 
-use crate::{Desktop, activity};
+use crate::{Desktop, activity, titlebar::CenterOnPage};
 
 impl Desktop {
     pub fn request_close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -67,7 +67,7 @@ impl Desktop {
             let view = view.clone();
             alert
                 .confirm()
-                .centered()
+                .center_on_page()
                 .title(if restart {
                     "Restart Chess Desktop?"
                 } else {
