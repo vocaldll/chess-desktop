@@ -26,6 +26,7 @@ pub struct Settings {
     hide_chat: bool,
     hide_opponent: bool,
     hide_ratings: bool,
+    pub review_on_lichess: bool,
     pub sound_muted: bool,
     pub volume: Volume,
     pub zoom: SiteZoom,
@@ -40,6 +41,7 @@ impl Default for Settings {
             hide_chat: false,
             hide_opponent: false,
             hide_ratings: false,
+            review_on_lichess: true,
             sound_muted: false,
             volume: Volume::default(),
             zoom: SiteZoom::default(),
@@ -85,6 +87,9 @@ impl Settings {
             self.hide_opponent
         );
         view.raw().evaluate_script(&script)?;
+        if site == Site::ChessCom {
+            crate::review::install(view.raw(), self.review_on_lichess)?;
+        }
         self.volume.apply(self.sound_muted, view.raw())
     }
 }
@@ -134,6 +139,7 @@ impl Desktop {
         if previous.hide_chat != settings.hide_chat
             || previous.hide_opponent != settings.hide_opponent
             || previous.hide_ratings != settings.hide_ratings
+            || previous.review_on_lichess != settings.review_on_lichess
         {
             for (&site, page) in &self.pages {
                 if let Err(error) = settings.apply(site, page, cx) {
@@ -209,7 +215,7 @@ impl Desktop {
                 })
                 .child(
                     v_flex()
-                        .gap_1()
+                        .gap(px(2.))
                         .child(volume_row)
                         .child(div().h_px().bg(cx.theme().border))
                         .child(toggle(
@@ -238,6 +244,13 @@ impl Desktop {
                             "Hide game chat on both sites.",
                             current.hide_chat,
                             |s, v| s.hide_chat = v,
+                        ))
+                        .child(div().h_px().bg(cx.theme().border))
+                        .child(toggle(
+                            "Review on Lichess",
+                            "Show a public import option on finished Chess.com games.",
+                            current.review_on_lichess,
+                            |s, v| s.review_on_lichess = v,
                         ))
                         .child(div().h_px().bg(cx.theme().border))
                         .child(toggle(
@@ -330,9 +343,13 @@ mod tests {
 
     #[test]
     fn restores_preferences_and_defaults_missing_or_invalid_values() {
+        let existing = Settings::parse(br#"{"hideChat":true}"#);
+        assert!(existing.review_on_lichess);
+        assert!(!existing.hide_opponent);
         let prefs = Settings {
-            hide_chat: true,
-            ..Settings::default()
+            hide_opponent: true,
+            review_on_lichess: false,
+            ..existing
         };
         assert_eq!(Settings::parse(&serde_json::to_vec(&prefs).unwrap()), prefs);
         assert_eq!(

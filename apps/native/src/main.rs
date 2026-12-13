@@ -3,6 +3,7 @@
 mod activity;
 mod discord;
 mod loading;
+mod review;
 mod settings;
 mod site;
 mod titlebar;
@@ -39,8 +40,12 @@ struct Page {
 enum PageEvent {
     Started,
     Zoom(zoom::Zoom),
+    Review {
+        game: String,
+        pgn: String,
+    },
     Finished {
-        allowed: bool,
+        url: String,
     },
     #[cfg(target_os = "windows")]
     Focused,
@@ -88,6 +93,7 @@ impl Page {
         directory.recursive(true).create(&profile)?;
         let mut context = WebContext::new(Some(profile));
         let (sender, events) = async_channel::unbounded();
+        let review_sender = sender.clone();
         let zoom_sender = sender.clone();
         #[cfg(target_os = "windows")]
         let focus_sender = sender.clone();
@@ -109,7 +115,7 @@ impl Page {
                 let event = match event {
                     PageLoadEvent::Started if allowed => PageEvent::Started,
                     PageLoadEvent::Started => return,
-                    PageLoadEvent::Finished => PageEvent::Finished { allowed },
+                    PageLoadEvent::Finished => PageEvent::Finished { url },
                 };
                 let _ = sender.try_send(event);
             })
@@ -119,6 +125,21 @@ impl Page {
             .with_devtools(false)
             .with_background_color((0, 0, 0, 255))
             .with_url(site.home());
+        let builder = if site == Site::ChessCom {
+            builder.with_ipc_handler(move |request| {
+                if let Some(game) = review::game_id(&request.uri().to_string()) {
+                    let pgn = request.into_body();
+                    let pgn = if pgn.len() <= review::MAX_PGN {
+                        pgn
+                    } else {
+                        String::new()
+                    };
+                    let _ = review_sender.try_send(PageEvent::Review { game, pgn });
+                }
+            })
+        } else {
+            builder
+        };
         #[cfg(windows)]
         let builder = if accelerated {
             builder
@@ -167,13 +188,19 @@ impl Page {
                         });
                         cx.notify();
                     }
-                    PageEvent::Finished { allowed } => {
+                    PageEvent::Review { game, pgn } => {
+                        desktop.confirm_review(game, pgn, window, cx)
+                    }
+                    PageEvent::Finished { url } => {
                         desktop.pages[&site]
                             .indicator
                             .update(cx, |indicator, _| indicator.finish());
                         cx.notify();
-                        if !allowed {
+                        if !site.allows(&url) {
                             return;
+                        }
+                        if site == Site::Lichess {
+                            desktop.import_loaded(&url, cx);
                         }
                         if desktop.active == site {
                             desktop.track_presence(cx);
@@ -213,6 +240,7 @@ struct Desktop {
     pages: HashMap<Site, Page>,
     settings: Settings,
     startup_acceleration: bool,
+    import: Option<review::Import>,
     discord: Discord,
     presence_task: Option<Task<()>>,
     error: Option<String>,
@@ -250,6 +278,9 @@ impl Desktop {
     }
 
     fn select(&mut self, site: Site, window: &mut Window, cx: &mut Context<Self>) {
+        if site != Site::Lichess {
+            self.import = None;
+        }
         self.address_hint = None;
         if let Err(error) = self.show(site, window, cx) {
             eprintln!("Failed to open {}: {error:#}", site.name());
@@ -326,6 +357,7 @@ fn main() -> Result<()> {
                     pages: HashMap::new(),
                     settings,
                     startup_acceleration: settings.hardware_acceleration,
+                    import: None,
                     discord: Discord::default(),
                     presence_task: None,
                     error: None,
