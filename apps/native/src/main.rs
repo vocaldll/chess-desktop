@@ -4,6 +4,7 @@ mod activity;
 mod awake;
 mod close;
 mod discord;
+mod failure;
 mod instance;
 mod links;
 mod loading;
@@ -42,11 +43,14 @@ struct Page {
     monitor: Option<Task<()>>,
     status: Option<activity::Status>,
     indicator: Entity<LoadIndicator>,
+    failed_url: Option<String>,
     _context: WebContext,
 }
 
 enum PageEvent {
     Started,
+    #[cfg(not(target_os = "macos"))]
+    Failed(String),
     Link(String),
     SignInHelp(sign_in::Provider),
     Zoom(zoom::Zoom),
@@ -110,6 +114,8 @@ impl Page {
         let focus_sender = sender.clone();
         let navigation_sender = sender.clone();
         let popup_sender = sender.clone();
+        #[cfg(not(target_os = "macos"))]
+        let failure_sender = sender.clone();
         // Only the document-start click listener gets this prefix. Page IPC also carries PGNs.
         let link_prefix = format!("link:{}:", uuid::Uuid::new_v4());
         let links = format!(
@@ -152,8 +158,7 @@ impl Page {
             .with_permission_handler(|_| PermissionResponse::Deny)
             .with_download_started_handler(|_, _| false)
             .with_devtools(false)
-            .with_background_color((0, 0, 0, 255))
-            .with_url(start_url);
+            .with_background_color((0, 0, 0, 255));
         let builder = builder.with_ipc_handler(move |request| {
             let origin = request.uri().to_string();
             if !site.allows(&origin) {
@@ -181,6 +186,8 @@ impl Page {
             builder.with_additional_browser_args("--disable-gpu")
         };
         let view = WebView::build(builder, window, cx)?;
+        #[cfg(not(target_os = "macos"))]
+        failure::bind(view.raw(), site, failure_sender)?;
         #[cfg(target_os = "linux")]
         if !accelerated {
             use webkit2gtk::{HardwareAccelerationPolicy, SettingsExt, WebViewExt};
@@ -207,6 +214,7 @@ impl Page {
             // The controller owns the handler until the view closes. Both are on the UI thread.
             unsafe { view.raw().controller().add_GotFocus(&handler, &mut token)? };
         }
+        view.raw().load_url(start_url)?;
         cx.spawn_in(window, async move |desktop, cx| {
             while let Ok(event) = events.recv().await {
                 let _ = desktop.update_in(cx, |desktop, window, cx| match event {
@@ -217,10 +225,22 @@ impl Page {
                         }
                     }
                     PageEvent::Started => {
+                        desktop.pages.get_mut(&site).unwrap().set_failure(
+                            None,
+                            desktop.active == site,
+                            window,
+                            cx,
+                        );
                         desktop.pages[&site].indicator.update(cx, |indicator, _| {
                             indicator.start(Instant::now());
                         });
                         cx.notify();
+                    }
+                    #[cfg(not(target_os = "macos"))]
+                    PageEvent::Failed(url) => {
+                        let page = desktop.pages.get_mut(&site).unwrap();
+                        page.indicator.update(cx, |indicator, _| indicator.finish());
+                        page.set_failure(Some(url), desktop.active == site, window, cx);
                     }
                     PageEvent::SignInHelp(provider) => desktop.sign_in_help(provider, window, cx),
                     PageEvent::Review { game, pgn } => {
@@ -270,6 +290,7 @@ impl Page {
             monitor: None,
             status: None,
             indicator: cx.new(|_| LoadIndicator::default()),
+            failed_url: None,
             _context: context,
         })
     }
@@ -379,7 +400,8 @@ impl Desktop {
             }
             self.active = site;
         }
-        self.pages[&site].view.read(cx).set_visible(true)?;
+        let page = &self.pages[&site];
+        page.view.read(cx).set_visible(page.failed_url.is_none())?;
         Ok(())
     }
 }

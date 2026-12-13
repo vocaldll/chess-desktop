@@ -349,6 +349,9 @@ impl Render for Desktop {
                 )
             })
             .when_some(self.pages.get(&self.active), |root, page| {
+                if let Some(url) = &page.failed_url {
+                    return root.child(page.failure_screen(self.active, url, cx));
+                }
                 root.child(div().flex_1().min_h_0().child(page.view.clone()))
             })
     }

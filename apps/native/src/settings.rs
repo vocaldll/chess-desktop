@@ -180,7 +180,6 @@ impl Desktop {
                         }),
                 )
             };
-            let view = view.clone();
             let acceleration_detail =
                 if desktop.read(cx).startup_acceleration == current.hardware_acceleration {
                     "Use the GPU for site graphics. Requires a restart."
@@ -260,10 +259,14 @@ impl Desktop {
                 .centered()
                 .width(px(500.))
                 .on_close(move |_, _, cx| {
-                    desktop.update(cx, |this, cx| this.cancel_volume_preview(&slider, cx));
-                    if let Some(view) = &view {
-                        view.update(cx, |view, _| view.show());
-                    }
+                    desktop.update(cx, |this, cx| {
+                        this.cancel_volume_preview(&slider, cx);
+                        if let Some(page) = this.pages.get(&this.active)
+                            && page.failed_url.is_none()
+                        {
+                            page.view.update(cx, |view, _| view.show());
+                        }
+                    });
                 })
                 .child(
                     v_flex()
