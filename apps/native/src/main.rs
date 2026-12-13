@@ -387,6 +387,18 @@ impl Desktop {
         }
     }
 
+    // Opening a site builds a webview, which pumps Windows messages. GPUI holds queued
+    // tasks back during that pump only while a task is running, so input handlers that
+    // may open a site run through one. Otherwise a queued task panics on the borrowed app.
+    pub fn run_in_task(
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        run: impl FnOnce(&mut Self, &mut Window, &mut Context<Self>) + 'static,
+    ) {
+        cx.spawn_in(window, async move |this, cx| this.update_in(cx, run))
+            .detach();
+    }
+
     fn select(&mut self, site: Site, window: &mut Window, cx: &mut Context<Self>) {
         if site != Site::Lichess {
             self.import = None;

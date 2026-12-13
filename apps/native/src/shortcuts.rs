@@ -190,19 +190,18 @@ impl Desktop {
             Back => self.navigate_history(NavigationDirection::Back, cx),
             Forward => self.navigate_history(NavigationDirection::Forward, cx),
             ChessCom | Lichess => {
-                window.blur(cx);
-                self.select(
-                    if command == ChessCom {
-                        Site::ChessCom
-                    } else {
-                        Site::Lichess
-                    },
-                    window,
-                    cx,
-                );
-                if let Some(page) = self.pages.get(&self.active) {
-                    let _ = page.view.read(cx).focus();
-                }
+                let site = if command == ChessCom {
+                    Site::ChessCom
+                } else {
+                    Site::Lichess
+                };
+                Self::run_in_task(window, cx, move |this, window, cx| {
+                    window.blur(cx);
+                    this.select(site, window, cx);
+                    if let Some(page) = this.pages.get(&this.active) {
+                        let _ = page.view.read(cx).focus();
+                    }
+                });
             }
             AlwaysOnTop => {
                 let mut next = self.settings;

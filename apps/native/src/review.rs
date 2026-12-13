@@ -100,7 +100,12 @@ impl Desktop {
                 .ok_text("Import game")
                 .cancel_text("Cancel")
                 .on_ok(move |_, window, cx| {
-                    import.update(cx, |this, cx| this.start_import(pgn.clone(), window, cx));
+                    let pgn = pgn.clone();
+                    import.update(cx, |_, cx| {
+                        Desktop::run_in_task(window, cx, move |this, window, cx| {
+                            this.start_import(pgn, window, cx)
+                        })
+                    });
                     true
                 })
                 .on_close(move |_, _, cx| {

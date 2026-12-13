@@ -224,9 +224,11 @@ impl Desktop {
                     .tooltip(site.name())
                     .accessibility_label(site.name())
                     .child(icon)
-                    .on_click(
-                        cx.listener(move |this, _, window, cx| this.select(site, window, cx)),
-                    ),
+                    .on_click(cx.listener(move |_, _, window, cx| {
+                        Self::run_in_task(window, cx, move |this, window, cx| {
+                            this.select(site, window, cx)
+                        })
+                    })),
             );
         }
         let focused = self.address.focus_handle(cx).is_focused(window);
