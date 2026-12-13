@@ -126,11 +126,11 @@ impl Detector {
         &mut self,
         site: Site,
         view: &Entity<WebView>,
+        address: Option<&str>,
         cx: &AsyncApp,
     ) -> Option<Status> {
-        let current_url = || view.read_with(cx, |view, _| view.raw().url().ok());
-        let address = current_url()?;
-        let url = site.allowed_url(&address)?;
+        let address = address?;
+        let url = site.allowed_url(address)?;
         if self.last_path != url.path() {
             self.roles = RoleTracker::default();
             self.last_path = url.path().to_owned();
@@ -142,7 +142,7 @@ impl Detector {
             }),
             Route::Game(game) => {
                 let role = probe(view, cx).await;
-                if current_url()? != address {
+                if view.read_with(cx, |view, _| view.raw().url().ok())? != address {
                     return None;
                 }
                 self.roles.observe(role).map(|role| Status {

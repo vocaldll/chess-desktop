@@ -22,9 +22,19 @@ impl Desktop {
                     return;
                 }
             }
-            let _ = cx.update(|window, _| window.remove_window());
+            let _ = desktop.update_in(cx, |this, window, cx| this.finish_close(window, cx));
         })
         .detach();
+    }
+
+    fn finish_close(&mut self, window: &mut Window, cx: &Context<Self>) {
+        for (&site, page) in &self.pages {
+            if let Ok(url) = page.view.read(cx).raw().url() {
+                self.session.remember(site, &url);
+            }
+        }
+        self.session.save();
+        window.remove_window();
     }
 
     fn confirm_close(&self, window: &mut Window, cx: &mut Context<Self>) {
@@ -39,6 +49,7 @@ impl Desktop {
         let desktop = cx.entity();
         window.open_alert_dialog(cx, move |alert, _, _| {
             let desktop = desktop.clone();
+            let closing = desktop.clone();
             let view = view.clone();
             alert
                 .confirm()
@@ -49,8 +60,8 @@ impl Desktop {
                 )
                 .cancel_text("Keep playing")
                 .ok_text("Close app")
-                .on_ok(|_, window, _| {
-                    window.remove_window();
+                .on_ok(move |_, window, cx| {
+                    closing.update(cx, |this, cx| this.finish_close(window, cx));
                     true
                 })
                 .on_close(move |_, _, cx| {

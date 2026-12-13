@@ -6,6 +6,7 @@ mod close;
 mod discord;
 mod loading;
 mod review;
+mod session;
 mod settings;
 mod site;
 mod titlebar;
@@ -83,6 +84,7 @@ impl Page {
 
     fn open(
         site: Site,
+        start_url: &str,
         accelerated: bool,
         window: &mut Window,
         cx: &mut Context<Desktop>,
@@ -128,7 +130,7 @@ impl Page {
             .with_download_started_handler(|_, _| false)
             .with_devtools(false)
             .with_background_color((0, 0, 0, 255))
-            .with_url(site.home());
+            .with_url(start_url);
         let builder = if site == Site::ChessCom {
             builder.with_ipc_handler(move |request| {
                 if let Some(game) = review::game_id(&request.uri().to_string()) {
@@ -246,6 +248,7 @@ struct Desktop {
     pages: HashMap<Site, Page>,
     closing: bool,
     settings: Settings,
+    session: session::Session,
     startup_acceleration: bool,
     import: Option<review::Import>,
     discord: Discord,
@@ -261,8 +264,14 @@ impl Desktop {
             let mut detector = Detector::default();
             loop {
                 // In-page navigation can change the URL without a page load event.
-                let status = detector.detect(site, &view, cx).await;
+                let url = view.read_with(cx, |view, _| view.raw().url().ok());
+                let status = detector.detect(site, &view, url.as_deref(), cx).await;
                 let _ = desktop.update(cx, |desktop, cx| {
+                    if let Some(address) = &url
+                        && desktop.session.remember(site, address)
+                    {
+                        desktop.session.save();
+                    }
                     let page = desktop.pages.get_mut(&site).unwrap();
                     if page.status == status {
                         return;
@@ -315,7 +324,13 @@ impl Desktop {
 
     fn show(&mut self, site: Site, window: &mut Window, cx: &mut Context<Self>) -> Result<()> {
         if let std::collections::hash_map::Entry::Vacant(entry) = self.pages.entry(site) {
-            entry.insert(Page::open(site, self.startup_acceleration, window, cx)?);
+            entry.insert(Page::open(
+                site,
+                self.session.start_url(site),
+                self.startup_acceleration,
+                window,
+                cx,
+            )?);
         }
         if self.active != site {
             if let Some(previous) = self.pages.get(&self.active) {
@@ -380,6 +395,7 @@ fn main() -> Result<()> {
                     pages: HashMap::new(),
                     closing: false,
                     settings,
+                    session: session::Session::load(),
                     startup_acceleration: settings.hardware_acceleration,
                     import: None,
                     discord: Discord::default(),
