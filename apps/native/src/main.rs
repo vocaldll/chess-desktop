@@ -311,6 +311,11 @@ impl Page {
         let events = cx.spawn_in(window, async move |desktop, cx| {
             while let Ok(event) = events.recv().await {
                 let _ = desktop.update_in(cx, |desktop, window, cx| match event {
+                    PageEvent::Link(_)
+                    | PageEvent::Shortcut(_)
+                    | PageEvent::SignInHelp(_)
+                    | PageEvent::Review { .. }
+                        if desktop.tour.is_some() => {}
                     PageEvent::Link(url) => desktop.open_link(site, url, window, cx),
                     PageEvent::Shortcut(command) => {
                         if desktop.active == site {
@@ -320,7 +325,7 @@ impl Page {
                     PageEvent::Started => {
                         desktop.pages.get_mut(&site).unwrap().set_failure(
                             None,
-                            desktop.active == site,
+                            desktop.active == site && desktop.tour.is_none(),
                             window,
                             cx,
                         );
@@ -333,7 +338,12 @@ impl Page {
                     PageEvent::Failed(url) => {
                         let page = desktop.pages.get_mut(&site).unwrap();
                         page.indicator.update(cx, |indicator, _| indicator.finish());
-                        page.set_failure(Some(url), desktop.active == site, window, cx);
+                        page.set_failure(
+                            Some(url),
+                            desktop.active == site && desktop.tour.is_none(),
+                            window,
+                            cx,
+                        );
                     }
                     PageEvent::SignInHelp(provider) => desktop.sign_in_help(provider, window, cx),
                     PageEvent::Review { game, pgn } => {

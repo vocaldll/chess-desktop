@@ -377,16 +377,31 @@ impl Desktop {
             let body = if editing_shortcuts {
                 body.children(shortcuts::editor(&desktop, cx).map(|rows| card(rows).flex_1()))
             } else {
+                let right = column()
+                    .child(section("Gameplay", gameplay, cx))
+                    .child(section("Integrations", integrations, cx));
+                #[cfg(debug_assertions)]
+                let right = {
+                    let desktop = desktop.clone();
+                    let replay = Button::new("replay-introduction")
+                        .ghost()
+                        .w_full()
+                        .cursor_pointer()
+                        .icon(IconName::RotateCw)
+                        .label("Replay introduction")
+                        .tooltip("Return to this page afterward without saving any changes.")
+                        .on_click(move |_, window, cx| {
+                            window.close_dialog(cx);
+                            desktop.update(cx, |this, cx| this.replay_tour(window, cx));
+                        });
+                    right.child(section("Developer", h_flex().child(replay), cx))
+                };
                 body.child(
                     column()
                         .child(section("General", general, cx))
                         .child(section("Performance", performance, cx)),
                 )
-                .child(
-                    column()
-                        .child(section("Gameplay", gameplay, cx))
-                        .child(section("Integrations", integrations, cx)),
-                )
+                .child(right)
             };
             let desktop = desktop.clone();
             let slider = slider.clone();
@@ -419,15 +434,20 @@ impl Desktop {
                     desktop.update(cx, |this, cx| {
                         this.shortcut_editor = shortcuts::Editor::default();
                         this.cancel_volume_preview(&slider, cx);
-                        if let Some(page) = this.pages.get(&this.active)
-                            && page.failed_url.is_none()
-                        {
-                            page.view.update(cx, |view, _| view.show());
-                        }
+                        this.show_current_page(cx);
                     });
                 })
                 .child(body)
         });
+    }
+
+    pub fn show_current_page(&self, cx: &mut App) {
+        if self.tour.is_none()
+            && let Some(page) = self.pages.get(&self.active)
+            && page.failed_url.is_none()
+        {
+            page.view.update(cx, |view, _| view.show());
+        }
     }
 }
 

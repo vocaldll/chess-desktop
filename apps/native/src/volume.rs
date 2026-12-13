@@ -113,16 +113,35 @@ impl Settings {
 }
 
 impl Desktop {
+    pub fn volume_settings(&self) -> Settings {
+        #[cfg(debug_assertions)]
+        if let Some(settings) = self.tour.as_ref().and_then(|tour| tour.replay) {
+            return settings;
+        }
+        self.settings
+    }
+
+    fn commit_volume(&mut self, settings: Settings, cx: &mut Context<Self>) {
+        #[cfg(debug_assertions)]
+        if let Some(replay) = self.tour.as_mut().and_then(|tour| tour.replay.as_mut()) {
+            *replay = settings;
+            cx.notify();
+            return;
+        }
+        self.save_settings(settings);
+        self.apply_volume(settings.volume, cx);
+    }
+
     pub fn toggle_mute(&mut self, cx: &mut Context<Self>) {
-        self.save_settings(self.settings.toggle_mute());
-        self.apply_volume(self.settings.volume, cx);
-        self.preview_volume(self.settings.volume, false);
+        let settings = self.volume_settings().toggle_mute();
+        self.commit_volume(settings, cx);
+        self.preview_volume(settings.volume, false);
     }
 
     fn preview_volume(&mut self, volume: Volume, dragging: bool) {
         self.volume_preview.play(
-            self.active,
-            volume.effective(self.settings.sound_muted),
+            self.tour.as_ref().map_or(self.active, |tour| tour.site),
+            volume.effective(self.volume_settings().sound_muted),
             dragging,
         );
     }
@@ -143,15 +162,19 @@ impl Desktop {
         cx.subscribe(&slider, |this, _, event, cx| match *event {
             SliderEvent::Change(value) => {
                 let volume = Volume::from_slider(value);
-                this.apply_volume(volume, cx);
+                if this.tour.is_some() {
+                    cx.notify();
+                } else {
+                    this.apply_volume(volume, cx);
+                }
                 this.preview_volume(volume, true);
             }
             SliderEvent::Release(value) => {
                 let volume = Volume::from_slider(value);
-                let settings = this.settings.with_volume(volume);
-                if settings != this.settings {
-                    this.save_settings(settings);
-                    this.apply_volume(volume, cx);
+                let current = this.volume_settings();
+                let settings = current.with_volume(volume);
+                if settings != current {
+                    this.commit_volume(settings, cx);
                 }
                 this.preview_volume(volume, false);
             }

@@ -323,7 +323,7 @@ pub fn bind_window(window: &Window, cx: &mut Context<Desktop>) {
         let key = Binding::from_key(&event.keystroke);
         let modifier_only = event.keystroke.is_modifier_key();
         let _ = desktop.update(cx, |this, cx| {
-            if this.tour.is_some() {
+            if this.tour.is_some() && !window.has_active_dialog(cx) {
                 let command = this.shortcuts.command(&key);
                 let plain = key.is_plain().then_some(key.key.as_str());
                 if this.tour_key(plain, command, window, cx) {

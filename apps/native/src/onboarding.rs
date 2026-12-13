@@ -26,7 +26,10 @@ enum Step {
 
 pub struct Tour {
     step: Step,
+    pub site: Site,
     preview_site: Site,
+    #[cfg(debug_assertions)]
+    pub replay: Option<crate::Settings>,
     logo: Arc<Image>,
     slider: Entity<SliderState>,
 }
@@ -35,7 +38,10 @@ impl Tour {
     pub fn new(site: Site, slider: Entity<SliderState>) -> Self {
         Self {
             step: Step::Welcome,
+            site,
             preview_site: site,
+            #[cfg(debug_assertions)]
+            replay: None,
             logo: Arc::new(Image::from_bytes(
                 ImageFormat::Ico,
                 include_bytes!("../resources/icon.ico").to_vec(),
@@ -46,11 +52,25 @@ impl Tour {
 }
 
 impl Desktop {
+    #[cfg(debug_assertions)]
+    pub fn replay_tour(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let mut tour = Tour::new(self.active, self.volume_slider(cx));
+        tour.replay = Some(self.settings);
+        self.tour = Some(tour);
+        window.blur(cx);
+        cx.notify();
+    }
+
     fn finish_tour(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         Self::run_in_task(window, cx, |this, window, cx| {
-            if this.tour.take().is_none() {
+            let Some(tour) = this.tour.take() else { return };
+            #[cfg(debug_assertions)]
+            if tour.replay.is_some() {
+                this.show_current_page(cx);
+                cx.notify();
                 return;
             }
+            this.active = tour.site;
             this.settings.onboarding_completed = true;
             this.save_settings(this.settings);
             let save_error = this.error.take();
@@ -64,7 +84,7 @@ impl Desktop {
         window.blur(cx);
         tour.step = match tour.step {
             Step::Welcome => {
-                tour.preview_site = self.active;
+                tour.preview_site = tour.site;
                 Step::Switch
             }
             Step::Switch => Step::Address,
@@ -101,7 +121,7 @@ impl Desktop {
             (Some("enter"), _) if window.focused(cx).is_some() => return false,
             (Some("left" | "right"), _) if tour.step == Step::Welcome => {
                 window.blur(cx);
-                self.active = if key == Some("left") {
+                tour.site = if key == Some("left") {
                     Site::ChessCom
                 } else {
                     Site::Lichess
@@ -146,10 +166,15 @@ impl Desktop {
             ),
         };
         let preview = match tour.step {
-            Step::Welcome => self.site_picker(cx),
+            Step::Welcome => self.site_picker(tour.site, cx),
             Step::Switch | Step::Address => self.address_preview(tour, cx),
             Step::Settings => {
-                let row = volume::row(&cx.entity(), &tour.slider, self.settings.sound_muted, cx);
+                let row = volume::row(
+                    &cx.entity(),
+                    &tour.slider,
+                    self.volume_settings().sound_muted,
+                    cx,
+                );
                 v_flex()
                     .w_full()
                     .items_center()
@@ -196,7 +221,7 @@ impl Desktop {
             )
     }
 
-    fn site_picker(&self, cx: &mut Context<Self>) -> Div {
+    fn site_picker(&self, selected: Site, cx: &mut Context<Self>) -> Div {
         let mut cards = h_flex().size_full().gap_3();
         for site in [Site::ChessCom, Site::Lichess] {
             cards = cards.child(
@@ -214,11 +239,7 @@ impl Desktop {
                     .rounded_xl()
                     .bg(rgb(0x121212))
                     .border_1()
-                    .border_color(rgb(if self.active == site {
-                        0x666666
-                    } else {
-                        0x2a2a2a
-                    }))
+                    .border_color(rgb(if selected == site { 0x666666 } else { 0x2a2a2a }))
                     .cursor_pointer()
                     .hover(|style| style.bg(rgb(0x1e1e1e)).border_color(rgb(0xababab)))
                     .text_size(px(17.))
@@ -226,8 +247,10 @@ impl Desktop {
                     .child(site.mark(px(40.), cx))
                     .child(site.name())
                     .on_click(cx.listener(move |this, _, window, cx| {
-                        this.active = site;
-                        this.advance_tour(window, cx);
+                        if let Some(tour) = &mut this.tour {
+                            tour.site = site;
+                            this.advance_tour(window, cx);
+                        }
                     })),
             );
         }
@@ -322,10 +345,11 @@ impl Desktop {
                             .primary()
                             .cursor_pointer()
                             .px_5()
-                            .label(if last {
-                                format!("Open {}", self.active.name())
-                            } else {
-                                "Next".into()
+                            .label(match tour.step {
+                                #[cfg(debug_assertions)]
+                                Step::Settings if tour.replay.is_some() => "Finish replay".into(),
+                                Step::Settings => format!("Open {}", tour.site.name()),
+                                _ => "Next".into(),
                             })
                             .on_click(
                                 cx.listener(|this, _, window, cx| this.advance_tour(window, cx)),

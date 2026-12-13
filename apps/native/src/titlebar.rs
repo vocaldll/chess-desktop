@@ -483,8 +483,7 @@ impl Render for Desktop {
                 });
             },
         );
-        div()
-            .child(side_buttons)
+        let root = div()
             .flex()
             .flex_col()
             .size_full()
@@ -519,10 +518,11 @@ impl Render for Desktop {
                             )),
                         ),
                 )
-            })
-            .when_some(self.tour.as_ref(), |root, tour| {
-                root.child(self.render_tour(tour, cx))
-            })
+            });
+        if let Some(tour) = &self.tour {
+            return root.child(self.render_tour(tour, cx));
+        }
+        root.child(side_buttons)
             .when_some(self.pages.get(&self.active), |root, page| {
                 if let Some(url) = &page.failed_url {
                     return root.child(page.failure_screen(self.active, url, cx));
