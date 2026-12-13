@@ -27,6 +27,7 @@ mod zoom;
 use std::{
     cell::Cell,
     collections::HashMap,
+    path::PathBuf,
     process::ExitCode,
     rc::Rc,
     time::{Duration, Instant},
@@ -72,6 +73,10 @@ enum PageEvent {
     },
     Finished {
         url: String,
+    },
+    Downloaded {
+        path: Option<PathBuf>,
+        success: bool,
     },
     #[cfg(target_os = "windows")]
     Focused,
@@ -179,6 +184,7 @@ impl Page {
         let history_sender = sender.clone();
         let navigation_sender = sender.clone();
         let popup_sender = sender.clone();
+        let download_sender = sender.clone();
         #[cfg(not(target_os = "macos"))]
         let failure_sender = sender.clone();
         // Only the document-start click listener gets this prefix. Page IPC also carries PGNs.
@@ -226,7 +232,9 @@ impl Page {
                 }
                 PermissionResponse::Deny
             })
-            .with_download_started_handler(|_, _| false)
+            .with_download_completed_handler(move |_, path, success| {
+                let _ = download_sender.try_send(PageEvent::Downloaded { path, success });
+            })
             .with_devtools(false)
             .with_background_color((0, 0, 0, 255));
         let builder = builder.with_ipc_handler(move |request| {
@@ -370,6 +378,9 @@ impl Page {
                         );
                     }
                     PageEvent::SignInHelp(provider) => desktop.sign_in_help(provider, window, cx),
+                    PageEvent::Downloaded { path, success } => {
+                        desktop.notify_download(path.as_deref(), success, cx);
+                    }
                     PageEvent::Review { game, pgn } => {
                         desktop.confirm_review(game, pgn, window, cx)
                     }

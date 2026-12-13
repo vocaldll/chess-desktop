@@ -32,6 +32,12 @@ function _showNotice(notice) {
       'M3 16v3a2 2 0 0 0 2 2h3',
       'M16 21h3a2 2 0 0 0 2-2v-3',
     ],
+    download: ['M12 15V3', 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'm7 10 5 5 5-5'],
+    alert: [
+      'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3',
+      'M12 9v4',
+      'M12 17h.01',
+    ],
   }
   const CSS = `
     :host { all: initial; position: fixed; top: 16px; left: 50%; z-index: 2147483647;
@@ -46,7 +52,7 @@ function _showNotice(notice) {
       box-shadow: 0 8px 28px #0009; font: 13px/18px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
       cursor: default; user-select: none }
     span { display: flex; align-items: center; gap: 8px }
-    strong { font-weight: 600 }
+    strong { max-width: 60vw; overflow: hidden; text-overflow: ellipsis; font-weight: 600 }
     small { display: flex; align-items: center; gap: 4px; font-size: 13px; color: #9a9a9a }
     kbd { display: flex; align-items: center; min-width: 22px; height: 20px; padding: 0 6px;
       justify-content: center; box-sizing: border-box; border: 1px solid #333; border-radius: 5px;

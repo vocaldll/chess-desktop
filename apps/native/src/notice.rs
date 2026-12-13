@@ -1,4 +1,7 @@
-use std::time::{Duration, Instant};
+use std::{
+    path::Path,
+    time::{Duration, Instant},
+};
 
 use gpui_kit::Context;
 use serde::Serialize;
@@ -16,6 +19,8 @@ pub enum Icon {
     PinOff,
     SiteSwitch,
     Fullscreen,
+    Download,
+    Alert,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -126,10 +131,23 @@ impl Desktop {
         }
     }
 
+    pub fn notify_download(&mut self, path: Option<&Path>, success: bool, cx: &mut Context<Self>) {
+        let notice = Notice {
+            icon: if success { Icon::Download } else { Icon::Alert },
+            title: download_title(path, success),
+            keys: Vec::new(),
+            action: String::new(),
+        };
+        self.display_notice(notice, cx);
+    }
+
     fn show_notice(&mut self, notice: Notice, cx: &mut Context<Self>) {
-        if !self.settings.shortcut_messages {
-            return;
+        if self.settings.shortcut_messages {
+            self.display_notice(notice, cx);
         }
+    }
+
+    fn display_notice(&mut self, notice: Notice, cx: &mut Context<Self>) {
         if let Some(shown) = self.notice.take()
             && shown.site != self.active
         {
@@ -173,5 +191,42 @@ impl Desktop {
         if let Err(error) = page.view.read(cx).raw().evaluate_script(&source) {
             eprintln!("Could not show notice: {error}");
         }
+    }
+}
+
+fn download_title(path: Option<&Path>, success: bool) -> String {
+    let name = |path: &Path| {
+        path.file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+    };
+    let file = path.and_then(name);
+    match (success, file) {
+        (true, Some(file)) => match path.and_then(Path::parent).and_then(name) {
+            Some(folder) => format!("Saved {file} to {folder}"),
+            None => format!("Saved {file}"),
+        },
+        (true, None) => "Download complete".into(),
+        (false, Some(file)) => format!("Couldn't download {file}"),
+        (false, None) => "Download failed".into(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn download_titles_name_the_file_and_its_folder() {
+        let path = Path::new("C:/Users/me/Downloads/game.pgn");
+        assert_eq!(
+            download_title(Some(path), true),
+            "Saved game.pgn to Downloads"
+        );
+        assert_eq!(
+            download_title(Some(path), false),
+            "Couldn't download game.pgn"
+        );
+        assert_eq!(download_title(None, true), "Download complete");
+        assert_eq!(download_title(None, false), "Download failed");
     }
 }
