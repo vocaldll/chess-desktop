@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     Desktop, Page, Site,
-    volume::Volume,
+    volume::{self, Volume},
     zoom::{SiteZoom, Zoom},
 };
 
@@ -88,7 +88,7 @@ impl Desktop {
         cx.notify();
     }
 
-    fn save_settings(&mut self, settings: Settings) {
+    pub fn save_settings(&mut self, settings: Settings) {
         self.settings = settings;
         self.error = settings
             .save()
@@ -117,6 +117,7 @@ impl Desktop {
             view.update(cx, |view, _| view.hide());
         }
         let desktop = cx.entity();
+        let slider = self.volume_slider(cx);
         window.open_dialog(cx, move |dialog, _, cx| {
             let current = desktop.read(cx).settings;
             let toggle = |label: &'static str,
@@ -140,6 +141,9 @@ impl Desktop {
                 )
             };
             let view = view.clone();
+            let volume_row = volume::row(&desktop, &slider, cx);
+            let desktop = desktop.clone();
+            let slider = slider.clone();
             dialog
                 .close_button(false)
                 .title(h_flex().w_full().justify_between().child("Settings").child(
@@ -158,6 +162,7 @@ impl Desktop {
                 .centered()
                 .width(px(480.))
                 .on_close(move |_, _, cx| {
+                    desktop.update(cx, |this, cx| this.cancel_volume_preview(&slider, cx));
                     if let Some(view) = &view {
                         view.update(cx, |view, _| view.show());
                     }
@@ -165,6 +170,8 @@ impl Desktop {
                 .child(
                     v_flex()
                         .gap_2()
+                        .child(volume_row)
+                        .child(div().h_px().bg(cx.theme().border))
                         .child(toggle(
                             "Hide ratings",
                             "Hide both players’ ratings.",

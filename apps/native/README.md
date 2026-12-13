@@ -16,6 +16,8 @@ cargo run --release --locked
 
 Click the pawn or knight to switch sites. Enter a URL for the active site or a path such as `/play`. Enter `/` to go home or press Escape to cancel an edit. The gear opens settings for chat, ratings and Discord. Changes save immediately. Escape, the close button and a click outside the dialog return to the page.
 
+At the top of Settings, drag the volume slider to adjust sound for both sites. Release to save the level. Click the speaker to mute or unmute without losing the saved level. Choosing a level above zero also unmutes.
+
 Use `Ctrl++` or `Ctrl+=` to zoom in and `Ctrl+-` to zoom out. At any zoom level other than 100%, the address bar shows a percentage. Click it or press `Ctrl+0` to reset. Chess.com and Lichess remember their zoom levels separately, starting from your previous shared zoom.
 
 Discord Rich Presence is off by default. Enable it in Settings to share the active site, activity and elapsed session time through the local Discord desktop client. The status includes the site logo and a link to Chess Desktop. Page URLs, game IDs and player names stay out of the status. Turning it off or quitting the app clears the activity.
