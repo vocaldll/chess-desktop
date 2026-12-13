@@ -18,6 +18,8 @@ Launching the app again brings the existing window forward. Click the pawn or kn
 
 Enter a URL for the active site or a path such as `/play`. Enter `/` to go home or press Escape to cancel an edit. The gear opens Settings. Changes save immediately. Escape, the close button and a click outside the dialog return to the page.
 
+On Chess.com, Log in with Google opens instructions for adding a Chess.com password while keeping Google sign-in in your browser. Choose Open Chess.com guide to read the [official instructions](https://support.chess.com/en/articles/15905869-i-signed-up-with-google-facebook-or-apple-how-do-i-log-in) in your default browser. Return to the app to sign in with your email and Chess.com password.
+
 At the top of Settings, drag the volume slider to adjust sound for both sites. Release to save the level. Click the speaker to mute or unmute without losing the saved level. Choosing a level above zero also unmutes.
 
 Always on top pins the window immediately and restores that choice on startup. On Windows and Linux, Hardware acceleration controls graphics acceleration in the two site webviews. It starts enabled. Restart the app after changing it. The GPUI interface keeps its own renderer.

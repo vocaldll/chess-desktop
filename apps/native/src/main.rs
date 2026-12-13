@@ -9,6 +9,7 @@ mod loading;
 mod review;
 mod session;
 mod settings;
+mod sign_in;
 mod site;
 mod titlebar;
 mod volume;
@@ -45,6 +46,7 @@ struct Page {
 
 enum PageEvent {
     Started,
+    GoogleSignIn,
     Zoom(zoom::Zoom),
     Review {
         game: String,
@@ -104,11 +106,15 @@ impl Page {
         let zoom_sender = sender.clone();
         #[cfg(target_os = "windows")]
         let focus_sender = sender.clone();
-        #[cfg(target_os = "windows")]
         let navigation_sender = sender.clone();
+        let popup_sender = sender.clone();
         let builder = WebViewBuilder::new_with_web_context(&mut context)
             .with_initialization_script(include_str!("volume.js"))
             .with_navigation_handler(move |url| {
+                if sign_in::is_google_login(site, &url) {
+                    let _ = navigation_sender.try_send(PageEvent::GoogleSignIn);
+                    return false;
+                }
                 let allowed = site.allows(&url);
                 // WebView2 reports content loading only after the server responds.
                 #[cfg(target_os = "windows")]
@@ -126,7 +132,12 @@ impl Page {
                 };
                 let _ = sender.try_send(event);
             })
-            .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
+            .with_new_window_req_handler(move |url, _| {
+                if sign_in::is_google_login(site, &url) {
+                    let _ = popup_sender.try_send(PageEvent::GoogleSignIn);
+                }
+                NewWindowResponse::Deny
+            })
             .with_permission_handler(|_| PermissionResponse::Deny)
             .with_download_started_handler(|_, _| false)
             .with_devtools(false)
@@ -195,6 +206,7 @@ impl Page {
                         });
                         cx.notify();
                     }
+                    PageEvent::GoogleSignIn => desktop.google_sign_in_help(window, cx),
                     PageEvent::Review { game, pgn } => {
                         desktop.confirm_review(game, pgn, window, cx)
                     }
