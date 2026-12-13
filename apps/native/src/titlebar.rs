@@ -1,6 +1,6 @@
 use gpui_kit::{
-    App, AssetSource, Context, Focusable, MouseButton, NavigationDirection, Pixels, Render, Window,
-    WindowControlArea, assets,
+    App, AssetSource, Context, DispatchPhase, Focusable, MouseButton, MouseDownEvent,
+    NavigationDirection, Pixels, Render, Window, WindowControlArea, assets, canvas,
     component::{
         ActiveTheme, Icon, IconName, Sizable, TITLE_BAR_HEIGHT, TitleBar, WindowExt,
         button::{Button, ButtonVariants},
@@ -38,6 +38,53 @@ impl CenterOnPage for AlertDialog {
     fn center_on_page(self) -> Self {
         self.centered().relative().top(HEIGHT / 2.)
     }
+}
+
+// Windows reports presses over drag areas as non-client input, and GPUI ignores
+// side buttons there. Resend them as client input.
+#[cfg(windows)]
+pub fn receive_side_buttons_over_drag_areas(window: &Window) -> anyhow::Result<()> {
+    use windows::Win32::{
+        Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM},
+        Graphics::Gdi::ScreenToClient,
+        UI::{
+            Shell::{DefSubclassProc, SetWindowSubclass},
+            WindowsAndMessaging::{WM_NCXBUTTONDOWN, WM_NCXBUTTONUP, WM_XBUTTONDOWN, WM_XBUTTONUP},
+        },
+    };
+    use wry::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+
+    unsafe extern "system" fn subclass(
+        hwnd: HWND,
+        message: u32,
+        wparam: WPARAM,
+        lparam: LPARAM,
+        _: usize,
+        _: usize,
+    ) -> LRESULT {
+        let client_message = match message {
+            WM_NCXBUTTONDOWN => WM_XBUTTONDOWN,
+            WM_NCXBUTTONUP => WM_XBUTTONUP,
+            _ => return unsafe { DefSubclassProc(hwnd, message, wparam, lparam) },
+        };
+        let mut point = POINT {
+            x: (lparam.0 & 0xffff) as i16 as i32,
+            y: ((lparam.0 >> 16) & 0xffff) as i16 as i32,
+        };
+        let _ = unsafe { ScreenToClient(hwnd, &mut point) };
+        let lparam = LPARAM(((point.y as u16 as isize) << 16) | point.x as u16 as isize);
+        // Both messages name the button in the high word. The low word holds a
+        // hit-test code here but key flags in the client message.
+        let wparam = WPARAM(wparam.0 & 0xffff_0000);
+        unsafe { DefSubclassProc(hwnd, client_message, wparam, lparam) }
+    }
+
+    let RawWindowHandle::Win32(handle) = HasWindowHandle::window_handle(window)?.as_raw() else {
+        anyhow::bail!("Expected a Win32 window");
+    };
+    // GPUI owns the live HWND and calls this on its UI thread.
+    unsafe { SetWindowSubclass(HWND(handle.hwnd.get() as *mut _), Some(subclass), 1, 0) }.ok()?;
+    Ok(())
 }
 
 pub fn icon_button(label: &'static str, icon: impl Into<Icon>) -> Button {
@@ -406,19 +453,25 @@ impl Render for Desktop {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let fullscreen = window.is_fullscreen();
         self.shortcuts.fullscreen.set(fullscreen);
-        let mut root = div();
-        // The child webview handles its own side buttons. GPUI receives the rest.
-        for direction in [NavigationDirection::Back, NavigationDirection::Forward] {
-            root = root.on_mouse_down(
-                MouseButton::Navigate(direction),
-                cx.listener(move |this, _, window, cx| {
-                    if !window.has_active_dialog(cx) {
-                        this.navigate_history(direction, cx);
+        let desktop = cx.weak_entity();
+        // The child webview handles its own side buttons. GPUI receives the rest,
+        // but title bar controls occlude element listeners, so listen on the window.
+        let side_buttons = canvas(
+            |_, _, _| {},
+            move |_, _, window, _| {
+                window.on_mouse_event(move |event: &MouseDownEvent, phase, window, cx| {
+                    if phase == DispatchPhase::Capture
+                        && let MouseButton::Navigate(direction) = event.button
+                        && !window.has_active_dialog(cx)
+                    {
+                        let _ = desktop.update(cx, |this, cx| this.navigate_history(direction, cx));
                     }
-                }),
-            );
-        }
-        root.flex()
+                });
+            },
+        );
+        div()
+            .child(side_buttons)
+            .flex()
             .flex_col()
             .size_full()
             .bg(cx.theme().background)

@@ -491,6 +491,10 @@ fn main() -> Result<ExitCode> {
         let options = session.window_options(cx);
         let open = gpui_kit::open_window(options, cx, move |window, cx| {
             window.set_window_title("Chess Desktop");
+            #[cfg(windows)]
+            if let Err(error) = titlebar::receive_side_buttons_over_drag_areas(window) {
+                eprintln!("Could not route side buttons over the title bar: {error:#}");
+            }
             cx.new(|cx| {
                 shortcuts::bind_window(window, cx);
                 let desktop = cx.weak_entity();
