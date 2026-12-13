@@ -47,10 +47,11 @@ async function rebuild() {
     const binary = process.platform === 'win32' ? `${executable}.${process.pid}.exe` : executable
     if (binary !== executable) copyFileSync(executable, binary)
     console.log('Starting Chess Desktop. Watching for changes…')
-    app = spawn(binary, { stdio: 'inherit' })
-    app.once('close', () => {
+    app = spawn(binary, { stdio: 'inherit', env: { ...process.env, CHESS_DESKTOP_WATCH: '1' } })
+    app.once('close', (exitCode) => {
       app = undefined
       if (binary !== executable) rmSync(binary, { force: true })
+      if (exitCode === 75 && !watcher.signal.aborted && !build) schedule()
     })
   }
   build = undefined

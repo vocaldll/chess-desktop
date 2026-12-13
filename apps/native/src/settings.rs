@@ -121,7 +121,7 @@ impl Desktop {
             .map(|_| "Could not save settings.".into());
     }
 
-    fn apply_settings(&mut self, settings: Settings, window: &Window, cx: &mut Context<Self>) {
+    fn apply_settings(&mut self, settings: Settings, window: &mut Window, cx: &mut Context<Self>) {
         let previous = self.settings;
         if previous.always_on_top != settings.always_on_top
             && let Err(error) =
@@ -133,6 +133,27 @@ impl Desktop {
             return;
         }
         self.save_settings(settings);
+        if previous.hardware_acceleration != settings.hardware_acceleration
+            && self.startup_acceleration != settings.hardware_acceleration
+            && self.error.is_none()
+        {
+            let desktop = cx.entity();
+            window.open_alert_dialog(cx, move |alert, _, _| {
+                let desktop = desktop.clone();
+                alert.confirm().centered()
+                    .title("Restart Chess Desktop?")
+                    .description("The hardware acceleration change takes effect the next time the app starts.")
+                    .cancel_text("Later")
+                    .ok_text("Restart now")
+                    .on_ok(move |_, window, cx| {
+                        let desktop = desktop.clone();
+                        window.defer(cx, move |window, cx| {
+                            desktop.update(cx, |this, cx| this.request_exit(true, window, cx));
+                        });
+                        true
+                    })
+            });
+        }
         if previous.discord_rpc_enabled != settings.discord_rpc_enabled {
             self.update_presence();
         }

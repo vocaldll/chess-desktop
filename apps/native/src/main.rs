@@ -19,7 +19,10 @@ mod window_level;
 mod zoom;
 
 use std::{
+    cell::Cell,
     collections::HashMap,
+    process::ExitCode,
+    rc::Rc,
     time::{Duration, Instant},
 };
 
@@ -302,6 +305,7 @@ struct Desktop {
     active: Site,
     pages: HashMap<Site, Page>,
     closing: bool,
+    restart: Rc<Cell<bool>>,
     settings: Settings,
     session: session::Session,
     startup_acceleration: bool,
@@ -406,7 +410,7 @@ impl Desktop {
     }
 }
 
-fn main() -> Result<()> {
+fn main() -> Result<ExitCode> {
     // WebView2 child windows require GPUI's non-DirectComposition renderer.
     #[cfg(target_os = "windows")]
     unsafe {
@@ -414,7 +418,7 @@ fn main() -> Result<()> {
     }
 
     let Some(instance) = instance::Instance::acquire(&settings::data_dir()?)? else {
-        return Ok(());
+        return Ok(ExitCode::SUCCESS);
     };
     let activations = instance.activations.clone();
 
@@ -428,6 +432,8 @@ fn main() -> Result<()> {
     #[cfg(not(target_os = "linux"))]
     let app = gpui_kit::application();
 
+    let restart = Rc::new(Cell::new(false));
+    let restart_requested = restart.clone();
     app.with_assets(gpui_kit::assets::Assets).run(move |cx| {
         gpui_kit::init(cx);
         let settings = Settings::load();
@@ -455,6 +461,7 @@ fn main() -> Result<()> {
                     active: session.active,
                     pages: HashMap::new(),
                     closing: false,
+                    restart: restart_requested,
                     settings,
                     session,
                     startup_acceleration: settings.hardware_acceleration,
@@ -486,5 +493,13 @@ fn main() -> Result<()> {
         })
         .detach();
     });
-    Ok(())
+    if restart.get() {
+        // The watcher owns the temporary executable and removes it on exit.
+        if std::env::var_os("CHESS_DESKTOP_WATCH").is_some() {
+            return Ok(ExitCode::from(75));
+        }
+        drop(instance);
+        std::process::Command::new(std::env::current_exe()?).spawn()?;
+    }
+    Ok(ExitCode::SUCCESS)
 }
