@@ -14,7 +14,7 @@ Use stable Rust from this directory. Windows needs the MSVC C++ build tools, Win
 cargo run --release --locked
 ```
 
-Click the pawn or knight to switch sites. Enter a URL for the active site or a path such as `/play`. Enter `/` to go home or press Escape to cancel an edit. The gear opens Settings. Changes save immediately. Escape, the close button and a click outside the dialog return to the page.
+Click the pawn or knight to switch sites. The app remembers the selected site and each site's last page in `session.json`. It skips sign-in redirects and checks saved addresses against the site before loading them. Enter a URL for the active site or a path such as `/play`. Enter `/` to go home or press Escape to cancel an edit. The gear opens Settings. Changes save immediately. Escape, the close button and a click outside the dialog return to the page.
 
 At the top of Settings, drag the volume slider to adjust sound for both sites. Release to save the level. Click the speaker to mute or unmute without losing the saved level. Choosing a level above zero also unmutes.
 

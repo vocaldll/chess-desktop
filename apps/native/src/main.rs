@@ -315,6 +315,10 @@ impl Desktop {
                 site.name()
             ));
         } else {
+            if self.session.active != site {
+                self.session.active = site;
+                self.session.save();
+            }
             self.error = None;
             self.sync_address(window, cx);
             self.update_presence();
@@ -363,6 +367,7 @@ fn main() -> Result<()> {
     app.with_assets(gpui_kit::assets::Assets).run(|cx| {
         gpui_kit::init(cx);
         let settings = Settings::load();
+        let session = session::Session::load();
         Theme::change(ThemeMode::Dark, None, cx);
         Theme::update(cx, |theme| {
             theme.background = rgb(0).into();
@@ -391,18 +396,18 @@ fn main() -> Result<()> {
                 let mut desktop = Desktop {
                     address: Desktop::address_bar(window, cx),
                     address_hint: None,
-                    active: Site::ChessCom,
+                    active: session.active,
                     pages: HashMap::new(),
                     closing: false,
                     settings,
-                    session: session::Session::load(),
+                    session,
                     startup_acceleration: settings.hardware_acceleration,
                     import: None,
                     discord: Discord::default(),
                     awake: None,
                     error: None,
                 };
-                desktop.select(Site::ChessCom, window, cx);
+                desktop.select(desktop.active, window, cx);
                 if settings.always_on_top
                     && let Err(error) = window_level::set_always_on_top(window, true)
                 {

@@ -1,9 +1,10 @@
 use serde::{Deserialize, Serialize};
 use url::Url;
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Deserialize, Serialize)]
+#[derive(Clone, Copy, Default, PartialEq, Eq, Hash, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Site {
+    #[default]
     ChessCom,
     Lichess,
 }

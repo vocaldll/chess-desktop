@@ -7,6 +7,7 @@ use crate::{Site, settings::data_dir};
 #[derive(Default, Deserialize, Serialize)]
 #[serde(default)]
 pub struct Session {
+    pub active: Site,
     pages: HashMap<Site, String>,
 }
 
@@ -105,6 +106,16 @@ mod tests {
             serde_json::from_slice(&serde_json::to_vec(&session).unwrap()).unwrap();
         assert_eq!(restored.start_url(ChessCom), chess);
         assert_eq!(restored.start_url(Lichess), lichess);
+    }
+
+    #[test]
+    fn older_sessions_start_on_chess_com_until_the_user_switches() {
+        let mut session: Session = serde_json::from_str(r#"{"pages":{}}"#).unwrap();
+        assert!(session.active == ChessCom);
+        session.active = Lichess;
+        let restored: Session =
+            serde_json::from_slice(&serde_json::to_vec(&session).unwrap()).unwrap();
+        assert!(restored.active == Lichess);
     }
 
     #[test]
