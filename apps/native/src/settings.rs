@@ -2,7 +2,7 @@ use std::{fs, path::PathBuf};
 
 use anyhow::{Context as _, Result};
 use gpui_kit::{
-    App, Context, Window,
+    App, Context, Div, FontWeight, Window,
     base::DialogClose,
     component::{ActiveTheme, Icon, IconName, Sizable, WindowExt, h_flex, switch::Switch, v_flex},
     div,
@@ -187,7 +187,59 @@ impl Desktop {
                 } else {
                     "Restart Chess Desktop to apply this change."
                 };
-            let volume_row = volume::row(&desktop, &slider, cx);
+            let divider = || div().h_px().bg(cx.theme().border);
+            let general = v_flex()
+                .child(volume::row(&desktop, &slider, cx))
+                .child(divider())
+                .child(toggle(
+                    "Always on top",
+                    "Keep the window above other apps.",
+                    current.always_on_top,
+                    |s, v| s.always_on_top = v,
+                ))
+                .when(!cfg!(target_os = "macos"), |rows| {
+                    rows.child(divider()).child(toggle(
+                        "Hardware acceleration",
+                        acceleration_detail,
+                        current.hardware_acceleration,
+                        |s, v| s.hardware_acceleration = v,
+                    ))
+                });
+            let gameplay = v_flex()
+                .child(toggle(
+                    "Hide opponent",
+                    "Hide your opponent’s name, avatar and rating.",
+                    current.hide_opponent,
+                    |s, v| s.hide_opponent = v,
+                ))
+                .child(divider())
+                .child(toggle(
+                    "Hide ratings",
+                    "Hide both players’ ratings.",
+                    current.hide_ratings,
+                    |s, v| s.hide_ratings = v,
+                ))
+                .child(divider())
+                .child(toggle(
+                    "Hide chat",
+                    "Hide game chat on both sites.",
+                    current.hide_chat,
+                    |s, v| s.hide_chat = v,
+                ));
+            let integrations = v_flex()
+                .child(toggle(
+                    "Review on Lichess",
+                    "Show a public import option on finished Chess.com games.",
+                    current.review_on_lichess,
+                    |s, v| s.review_on_lichess = v,
+                ))
+                .child(divider())
+                .child(toggle(
+                    "Discord Rich Presence",
+                    "Share your activity and active site on Discord.",
+                    current.discord_rpc_enabled,
+                    |s, v| s.discord_rpc_enabled = v,
+                ));
             let desktop = desktop.clone();
             let slider = slider.clone();
             dialog
@@ -206,7 +258,7 @@ impl Desktop {
                     }),
                 ))
                 .centered()
-                .width(px(480.))
+                .width(px(500.))
                 .on_close(move |_, _, cx| {
                     desktop.update(cx, |this, cx| this.cancel_volume_preview(&slider, cx));
                     if let Some(view) = &view {
@@ -215,61 +267,28 @@ impl Desktop {
                 })
                 .child(
                     v_flex()
-                        .gap(px(2.))
-                        .child(volume_row)
-                        .child(div().h_px().bg(cx.theme().border))
-                        .child(toggle(
-                            "Always on top",
-                            "Keep the window above other apps.",
-                            current.always_on_top,
-                            |s, v| s.always_on_top = v,
-                        ))
-                        .child(div().h_px().bg(cx.theme().border))
-                        .child(toggle(
-                            "Hide opponent",
-                            "Hide your opponent’s name, avatar and rating.",
-                            current.hide_opponent,
-                            |s, v| s.hide_opponent = v,
-                        ))
-                        .child(div().h_px().bg(cx.theme().border))
-                        .child(toggle(
-                            "Hide ratings",
-                            "Hide both players’ ratings.",
-                            current.hide_ratings,
-                            |s, v| s.hide_ratings = v,
-                        ))
-                        .child(div().h_px().bg(cx.theme().border))
-                        .child(toggle(
-                            "Hide chat",
-                            "Hide game chat on both sites.",
-                            current.hide_chat,
-                            |s, v| s.hide_chat = v,
-                        ))
-                        .child(div().h_px().bg(cx.theme().border))
-                        .child(toggle(
-                            "Review on Lichess",
-                            "Show a public import option on finished Chess.com games.",
-                            current.review_on_lichess,
-                            |s, v| s.review_on_lichess = v,
-                        ))
-                        .child(div().h_px().bg(cx.theme().border))
-                        .child(toggle(
-                            "Discord Rich Presence",
-                            "Share your activity and active site on Discord.",
-                            current.discord_rpc_enabled,
-                            |s, v| s.discord_rpc_enabled = v,
-                        ))
-                        .when(!cfg!(target_os = "macos"), |rows| {
-                            rows.child(div().h_px().bg(cx.theme().border)).child(toggle(
-                                "Hardware acceleration",
-                                acceleration_detail,
-                                current.hardware_acceleration,
-                                |s, v| s.hardware_acceleration = v,
-                            ))
-                        }),
+                        .flex_shrink_0()
+                        .gap_4()
+                        .child(section("General", general, cx))
+                        .child(section("Gameplay", gameplay, cx))
+                        .child(section("Integrations", integrations, cx)),
                 )
         });
     }
+}
+
+fn section(title: &'static str, rows: Div, cx: &App) -> impl IntoElement {
+    v_flex()
+        .gap_1()
+        .child(
+            div()
+                .pl_1()
+                .text_xs()
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(cx.theme().muted_foreground)
+                .child(title),
+        )
+        .child(rows.rounded_lg().bg(rgb(0x141414)).px_3().py_1())
 }
 
 fn setting_row(
@@ -277,13 +296,19 @@ fn setting_row(
     detail: &'static str,
     cx: &App,
 ) -> impl ParentElement + IntoElement {
-    h_flex().py_1().justify_between().child(
-        v_flex().gap_1().text_sm().child(label).child(
-            div()
-                .text_xs()
-                .text_color(cx.theme().muted_foreground)
-                .child(detail),
-        ),
+    h_flex().py_2().justify_between().child(
+        v_flex()
+            .gap(px(2.))
+            .text_sm()
+            .line_height(px(18.))
+            .child(label)
+            .child(
+                div()
+                    .text_xs()
+                    .line_height(px(16.))
+                    .text_color(cx.theme().muted_foreground)
+                    .child(detail),
+            ),
     )
 }
 

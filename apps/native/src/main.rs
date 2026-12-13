@@ -343,7 +343,7 @@ fn main() -> Result<()> {
                 size(px(1280.), px(820.)),
                 cx,
             ))),
-            window_min_size: Some(size(px(800.), px(600.))),
+            window_min_size: Some(size(px(1024.), px(720.))),
             ..TitleBar::window_options()
         };
         let open = gpui_kit::open_window(options, cx, move |window, cx| {
