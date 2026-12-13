@@ -219,6 +219,11 @@ impl Page {
                         if !site.allows(&url) {
                             return;
                         }
+                        let _ = desktop.pages[&site]
+                            .view
+                            .read(cx)
+                            .raw()
+                            .evaluate_script(include_str!("consent.js"));
                         if site == Site::Lichess {
                             desktop.import_loaded(&url, cx);
                         }
