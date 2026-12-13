@@ -6,6 +6,7 @@ mod loading;
 mod settings;
 mod site;
 mod titlebar;
+mod volume;
 mod zoom;
 
 use std::{
@@ -87,6 +88,7 @@ impl Page {
         #[cfg(target_os = "windows")]
         let navigation_sender = sender.clone();
         let builder = WebViewBuilder::new_with_web_context(&mut context)
+            .with_initialization_script(include_str!("volume.js"))
             .with_navigation_handler(move |url| {
                 let allowed = site.allows(&url);
                 // WebView2 reports content loading only after the server responds.

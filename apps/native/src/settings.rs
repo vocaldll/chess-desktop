@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     Desktop, Page, Site,
+    volume::Volume,
     zoom::{SiteZoom, Zoom},
 };
 
@@ -22,6 +23,8 @@ pub struct Settings {
     pub discord_rpc_enabled: bool,
     hide_chat: bool,
     hide_ratings: bool,
+    pub sound_muted: bool,
+    pub volume: Volume,
     pub zoom: SiteZoom,
 }
 
@@ -62,7 +65,7 @@ impl Settings {
             self.hide_ratings
         );
         view.raw().evaluate_script(&script)?;
-        Ok(())
+        self.volume.apply(self.sound_muted, view.raw())
     }
 }
 
@@ -205,6 +208,27 @@ fn setting_row(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn volume_defaults_to_full_and_mute_preserves_the_saved_level() {
+        let existing = Settings::parse(br#"{"hideChat":true}"#);
+        assert_eq!(serde_json::to_value(existing).unwrap()["volume"], 100);
+        assert!(!existing.sound_muted);
+        for invalid in ["-1", "101", "25.5", "null"] {
+            let json = format!(r#"{{"hideChat":true,"volume":{invalid}}}"#);
+            assert_eq!(Settings::parse(json.as_bytes()), existing);
+        }
+        for percent in [0, 25, 100] {
+            let json = serde_json::json!({"volume": percent, "soundMuted": true});
+            let settings = Settings::parse(json.to_string().as_bytes());
+            assert!(settings.sound_muted);
+            assert_eq!(serde_json::to_value(settings).unwrap()["volume"], percent);
+            assert_eq!(
+                Settings::parse(&serde_json::to_vec(&settings).unwrap()),
+                settings
+            );
+        }
+    }
 
     #[test]
     fn discord_is_opt_in_for_new_and_existing_profiles() {
