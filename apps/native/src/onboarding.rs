@@ -393,23 +393,7 @@ fn panel() -> Div {
 fn crest(tour: &Tour) -> Div {
     let symbol = h_flex().size(px(64.)).justify_center();
     let icon = match tour.step {
-        Step::Welcome => {
-            let checks = |reverse: bool| {
-                h_flex().children((0..7).map(|column| {
-                    let distance = if reverse { column } else { 6 - column };
-                    v_flex().children((0..4).map(move |row| {
-                        div().size(px(16.)).when((column + row) % 2 == 0, |square| {
-                            square.bg(rgb(0x040404 * (7 - distance)))
-                        })
-                    }))
-                }))
-            };
-            return h_flex()
-                .gap_5()
-                .child(checks(false))
-                .child(img(tour.logo.clone()).size(px(64.)))
-                .child(checks(true));
-        }
+        Step::Welcome => return symbol.child(img(tour.logo.clone()).size_full()),
         Step::Switch => IconName::ArrowRight,
         Step::Address => IconName::Globe,
         Step::Settings => IconName::Settings,
