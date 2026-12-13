@@ -1,16 +1,28 @@
 use std::{
     cell::{Cell, RefCell},
+    collections::BTreeMap,
+    fs,
     rc::Rc,
 };
 
+use anyhow::Result;
 use gpui_kit::{
-    Context, Focusable, Keystroke, Modifiers, NavigationDirection, Window, component::WindowExt,
+    App, Context, Div, Entity, Focusable, Keystroke, Modifiers, NavigationDirection, SharedString,
+    Window,
+    component::{
+        ActiveTheme, Sizable, WindowExt,
+        button::{Button, ButtonVariants},
+        h_flex, v_flex,
+    },
+    div,
+    prelude::*,
+    px, rgb,
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{Desktop, PageEvent, Site, zoom::Zoom};
+use crate::{Desktop, PageEvent, Site, settings::data_dir, zoom::Zoom};
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Command {
     Address,
@@ -49,8 +61,25 @@ const DEFAULTS: &[(Command, &str)] = &[
     (Fullscreen, "f11"),
 ];
 
+const ROWS: &[(&str, &[Command])] = &[
+    ("Focus the address bar", &[Address]),
+    ("Find on the page", &[Find]),
+    ("Reload the page", &[Reload, ReloadAlt]),
+    ("Go back", &[Back]),
+    ("Go forward", &[Forward]),
+    ("Switch to Chess.com", &[ChessCom]),
+    ("Switch to Lichess", &[Lichess]),
+    ("Toggle always on top", &[AlwaysOnTop]),
+    ("Toggle sound", &[Mute]),
+    ("Zoom in", &[ZoomIn]),
+    ("Zoom out", &[ZoomOut]),
+    ("Reset zoom", &[ZoomReset]),
+    ("Toggle full screen", &[Fullscreen]),
+];
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-struct Binding {
+#[serde(try_from = "String", into = "String")]
+pub struct Binding {
     key: String,
     modifiers: Modifiers,
 }
@@ -73,45 +102,177 @@ impl Binding {
     fn from_key(key: &Keystroke) -> Self {
         Self::new(&key.key, key.modifiers)
     }
-}
 
-type Bindings = Vec<(Command, Option<Binding>)>;
-
-fn defaults() -> Bindings {
-    DEFAULTS
-        .iter()
-        .map(|&(command, key)| {
-            (
-                command,
-                Some(Binding::from_key(&Keystroke::parse(key).unwrap())),
-            )
-        })
-        .collect()
-}
-
-pub struct Shortcuts {
-    keys: RefCell<Bindings>,
-    pub fullscreen: Cell<bool>,
-}
-
-impl Default for Shortcuts {
-    fn default() -> Self {
-        Self {
-            keys: RefCell::new(defaults()),
-            fullscreen: Cell::new(false),
+    fn parse(text: &str) -> Option<Self> {
+        let mut modifiers = Modifiers::default();
+        let mut rest = text;
+        while let Some((prefix, tail)) = rest.split_once('-').filter(|(_, tail)| !tail.is_empty()) {
+            match prefix {
+                "ctrl" => modifiers.control = true,
+                "alt" => modifiers.alt = true,
+                "shift" => modifiers.shift = true,
+                "platform" => modifiers.platform = true,
+                _ => return None,
+            }
+            rest = tail;
         }
+        (!rest.is_empty()).then(|| Self::new(rest, modifiers))
+    }
+
+    fn is_plain(&self) -> bool {
+        !self.modifiers.modified()
+    }
+
+    fn is_function_key(&self) -> bool {
+        matches!(
+            self.key
+                .strip_prefix('f')
+                .and_then(|n| n.parse::<u8>().ok()),
+            Some(1..=12)
+        )
+    }
+
+    fn label(&self) -> String {
+        let key = match self.key.as_str() {
+            "left" => "←".into(),
+            "right" => "→".into(),
+            "up" => "↑".into(),
+            "down" => "↓".into(),
+            "escape" => "Esc".into(),
+            "pageup" => "Page Up".into(),
+            "pagedown" => "Page Down".into(),
+            key => {
+                let mut chars = key.chars();
+                chars
+                    .next()
+                    .map(|first| first.to_uppercase().chain(chars).collect())
+                    .unwrap_or_default()
+            }
+        };
+        let mods = self.modifiers;
+        [
+            (mods.control, "Ctrl"),
+            (mods.alt, "Alt"),
+            (mods.shift, "Shift"),
+        ]
+        .into_iter()
+        .filter_map(|(held, name)| held.then_some(name.to_string()))
+        .chain([key])
+        .collect::<Vec<_>>()
+        .join("+")
     }
 }
 
+impl TryFrom<String> for Binding {
+    type Error = String;
+
+    fn try_from(text: String) -> Result<Self, String> {
+        Self::parse(&text).ok_or(text)
+    }
+}
+
+impl From<Binding> for String {
+    fn from(binding: Binding) -> Self {
+        let mods = binding.modifiers;
+        [
+            (mods.control, "ctrl-"),
+            (mods.alt, "alt-"),
+            (mods.shift, "shift-"),
+            (mods.platform, "platform-"),
+        ]
+        .into_iter()
+        .filter_map(|(held, prefix)| held.then_some(prefix))
+        .chain([binding.key.as_str()])
+        .collect()
+    }
+}
+
+fn default_binding(command: Command) -> Option<Binding> {
+    DEFAULTS
+        .iter()
+        .find(|(candidate, _)| *candidate == command)
+        .and_then(|(_, key)| Binding::parse(key))
+}
+
+type Overrides = BTreeMap<Command, Option<Binding>>;
+
+#[derive(Default)]
+pub struct Shortcuts {
+    overrides: RefCell<Overrides>,
+    pub fullscreen: Cell<bool>,
+}
+
 impl Shortcuts {
+    fn parse(bytes: &[u8]) -> Self {
+        Self {
+            overrides: RefCell::new(serde_json::from_slice(bytes).unwrap_or_default()),
+            fullscreen: Cell::new(false),
+        }
+    }
+
+    pub fn load() -> Self {
+        data_dir()
+            .ok()
+            .and_then(|dir| fs::read(dir.join("shortcuts.json")).ok())
+            .map(|bytes| Self::parse(&bytes))
+            .unwrap_or_default()
+    }
+
+    fn save(&self) -> Result<()> {
+        let dir = data_dir()?;
+        let temp = dir.join("shortcuts.json.tmp");
+        fs::write(&temp, serde_json::to_vec_pretty(&*self.overrides.borrow())?)?;
+        fs::rename(temp, dir.join("shortcuts.json"))?;
+        Ok(())
+    }
+
+    fn binding(&self, command: Command) -> Option<Binding> {
+        match self.overrides.borrow().get(&command) {
+            Some(binding) => binding.clone(),
+            None => default_binding(command),
+        }
+    }
+
+    fn is_customized(&self) -> bool {
+        !self.overrides.borrow().is_empty()
+    }
+
+    fn owner(&self, key: &Binding) -> Option<Command> {
+        DEFAULTS
+            .iter()
+            .map(|&(command, _)| command)
+            .find(|&command| self.binding(command).as_ref() == Some(key))
+    }
+
     fn command(&self, key: &Binding) -> Option<Command> {
-        if key.key == "escape" && !key.modifiers.modified() {
+        if key.key == "escape" && key.is_plain() {
             return self.fullscreen.get().then_some(ExitFullscreen);
         }
-        self.keys
-            .borrow()
-            .iter()
-            .find_map(|(command, binding)| (binding.as_ref() == Some(key)).then_some(*command))
+        self.owner(key)
+    }
+
+    fn assign(&self, command: Command, binding: Option<Binding>) {
+        let mut overrides = self.overrides.borrow_mut();
+        if binding == default_binding(command) {
+            overrides.remove(&command);
+        } else {
+            overrides.insert(command, binding);
+        }
+    }
+
+    fn validate(&self, command: Command, key: Binding) -> Result<Option<Binding>, &'static str> {
+        match key.key.as_str() {
+            "backspace" | "delete" if key.is_plain() => Ok(None),
+            _ if key.modifiers.platform => Err("System key unsupported"),
+            _ if key.is_plain() && !key.is_function_key() => Err("Modifier required"),
+            _ if self.owner(&key).is_some_and(|owner| owner != command) => Err("Not available"),
+            _ => Ok(Some(key)),
+        }
+    }
+
+    fn reset(&self) -> Result<()> {
+        self.overrides.borrow_mut().clear();
+        self.save()
     }
 
     fn dispatch(
@@ -134,21 +295,37 @@ impl Shortcuts {
         // Removing a binding must also suppress the webview's fallback action.
         matches!((key.key.as_str(), key.modifiers),
             ("f" | "r" | "+" | "-" | "0", mods) if mods == Modifiers::control())
-            || matches!(key.key.as_str(), "f5" | "f11") && !key.modifiers.modified()
+            || matches!(key.key.as_str(), "f5" | "f11") && key.is_plain()
             || matches!(key.key.as_str(), "left" | "right") && key.modifiers == Modifiers::alt()
     }
+}
+
+#[derive(Default)]
+pub struct Editor {
+    pub open: bool,
+    recording: Option<Command>,
+    error: Option<&'static str>,
 }
 
 pub fn bind_window(window: &Window, cx: &mut Context<Desktop>) {
     let handle = window.window_handle();
     let desktop = cx.weak_entity();
     cx.intercept_keystrokes(move |event, window, cx| {
-        if window.window_handle() != handle || window.has_active_dialog(cx) {
+        if window.window_handle() != handle {
             return;
         }
         let key = Binding::from_key(&event.keystroke);
+        let modifier_only = event.keystroke.is_modifier_key();
         let _ = desktop.update(cx, |this, cx| {
-            if let Some(command) = this.shortcuts.command(&key) {
+            if this.shortcut_editor.recording.is_some() {
+                cx.stop_propagation();
+                window.prevent_default();
+                if !modifier_only {
+                    this.record_shortcut(key, cx);
+                }
+            } else if !window.has_active_dialog(cx)
+                && let Some(command) = this.shortcuts.command(&key)
+            {
                 cx.stop_propagation();
                 window.prevent_default();
                 this.run_shortcut(command, window, cx);
@@ -156,6 +333,137 @@ pub fn bind_window(window: &Window, cx: &mut Context<Desktop>) {
         });
     })
     .detach();
+}
+
+impl Desktop {
+    fn record_shortcut(&mut self, key: Binding, cx: &mut Context<Self>) {
+        let Some(command) = self.shortcut_editor.recording else {
+            return;
+        };
+        if key.key == "escape" && key.is_plain() {
+            self.shortcut_editor.recording = None;
+            self.shortcut_editor.error = None;
+            cx.notify();
+            return;
+        }
+        match self.shortcuts.validate(command, key) {
+            Ok(binding) => {
+                self.shortcut_editor.recording = None;
+                self.shortcut_editor.error = None;
+                self.shortcuts.assign(command, binding);
+                if let Err(error) = self.shortcuts.save() {
+                    eprintln!("Could not save shortcuts: {error:#}");
+                    self.error = Some("Could not save keyboard shortcuts.".into());
+                }
+            }
+            Err(message) => self.shortcut_editor.error = Some(message),
+        }
+        cx.notify();
+    }
+
+    pub fn reset_shortcuts(&mut self, cx: &mut Context<Self>) {
+        self.shortcut_editor.recording = None;
+        self.shortcut_editor.error = None;
+        if let Err(error) = self.shortcuts.reset() {
+            eprintln!("Could not save shortcuts: {error:#}");
+            self.error = Some("Could not save keyboard shortcuts.".into());
+        }
+        cx.notify();
+    }
+
+    pub fn shortcuts_customized(&self) -> bool {
+        self.shortcuts.is_customized()
+    }
+}
+
+pub fn editor(desktop: &Entity<Desktop>, cx: &App) -> Div {
+    let this = desktop.read(cx);
+    let editor = &this.shortcut_editor;
+    let muted = cx.theme().muted_foreground;
+    let key_button = |command: Command| {
+        let recording = editor.recording == Some(command);
+        let label: SharedString = match (recording, editor.error) {
+            (true, Some(error)) => error.into(),
+            (true, None) => "Press keys…".into(),
+            (false, _) => this
+                .shortcuts
+                .binding(command)
+                .map_or("None".into(), |binding| binding.label().into()),
+        };
+        let desktop = desktop.clone();
+        Button::new(SharedString::from(format!("shortcut-{command:?}")))
+            .small()
+            .ghost()
+            .cursor_pointer()
+            .bg(rgb(if recording { 0x2f2f2f } else { 0x222222 }))
+            .when(recording, |button| {
+                button
+                    .border_1()
+                    .border_color(rgb(0x626262))
+                    .when(editor.error.is_some(), |button| {
+                        button.text_color(rgb(0xde967b))
+                    })
+            })
+            .label(label)
+            .on_click(move |_, _, cx| {
+                desktop.update(cx, |this, cx| {
+                    this.shortcut_editor.recording = Some(command);
+                    this.shortcut_editor.error = None;
+                    cx.notify();
+                });
+            })
+    };
+    let row = |label: &'static str, recording: bool, keys: Div| {
+        h_flex()
+            .py_2()
+            .gap_3()
+            .justify_between()
+            .child(
+                v_flex()
+                    .gap(px(2.))
+                    .text_sm()
+                    .line_height(px(18.))
+                    .child(label)
+                    .when(recording, |info| {
+                        info.child(
+                            div()
+                                .text_xs()
+                                .line_height(px(16.))
+                                .text_color(muted)
+                                .child("Esc to cancel, Delete to remove"),
+                        )
+                    }),
+            )
+            .child(keys)
+    };
+    let divider = || div().h_px().bg(cx.theme().border);
+    let mut rows = v_flex();
+    for &(label, commands) in ROWS {
+        let mut keys = h_flex().gap_1p5().items_center();
+        for (index, &command) in commands.iter().enumerate() {
+            if index > 0 {
+                keys = keys.child(div().text_xs().text_color(muted).child("or"));
+            }
+            keys = keys.child(key_button(command));
+        }
+        let recording = editor
+            .recording
+            .is_some_and(|command| commands.contains(&command));
+        rows = rows.child(row(label, recording, keys)).child(divider());
+    }
+    rows.child(row(
+        "Exit full screen",
+        false,
+        h_flex().child(
+            div()
+                .px_2()
+                .py_1()
+                .rounded_md()
+                .text_sm()
+                .text_color(muted)
+                .child("Esc"),
+        ),
+    ))
 }
 
 impl Desktop {
@@ -305,6 +613,8 @@ pub fn bind_webview(
             VK_TAB => "tab".into(),
             VK_RETURN => "enter".into(),
             VK_ESCAPE => "escape".into(),
+            VK_BACK => "backspace".into(),
+            VK_DELETE => "delete".into(),
             VK_HOME => "home".into(),
             VK_END => "end".into(),
             VK_INSERT => "insert".into(),
@@ -452,5 +762,76 @@ mod tests {
         assert_eq!(find("escape"), None);
         shortcuts.fullscreen.set(true);
         assert_eq!(find("escape"), Some(ExitFullscreen));
+    }
+
+    fn key(text: &str) -> Binding {
+        Binding::parse(text).unwrap()
+    }
+
+    #[test]
+    fn custom_bindings_replace_defaults_and_survive_a_reload() {
+        let shortcuts = Shortcuts::default();
+        shortcuts.assign(Reload, Some(key("ctrl-shift-r")));
+        shortcuts.assign(ReloadAlt, None);
+        shortcuts.assign(Mute, Some(key("ctrl-m")));
+        let saved = serde_json::to_value(&*shortcuts.overrides.borrow()).unwrap();
+        assert_eq!(
+            saved,
+            serde_json::json!({"reload": "ctrl-shift-r", "reload-alt": null})
+        );
+
+        let restored = Shortcuts::parse(saved.to_string().as_bytes());
+        assert_eq!(restored.command(&key("ctrl-shift-r")), Some(Reload));
+        assert_eq!(restored.command(&key("ctrl-r")), None);
+        assert_eq!(restored.command(&key("f5")), None);
+        assert_eq!(restored.command(&key("ctrl-m")), Some(Mute));
+
+        restored.assign(Reload, Some(key("ctrl-r")));
+        restored.assign(ReloadAlt, Some(key("f5")));
+        assert!(!restored.is_customized());
+        assert!(!Shortcuts::parse(b"{\"reload\": 3}").is_customized());
+    }
+
+    #[test]
+    fn recording_follows_the_electron_rules() {
+        let shortcuts = Shortcuts::default();
+        assert_eq!(shortcuts.validate(Mute, key("m")), Err("Modifier required"));
+        assert_eq!(shortcuts.validate(Mute, key("f6")), Ok(Some(key("f6"))));
+        assert_eq!(
+            shortcuts.validate(Mute, key("shift-m")),
+            Ok(Some(key("shift-m")))
+        );
+        assert_eq!(
+            shortcuts.validate(Mute, key("ctrl-1")),
+            Err("Not available")
+        );
+        assert_eq!(
+            shortcuts.validate(ChessCom, key("ctrl-1")),
+            Ok(Some(key("ctrl-1")))
+        );
+        assert_eq!(
+            shortcuts.validate(Mute, key("platform-m")),
+            Err("System key unsupported")
+        );
+        assert_eq!(shortcuts.validate(Mute, key("delete")), Ok(None));
+        assert_eq!(shortcuts.validate(Mute, key("backspace")), Ok(None));
+    }
+
+    #[test]
+    fn labels_and_saved_text_match_the_keys() {
+        for (text, label) in [
+            ("ctrl-alt-p", "Ctrl+Alt+P"),
+            ("alt-left", "Alt+←"),
+            ("ctrl--", "Ctrl+-"),
+            ("ctrl-+", "Ctrl++"),
+            ("f5", "F5"),
+            ("ctrl-shift-pageup", "Ctrl+Shift+Page Up"),
+        ] {
+            let binding = key(text);
+            assert_eq!(binding.label(), label);
+            assert_eq!(String::from(binding), text);
+        }
+        assert_eq!(Binding::parse("hyper-x"), None);
+        assert_eq!(Binding::parse(""), None);
     }
 }

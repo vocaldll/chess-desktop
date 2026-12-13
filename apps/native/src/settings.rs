@@ -2,9 +2,15 @@ use std::{fs, path::PathBuf};
 
 use anyhow::{Context as _, Result};
 use gpui_kit::{
-    App, Context, Div, FontWeight, Window,
+    App, AssetSource, Context, Div, FontWeight, Window, assets,
     base::DialogClose,
-    component::{ActiveTheme, Icon, IconName, Sizable, WindowExt, h_flex, switch::Switch, v_flex},
+    component::{
+        ActiveTheme, Icon, IconName, Sizable, WindowExt,
+        button::{Button, ButtonVariants},
+        h_flex,
+        switch::Switch,
+        v_flex,
+    },
     div,
     prelude::*,
     px, rgb,
@@ -12,10 +18,13 @@ use gpui_kit::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Desktop, Page, Site,
+    Desktop, Page, Site, shortcuts,
+    titlebar::icon_button,
     volume::{self, Volume},
     zoom::{SiteZoom, Zoom},
 };
+
+assets::icon_assets!(SettingsIcons, [Keyboard]);
 
 #[derive(Clone, Copy, Deserialize, Serialize, PartialEq, Debug)]
 #[serde(default, rename_all = "camelCase")]
@@ -289,27 +298,96 @@ impl Desktop {
                     current.discord_rpc_enabled,
                     |s, v| s.discord_rpc_enabled = v,
                 ));
+            let editing_shortcuts = desktop.read(cx).shortcut_editor.open;
+            let show_shortcuts = |open: bool| {
+                let desktop = desktop.clone();
+                move |_: &_, _: &mut Window, cx: &mut App| {
+                    desktop.update(cx, |this, cx| {
+                        this.shortcut_editor = shortcuts::Editor::default();
+                        this.shortcut_editor.open = open;
+                        cx.notify();
+                    });
+                }
+            };
+            let actions = if editing_shortcuts {
+                let reset = desktop.clone();
+                h_flex()
+                    .gap_1()
+                    .when(desktop.read(cx).shortcuts_customized(), |actions| {
+                        actions.child(
+                            Button::new("reset-shortcuts")
+                                .ghost()
+                                .small()
+                                .cursor_pointer()
+                                .label("Reset all")
+                                .tooltip("Reset all shortcuts to their defaults")
+                                .on_click(move |_, _, cx| {
+                                    reset.update(cx, |this, cx| this.reset_shortcuts(cx));
+                                }),
+                        )
+                    })
+                    .child(
+                        icon_button("Back to settings", IconName::ArrowLeft)
+                            .cursor_pointer()
+                            .on_click(show_shortcuts(false)),
+                    )
+            } else {
+                h_flex().when_some(
+                    SettingsIcons
+                        .load(&assets::IconName::Keyboard.path())
+                        .ok()
+                        .flatten(),
+                    |actions, data| {
+                        actions.child(
+                            icon_button("Keyboard shortcuts", Icon::default().data(&data))
+                                .cursor_pointer()
+                                .on_click(show_shortcuts(true)),
+                        )
+                    },
+                )
+            };
+            let body = if editing_shortcuts {
+                v_flex()
+                    .flex_shrink_0()
+                    .child(card(shortcuts::editor(&desktop, cx)))
+            } else {
+                v_flex()
+                    .flex_shrink_0()
+                    .gap_4()
+                    .child(section("General", general, cx))
+                    .child(section("Gameplay", gameplay, cx))
+                    .child(section("Integrations", integrations, cx))
+            };
             let desktop = desktop.clone();
             let slider = slider.clone();
             dialog
                 .close_button(false)
-                .title(h_flex().w_full().justify_between().child("Settings").child(
-                    DialogClose::new().trigger(|button| {
-                        button
-                            .cursor_pointer()
-                            .size_6()
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .rounded_md()
-                            .hover(|style| style.bg(rgb(0x202020)))
-                            .child(Icon::new(IconName::Close).small())
-                    }),
-                ))
+                .title(
+                    h_flex()
+                        .w_full()
+                        .justify_between()
+                        .child(if editing_shortcuts {
+                            "Keyboard shortcuts"
+                        } else {
+                            "Settings"
+                        })
+                        .child(actions.gap_1().child(DialogClose::new().trigger(|button| {
+                            button
+                                .cursor_pointer()
+                                .size_6()
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .rounded_md()
+                                .hover(|style| style.bg(rgb(0x202020)))
+                                .child(Icon::new(IconName::Close).small())
+                        }))),
+                )
                 .centered()
                 .width(px(500.))
                 .on_close(move |_, _, cx| {
                     desktop.update(cx, |this, cx| {
+                        this.shortcut_editor = shortcuts::Editor::default();
                         this.cancel_volume_preview(&slider, cx);
                         if let Some(page) = this.pages.get(&this.active)
                             && page.failed_url.is_none()
@@ -318,14 +396,7 @@ impl Desktop {
                         }
                     });
                 })
-                .child(
-                    v_flex()
-                        .flex_shrink_0()
-                        .gap_4()
-                        .child(section("General", general, cx))
-                        .child(section("Gameplay", gameplay, cx))
-                        .child(section("Integrations", integrations, cx)),
-                )
+                .child(body)
         });
     }
 }
@@ -341,7 +412,11 @@ fn section(title: &'static str, rows: Div, cx: &App) -> impl IntoElement {
                 .text_color(cx.theme().muted_foreground)
                 .child(title),
         )
-        .child(rows.rounded_lg().bg(rgb(0x141414)).px_3().py_1())
+        .child(card(rows))
+}
+
+fn card(rows: Div) -> Div {
+    rows.rounded_lg().bg(rgb(0x141414)).px_3().py_1()
 }
 
 fn setting_row(
