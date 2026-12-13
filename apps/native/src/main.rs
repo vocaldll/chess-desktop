@@ -4,6 +4,7 @@ mod activity;
 mod awake;
 mod close;
 mod discord;
+mod instance;
 mod loading;
 mod review;
 mod session;
@@ -354,6 +355,11 @@ fn main() -> Result<()> {
         std::env::set_var("GPUI_DISABLE_DIRECT_COMPOSITION", "true");
     }
 
+    let Some(instance) = instance::Instance::acquire(&settings::data_dir()?)? else {
+        return Ok(());
+    };
+    let activations = instance.activations.clone();
+
     #[cfg(target_os = "linux")]
     let app = {
         // Wry creates GTK objects for the persistent context before WebView::build.
@@ -364,7 +370,7 @@ fn main() -> Result<()> {
     #[cfg(not(target_os = "linux"))]
     let app = gpui_kit::application();
 
-    app.with_assets(gpui_kit::assets::Assets).run(|cx| {
+    app.with_assets(gpui_kit::assets::Assets).run(move |cx| {
         gpui_kit::init(cx);
         let settings = Settings::load();
         let session = session::Session::load();
@@ -409,8 +415,13 @@ fn main() -> Result<()> {
                 desktop
             })
         });
-        cx.spawn(async move |cx| {
-            if let Err(error) = open.await {
+        cx.spawn(async move |cx| match open.await {
+            Ok((window, _)) => {
+                while activations.recv().await.is_ok() {
+                    let _ = window.update(cx, |_, window, _| window.activate_window());
+                }
+            }
+            Err(error) => {
                 eprintln!("Failed to open Chess Desktop: {error:#}");
                 cx.update(|cx| cx.quit());
             }
