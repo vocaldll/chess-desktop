@@ -14,9 +14,11 @@ Use stable Rust from this directory. Windows needs the MSVC C++ build tools, Win
 cargo run --release --locked
 ```
 
-Click the pawn or knight to switch sites. Enter a URL for the active site or a path such as `/play`. Enter `/` to go home or press Escape to cancel an edit. The gear opens settings for chat, ratings and Discord. Changes save immediately. Escape, the close button and a click outside the dialog return to the page.
+Click the pawn or knight to switch sites. Enter a URL for the active site or a path such as `/play`. Enter `/` to go home or press Escape to cancel an edit. The gear opens Settings. Changes save immediately. Escape, the close button and a click outside the dialog return to the page.
 
 At the top of Settings, drag the volume slider to adjust sound for both sites. Release to save the level. Click the speaker to mute or unmute without losing the saved level. Choosing a level above zero also unmutes.
+
+Hide opponent masks the other player on the board and in game messages. If the app cannot identify your seat, it masks both players on the board. Hide ratings and Hide chat work independently. These are visual filters that depend on the sites’ markup. They do not change game records or prevent other players from seeing your details.
 
 Use `Ctrl++` or `Ctrl+=` to zoom in and `Ctrl+-` to zoom out. At any zoom level other than 100%, the address bar shows a percentage. Click it or press `Ctrl+0` to reset. Chess.com and Lichess remember their zoom levels separately, starting from your previous shared zoom.
 
@@ -37,6 +39,8 @@ cargo fmt --check
 cargo test --locked
 cargo clippy --locked --all-targets -- -D warnings
 ```
+
+With the workspace JavaScript dependencies installed, run `node --test tests/*.test.mjs` from this directory to check the injected scripts against local page fixtures.
 
 For a manual check, drag the window by empty title bar space. Use the mouse to click the address field, navigate to another page, exercise back and forward, switch sites twice and confirm the original page is intact. Click the gear, change zoom and visibility, dismiss the modal and restart to check persistence. On Windows, sending click messages directly to the window skips the native hit test and can mask broken controls. Test resizing, keyboard focus, sign-in and game chat on each platform.
 

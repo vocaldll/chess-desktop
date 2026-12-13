@@ -22,6 +22,7 @@ use crate::{
 pub struct Settings {
     pub discord_rpc_enabled: bool,
     hide_chat: bool,
+    hide_opponent: bool,
     hide_ratings: bool,
     pub sound_muted: bool,
     pub volume: Volume,
@@ -59,10 +60,11 @@ impl Settings {
         let view = page.view.read(cx);
         view.set_zoom(f64::from(self.zoom.get(site)) / 100.)?;
         let script = format!(
-            "({})({}, {})",
+            "({})({}, {}, {})",
             include_str!("visibility.js"),
             self.hide_chat,
-            self.hide_ratings
+            self.hide_ratings,
+            self.hide_opponent
         );
         view.raw().evaluate_script(&script)?;
         self.volume.apply(self.sound_muted, view.raw())
@@ -171,6 +173,13 @@ impl Desktop {
                     v_flex()
                         .gap_2()
                         .child(volume_row)
+                        .child(div().h_px().bg(cx.theme().border))
+                        .child(toggle(
+                            "Hide opponent",
+                            "Hide your opponent’s name, avatar and rating.",
+                            current.hide_opponent,
+                            |s, v| s.hide_opponent = v,
+                        ))
                         .child(div().h_px().bg(cx.theme().border))
                         .child(toggle(
                             "Hide ratings",
