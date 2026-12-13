@@ -22,6 +22,8 @@ Launching the app again brings the existing window forward. Click the pawn or kn
 
 Enter a URL for the active site or a path such as `/play`. Click Home next to Reload or enter `/` to open the active site's homepage. Press Escape to cancel an edit. The gear opens Settings. Changes save immediately. Escape, the close button and a click outside the dialog return to the page.
 
+The Settings header shows the installed version. The GitHub icon opens the repository in your browser. **Check for updates** compares the installed version with the latest stable GitHub release. If a newer version is available, click its version to open the release page and download it manually.
+
 On Chess.com, the Google, Facebook and Apple login buttons explain how to add a Chess.com password while keeping your existing sign-in method. The dialog links to [account settings](https://www.chess.com/settings/account) and the [official guide](https://support.chess.com/en/articles/15905869-i-signed-up-with-google-facebook-or-apple-how-do-i-log-in) in your default browser. Return to the app and use your Chess.com username and password, even if you chose Hide My Email with Apple.
 
 At the top of Settings, drag the volume slider to adjust sound for both sites. Release to save the level. Click the speaker to mute or unmute without losing the saved level. Choosing a level above zero also unmutes. Adjusting the slider or unmuting previews the active site's default move sound. The tour uses the site you chose on the welcome screen. Both previews work offline and are independent of any custom sound theme on the site.

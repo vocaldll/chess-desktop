@@ -19,6 +19,7 @@ mod shortcuts;
 mod sign_in;
 mod site;
 mod titlebar;
+mod updates;
 mod volume;
 mod window_level;
 mod zoom;
@@ -417,6 +418,7 @@ struct Desktop {
     unloaded: HashMap<Site, String>,
     shortcuts: Rc<shortcuts::Shortcuts>,
     shortcut_editor: shortcuts::Editor,
+    update_status: updates::Status,
     notice: Option<notice::Shown>,
     closing: bool,
     restart: Rc<Cell<bool>>,
@@ -630,6 +632,7 @@ fn main() -> Result<ExitCode> {
                     closing: false,
                     shortcuts: Rc::new(shortcuts::Shortcuts::load()),
                     shortcut_editor: shortcuts::Editor::default(),
+                    update_status: updates::Status::Idle,
                     notice: None,
                     restart: restart_requested,
                     settings,

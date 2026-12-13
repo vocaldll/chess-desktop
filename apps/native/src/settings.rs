@@ -364,19 +364,22 @@ impl Desktop {
                 )
                 .cursor_pointer()
                 .on_click(|_, _, cx| cx.open_url(crate::links::REPOSITORY_URL));
-                h_flex().child(github).when_some(
-                    SettingsIcons
-                        .load(&assets::IconName::Keyboard.path())
-                        .ok()
-                        .flatten(),
-                    |actions, data| {
-                        actions.child(
-                            icon_button("Keyboard shortcuts", Icon::default().data(&data))
-                                .cursor_pointer()
-                                .on_click(show_shortcuts(true)),
-                        )
-                    },
-                )
+                h_flex()
+                    .child(crate::updates::button(&desktop, cx))
+                    .child(github)
+                    .when_some(
+                        SettingsIcons
+                            .load(&assets::IconName::Keyboard.path())
+                            .ok()
+                            .flatten(),
+                        |actions, data| {
+                            actions.child(
+                                icon_button("Keyboard shortcuts", Icon::default().data(&data))
+                                    .cursor_pointer()
+                                    .on_click(show_shortcuts(true)),
+                            )
+                        },
+                    )
             };
             let column = || v_flex().flex_1().gap_4();
             let body = h_flex().flex_shrink_0().items_start().gap_4();
