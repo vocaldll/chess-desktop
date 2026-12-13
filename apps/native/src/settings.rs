@@ -21,6 +21,7 @@ use crate::{
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
     pub always_on_top: bool,
+    pub notifications_enabled: bool,
     pub discord_rpc_enabled: bool,
     pub hardware_acceleration: bool,
     hide_chat: bool,
@@ -36,6 +37,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             always_on_top: false,
+            notifications_enabled: false,
             discord_rpc_enabled: false,
             hardware_acceleration: true,
             hide_chat: false,
@@ -133,6 +135,20 @@ impl Desktop {
             return;
         }
         self.save_settings(settings);
+        if previous.notifications_enabled != settings.notifications_enabled {
+            for (&_site, page) in &self.pages {
+                page.notifications.set(settings.notifications_enabled);
+                #[cfg(windows)]
+                if let Err(error) = crate::notifications::set_permission(
+                    page.view.read(cx).raw(),
+                    _site,
+                    settings.notifications_enabled,
+                ) {
+                    eprintln!("Could not update notifications: {error}");
+                    self.error = Some("Could not change notification permissions.".into());
+                }
+            }
+        }
         if previous.hardware_acceleration != settings.hardware_acceleration
             && self.startup_acceleration != settings.hardware_acceleration
             && self.error.is_none()
@@ -218,12 +234,20 @@ impl Desktop {
                     |s, v| s.always_on_top = v,
                 ))
                 .when(!cfg!(target_os = "macos"), |rows| {
-                    rows.child(divider()).child(toggle(
-                        "Hardware acceleration",
-                        acceleration_detail,
-                        current.hardware_acceleration,
-                        |s, v| s.hardware_acceleration = v,
-                    ))
+                    rows.child(divider())
+                        .child(toggle(
+                            "Desktop notifications",
+                            "Allow Chess.com and Lichess to send notifications.",
+                            current.notifications_enabled,
+                            |s, v| s.notifications_enabled = v,
+                        ))
+                        .child(divider())
+                        .child(toggle(
+                            "Hardware acceleration",
+                            acceleration_detail,
+                            current.hardware_acceleration,
+                            |s, v| s.hardware_acceleration = v,
+                        ))
                 });
             let gameplay = v_flex()
                 .child(toggle(
@@ -345,6 +369,7 @@ mod tests {
         let mut settings = Settings::parse(br#"{"hideChat":true}"#);
         assert!(settings.hardware_acceleration);
         assert!(!settings.always_on_top);
+        assert!(!settings.notifications_enabled);
         settings.always_on_top = true;
         settings.hardware_acceleration = false;
         assert_eq!(

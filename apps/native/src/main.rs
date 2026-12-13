@@ -8,6 +8,8 @@ mod failure;
 mod instance;
 mod links;
 mod loading;
+#[cfg(not(target_os = "macos"))]
+mod notifications;
 mod review;
 mod session;
 mod settings;
@@ -47,6 +49,7 @@ struct Page {
     status: Option<activity::Status>,
     indicator: Entity<LoadIndicator>,
     failed_url: Option<String>,
+    notifications: Rc<Cell<bool>>,
     _context: WebContext,
 }
 
@@ -98,6 +101,7 @@ impl Page {
         site: Site,
         start_url: &str,
         accelerated: bool,
+        notifications_enabled: bool,
         window: &mut Window,
         cx: &mut Context<Desktop>,
     ) -> Result<Self> {
@@ -158,7 +162,12 @@ impl Page {
                 }
                 NewWindowResponse::Deny
             })
-            .with_permission_handler(|_| PermissionResponse::Deny)
+            .with_permission_handler(|kind| {
+                if cfg!(target_os = "linux") && matches!(kind, wry::PermissionKind::Notifications) {
+                    return PermissionResponse::Default;
+                }
+                PermissionResponse::Deny
+            })
             .with_download_started_handler(|_, _| false)
             .with_devtools(false)
             .with_background_color((0, 0, 0, 255));
@@ -189,6 +198,15 @@ impl Page {
             builder.with_additional_browser_args("--disable-gpu")
         };
         let view = WebView::build(builder, window, cx)?;
+        let notifications = Rc::new(Cell::new(notifications_enabled));
+        #[cfg(windows)]
+        if let Err(error) = notifications::bind(view.raw(), site, notifications.clone())
+            .and_then(|_| notifications::set_permission(view.raw(), site, notifications_enabled))
+        {
+            eprintln!("Could not configure notifications: {error}");
+        }
+        #[cfg(target_os = "linux")]
+        notifications::bind(view.raw(), site, notifications.clone(), cx);
         #[cfg(not(target_os = "macos"))]
         failure::bind(view.raw(), site, failure_sender)?;
         #[cfg(target_os = "linux")]
@@ -294,6 +312,7 @@ impl Page {
             status: None,
             indicator: cx.new(|_| LoadIndicator::default()),
             failed_url: None,
+            notifications,
             _context: context,
         })
     }
@@ -394,6 +413,7 @@ impl Desktop {
                 site,
                 self.session.start_url(site),
                 self.startup_acceleration,
+                self.settings.notifications_enabled,
                 window,
                 cx,
             )?);
