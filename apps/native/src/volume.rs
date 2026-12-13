@@ -1,3 +1,7 @@
+mod preview;
+
+pub use preview::Preview;
+
 use gpui_kit::{
     App, AssetSource, Context, Div, Entity, assets,
     component::{
@@ -112,6 +116,15 @@ impl Desktop {
     pub fn toggle_mute(&mut self, cx: &mut Context<Self>) {
         self.save_settings(self.settings.toggle_mute());
         self.apply_volume(self.settings.volume, cx);
+        self.preview_volume(self.settings.volume, false);
+    }
+
+    fn preview_volume(&mut self, volume: Volume, dragging: bool) {
+        self.volume_preview.play(
+            self.active,
+            volume.effective(self.settings.sound_muted),
+            dragging,
+        );
     }
 
     fn apply_volume(&mut self, volume: Volume, cx: &mut Context<Self>) {
@@ -128,7 +141,11 @@ impl Desktop {
         let level = f32::from(self.settings.volume.0);
         let slider = cx.new(|_| SliderState::new().default_value(level));
         cx.subscribe(&slider, |this, _, event, cx| match *event {
-            SliderEvent::Change(value) => this.apply_volume(Volume::from_slider(value), cx),
+            SliderEvent::Change(value) => {
+                let volume = Volume::from_slider(value);
+                this.apply_volume(volume, cx);
+                this.preview_volume(volume, true);
+            }
             SliderEvent::Release(value) => {
                 let volume = Volume::from_slider(value);
                 let settings = this.settings.with_volume(volume);
@@ -136,6 +153,7 @@ impl Desktop {
                     this.save_settings(settings);
                     this.apply_volume(volume, cx);
                 }
+                this.preview_volume(volume, false);
             }
         })
         .detach();

@@ -8,7 +8,7 @@ From the repository root, run `pnpm dev` or `pnpm dev:native` with Cargo on your
 
 Reloading restarts the process and loses the current page and any in-memory game state. Saved preferences and browser profiles survive. Avoid using the watcher during a live game.
 
-Use stable Rust from this directory. Windows needs the MSVC C++ build tools, Windows SDK and Microsoft Edge WebView2 Runtime. Linux needs GTK 3 and WebKitGTK 4.1 development packages, GPUI's graphics and font dependencies, and an X11 or XWayland session. Only Windows x64 has been smoke-tested.
+Use stable Rust from this directory. Windows needs the MSVC C++ build tools, Windows SDK and Microsoft Edge WebView2 Runtime. Linux needs GTK 3, WebKitGTK 4.1 and ALSA development packages, GPUI's graphics and font dependencies, and an X11 or XWayland session. Only Windows x64 has been smoke-tested.
 
 ```sh
 cargo run --release --locked
@@ -22,7 +22,7 @@ Enter a URL for the active site or a path such as `/play`. Click Home next to Re
 
 On Chess.com, the Google, Facebook and Apple login buttons explain how to add a Chess.com password while keeping your existing sign-in method. The dialog links to [account settings](https://www.chess.com/settings/account) and the [official guide](https://support.chess.com/en/articles/15905869-i-signed-up-with-google-facebook-or-apple-how-do-i-log-in) in your default browser. Return to the app and use your Chess.com username and password, even if you chose Hide My Email with Apple.
 
-At the top of Settings, drag the volume slider to adjust sound for both sites. Release to save the level. Click the speaker to mute or unmute without losing the saved level. Choosing a level above zero also unmutes.
+At the top of Settings, drag the volume slider to adjust sound for both sites. Release to save the level. Click the speaker to mute or unmute without losing the saved level. Choosing a level above zero also unmutes. Adjusting the slider or unmuting previews the active site's default move sound. The tour uses the site you chose on the welcome screen. Both previews work offline and are independent of any custom sound theme on the site.
 
 Always on top pins the window immediately and restores that choice on startup. On Windows and Linux, Hardware acceleration controls graphics acceleration in the two site webviews. It starts enabled. Restart the app after changing it. The GPUI interface keeps its own renderer.
 
