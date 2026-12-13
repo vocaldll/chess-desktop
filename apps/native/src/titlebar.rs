@@ -351,6 +351,7 @@ fn raised_window_controls(window: &Window, cx: &Context<Desktop>) -> impl IntoEl
         div()
             .id(id)
             .occlude()
+            .cursor_pointer()
             .flex()
             .w(TITLE_BAR_HEIGHT)
             .h_full()

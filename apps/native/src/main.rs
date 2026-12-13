@@ -479,6 +479,10 @@ fn main() -> Result<ExitCode> {
         Theme::update(cx, |theme| {
             theme.background = rgb(0).into();
             theme.title_bar = rgb(0).into();
+            // The dark theme draws the close button's hover as a red glyph on pink.
+            theme.danger = rgb(0xc42b1c).into();
+            theme.danger_active = rgb(0xa8261a).into();
+            theme.danger_foreground = rgb(0xffffff).into();
         });
         cx.on_window_closed(|cx, _| cx.quit()).detach();
         let options = session.window_options(cx);
