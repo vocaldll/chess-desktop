@@ -27,6 +27,7 @@ enum Step {
 pub struct Tour {
     step: Step,
     pub site: Site,
+    keyboard_selection: bool,
     preview_site: Site,
     #[cfg(debug_assertions)]
     pub replay: Option<crate::Settings>,
@@ -39,6 +40,7 @@ impl Tour {
         Self {
             step: Step::Welcome,
             site,
+            keyboard_selection: false,
             preview_site: site,
             #[cfg(debug_assertions)]
             replay: None,
@@ -84,6 +86,7 @@ impl Desktop {
         window.blur(cx);
         tour.step = match tour.step {
             Step::Welcome => {
+                tour.keyboard_selection = false;
                 tour.preview_site = tour.site;
                 Step::Switch
             }
@@ -121,6 +124,7 @@ impl Desktop {
             (Some("enter"), _) if window.focused(cx).is_some() => return false,
             (Some("left" | "right"), _) if tour.step == Step::Welcome => {
                 window.blur(cx);
+                tour.keyboard_selection = true;
                 tour.site = if key == Some("left") {
                     Site::ChessCom
                 } else {
@@ -166,7 +170,7 @@ impl Desktop {
             ),
         };
         let preview = match tour.step {
-            Step::Welcome => self.site_picker(tour.site, cx),
+            Step::Welcome => self.site_picker(tour.keyboard_selection.then_some(tour.site), cx),
             Step::Switch | Step::Address => self.address_preview(tour, cx),
             Step::Settings => {
                 let row = volume::row(
@@ -221,7 +225,7 @@ impl Desktop {
             )
     }
 
-    fn site_picker(&self, selected: Site, cx: &mut Context<Self>) -> Div {
+    fn site_picker(&self, selected: Option<Site>, cx: &mut Context<Self>) -> Div {
         let mut cards = h_flex().size_full().gap_3();
         for site in [Site::ChessCom, Site::Lichess] {
             cards = cards.child(
@@ -239,7 +243,10 @@ impl Desktop {
                     .rounded_xl()
                     .bg(rgb(0x121212))
                     .border_1()
-                    .border_color(rgb(if selected == site { 0x666666 } else { 0x2a2a2a }))
+                    .border_color(rgb(0x2a2a2a))
+                    .when(selected == Some(site), |card| {
+                        card.border_color(rgb(0x666666))
+                    })
                     .cursor_pointer()
                     .hover(|style| style.bg(rgb(0x1e1e1e)).border_color(rgb(0xababab)))
                     .text_size(px(17.))
