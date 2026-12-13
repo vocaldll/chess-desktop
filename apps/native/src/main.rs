@@ -1,6 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod activity;
+mod awake;
 mod close;
 mod discord;
 mod loading;
@@ -34,6 +35,8 @@ use wry::{NewWindowResponse, PageLoadEvent, PermissionResponse, WebContext, WebV
 
 struct Page {
     view: Entity<WebView>,
+    monitor: Option<Task<()>>,
+    status: Option<activity::Status>,
     indicator: Entity<LoadIndicator>,
     _context: WebContext,
 }
@@ -197,17 +200,17 @@ impl Page {
                             .indicator
                             .update(cx, |indicator, _| indicator.finish());
                         cx.notify();
+                        desktop.monitor(site, cx);
                         if !site.allows(&url) {
                             return;
                         }
                         if site == Site::Lichess {
                             desktop.import_loaded(&url, cx);
                         }
-                        if desktop.active == site {
-                            desktop.track_presence(cx);
-                            if !desktop.address.focus_handle(cx).is_focused(window) {
-                                desktop.sync_address(window, cx);
-                            }
+                        if desktop.active == site
+                            && !desktop.address.focus_handle(cx).is_focused(window)
+                        {
+                            desktop.sync_address(window, cx);
                         }
                         if let Err(error) = desktop.settings.apply(site, &desktop.pages[&site], cx)
                         {
@@ -228,6 +231,8 @@ impl Page {
         .detach();
         Ok(Self {
             view: cx.new(|_| view),
+            monitor: None,
+            status: None,
             indicator: cx.new(|_| LoadIndicator::default()),
             _context: context,
         })
@@ -244,39 +249,49 @@ struct Desktop {
     startup_acceleration: bool,
     import: Option<review::Import>,
     discord: Discord,
-    presence_task: Option<Task<()>>,
+    awake: Option<gpui_kit::ActivityGuard>,
     error: Option<String>,
 }
 
 impl Desktop {
-    fn track_presence(&mut self, cx: &mut Context<Self>) {
-        // Dropping the previous task also discards pending probes from the old page.
-        self.presence_task = None;
-        if !self.settings.discord_rpc_enabled {
-            if let Err(error) = self.discord.update(None) {
-                eprintln!("Could not clear Discord activity: {error}");
-            }
-            return;
-        }
-        let site = self.active;
-        let Some(page) = self.pages.get(&site) else {
-            return;
-        };
+    fn monitor(&mut self, site: Site, cx: &mut Context<Self>) {
+        let page = self.pages.get_mut(&site).unwrap();
         let view = page.view.clone();
-        self.presence_task = Some(cx.spawn(async move |desktop, cx| {
+        page.monitor = Some(cx.spawn(async move |desktop, cx| {
             let mut detector = Detector::default();
             loop {
                 // In-page navigation can change the URL without a page load event.
-                if let Some(activity) = detector.detect(site, &view, cx).await {
-                    let _ = desktop.update(cx, |desktop, _| {
-                        if let Err(error) = desktop.discord.update(Some(Presence(site, activity))) {
-                            eprintln!("Could not start Discord activity: {error}");
-                        }
-                    });
-                }
+                let status = detector.detect(site, &view, cx).await;
+                let _ = desktop.update(cx, |desktop, cx| {
+                    let page = desktop.pages.get_mut(&site).unwrap();
+                    if page.status == status {
+                        return;
+                    }
+                    page.status = status;
+                    let playing = desktop
+                        .pages
+                        .values()
+                        .any(|page| page.status.is_some_and(|s| s.playing));
+                    if playing != desktop.awake.is_some() {
+                        desktop.awake = playing.then(|| awake::inhibit(cx));
+                    }
+                    desktop.update_presence();
+                });
                 cx.background_executor().timer(Duration::from_secs(3)).await;
             }
         }));
+    }
+
+    fn update_presence(&mut self) {
+        let presence = self
+            .pages
+            .get(&self.active)
+            .filter(|_| self.settings.discord_rpc_enabled)
+            .and_then(|page| page.status)
+            .map(|status| Presence(self.active, status.activity));
+        if let Err(error) = self.discord.update(presence) {
+            eprintln!("Could not update Discord activity: {error}");
+        }
     }
 
     fn select(&mut self, site: Site, window: &mut Window, cx: &mut Context<Self>) {
@@ -293,7 +308,7 @@ impl Desktop {
         } else {
             self.error = None;
             self.sync_address(window, cx);
-            self.track_presence(cx);
+            self.update_presence();
         }
         cx.notify();
     }
@@ -368,7 +383,7 @@ fn main() -> Result<()> {
                     startup_acceleration: settings.hardware_acceleration,
                     import: None,
                     discord: Discord::default(),
-                    presence_task: None,
+                    awake: None,
                     error: None,
                 };
                 desktop.select(Site::ChessCom, window, cx);

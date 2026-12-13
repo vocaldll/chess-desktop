@@ -134,7 +134,7 @@ impl Desktop {
         }
         self.save_settings(settings);
         if previous.discord_rpc_enabled != settings.discord_rpc_enabled {
-            self.track_presence(cx);
+            self.update_presence();
         }
         if previous.hide_chat != settings.hide_chat
             || previous.hide_opponent != settings.hide_opponent

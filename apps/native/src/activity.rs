@@ -115,13 +115,19 @@ pub struct Detector {
     roles: RoleTracker,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Status {
+    pub activity: Activity,
+    pub playing: bool,
+}
+
 impl Detector {
     pub async fn detect(
         &mut self,
         site: Site,
         view: &Entity<WebView>,
         cx: &AsyncApp,
-    ) -> Option<Activity> {
+    ) -> Option<Status> {
         let current_url = || view.read_with(cx, |view, _| view.raw().url().ok());
         let address = current_url()?;
         let url = site.allowed_url(&address)?;
@@ -130,13 +136,19 @@ impl Detector {
             self.last_path = url.path().to_owned();
         }
         match Route::from_url(site, &url) {
-            Route::Page(activity) => Some(activity),
+            Route::Page(activity) => Some(Status {
+                activity,
+                playing: false,
+            }),
             Route::Game(game) => {
                 let role = probe(view, cx).await;
                 if current_url()? != address {
                     return None;
                 }
-                self.roles.observe(role).map(|role| game.activity(role))
+                self.roles.observe(role).map(|role| Status {
+                    activity: game.activity(role),
+                    playing: game.playing(role),
+                })
             }
         }
     }
