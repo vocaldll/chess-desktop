@@ -19,6 +19,9 @@ url = "2"
 uuid = { version = "1", features = ["v4"] }
 wry = "0.57.3"
 
+[build-dependencies]
+winresource = "0.1"
+
 [dev-dependencies]
 tokio = { version = "1", features = ["test-util"] }
 

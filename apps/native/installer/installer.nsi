@@ -40,8 +40,8 @@ VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "Copyright (c) 2026 ${PUBLISHER}"
 
-!define MUI_ICON "icon.ico"
-!define MUI_UNICON "icon.ico"
+!define MUI_ICON "..\resources\icon.ico"
+!define MUI_UNICON "..\resources\icon.ico"
 !define MUI_WELCOMEFINISHPAGE_BITMAP "sidebar.bmp"
 !define MUI_UNWELCOMEFINISHPAGE_BITMAP "sidebar.bmp"
 !define MUI_ABORTWARNING
@@ -179,7 +179,7 @@ FunctionEnd
 
 Function WriteShortcut
   Exch $0
-  CreateShortCut "$0" "$INSTDIR\${EXE}" "" "$INSTDIR\icon.ico" 0
+  CreateShortCut "$0" "$INSTDIR\${EXE}"
   Pop $0
 FunctionEnd
 
@@ -211,7 +211,6 @@ Section "Install"
   ${Else}
     File "/oname=${EXE}" "${X64_EXE}"
   ${EndIf}
-  File "icon.ico"
   WriteUninstaller "$INSTDIR\${UNINSTALLER}"
 
   Call InstallWebView2
@@ -231,7 +230,7 @@ Section "Install"
 
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "${PRODUCT_NAME}"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "${VERSION}"
-  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\icon.ico"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\${EXE}"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "Publisher" "${PUBLISHER}"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "URLInfoAbout" "${HOMEPAGE}"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
@@ -286,7 +285,6 @@ Section "Uninstall"
   Call un.CloseApp
 
   Delete "$INSTDIR\${EXE}"
-  Delete "$INSTDIR\icon.ico"
   Delete "$INSTDIR\${UNINSTALLER}"
   RMDir "$INSTDIR"
 
