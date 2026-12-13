@@ -1,26 +1,20 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { parseArgs } from 'node:util'
 
 const WEBVIEW2_BOOTSTRAPPER = 'https://go.microsoft.com/fwlink/p/?LinkId=2124703'
+const NSIS_DEFAULT = 'C:\\Program Files (x86)\\NSIS\\makensis.exe'
 
 const native = resolve(import.meta.dirname, '..')
-const releaseExe = (target) => join(native, 'target', target, 'release', 'chess-desktop.exe')
-const { values } = parseArgs({
-  options: {
-    x64: { type: 'string', default: releaseExe('x86_64-pc-windows-msvc') },
-    arm64: { type: 'string', default: releaseExe('aarch64-pc-windows-msvc') },
-  },
+const [x64, arm64] = ['x86_64-pc-windows-msvc', 'aarch64-pc-windows-msvc'].map((target) => {
+  execFileSync('cargo', ['build', '--release', '--locked', '--target', target], {
+    cwd: native,
+    stdio: 'inherit',
+  })
+  return join(native, 'target', target, 'release', 'chess-desktop.exe')
 })
 const output = join(native, 'target', 'installer')
 mkdirSync(output, { recursive: true })
-
-for (const exe of [values.x64, values.arm64]) {
-  if (!existsSync(exe)) {
-    throw new Error(`Missing ${exe}. Build both Windows targets with cargo build --release first.`)
-  }
-}
 
 const version = readFileSync(join(native, 'Cargo.toml'), 'utf8').match(/^version = "(.+)"$/m)[1]
 const numericVersion = `${version.match(/^\d+\.\d+\.\d+/)[0]}.0`
@@ -50,13 +44,13 @@ if (!signer.includes('O=Microsoft Corporation')) {
 
 const installer = join(output, 'Chess-Desktop-Setup.exe')
 execFileSync(
-  process.env.MAKENSIS ?? 'makensis',
+  process.env.MAKENSIS ?? (existsSync(NSIS_DEFAULT) ? NSIS_DEFAULT : 'makensis'),
   [
     '-V2',
     `-DVERSION=${version}`,
     `-DVERSION_NUMERIC=${numericVersion}`,
-    `-DX64_EXE=${resolve(values.x64)}`,
-    `-DARM64_EXE=${resolve(values.arm64)}`,
+    `-DX64_EXE=${x64}`,
+    `-DARM64_EXE=${arm64}`,
     `-DWEBVIEW2_SETUP=${webview2}`,
     `-DOUT_FILE=${installer}`,
     join(import.meta.dirname, 'installer.nsi'),

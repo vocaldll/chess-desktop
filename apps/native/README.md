@@ -48,15 +48,9 @@ The installer also removes the Electron version. It finds Electron's install thr
 
 Silent installs accept the flags electron-updater passes: `/S` installs without pages, `--updated` keeps the user's shortcut choices, and `--force-run` starts the app afterwards. The uninstaller asks whether to delete application data. Silently, it keeps the data unless `--delete-app-data` is passed.
 
-To build, install NSIS 3 and build both release targets, then run the script from the repository root:
+To build, install NSIS 3, the `aarch64-pc-windows-msvc` Rust target and the Visual Studio component MSVC ARM64 build tools. Then run `pnpm package:native` from the repository root. The script builds release binaries for both targets, downloads the WebView2 bootstrapper once and checks its Microsoft signature. It writes `target/installer/Chess-Desktop-Setup.exe`. It uses `MAKENSIS` if set, then the default NSIS install folder, then `makensis` from your PATH.
 
-```sh
-cargo build --release --locked --target x86_64-pc-windows-msvc
-cargo build --release --locked --target aarch64-pc-windows-msvc
-pnpm package:native
-```
-
-The script downloads the WebView2 bootstrapper once and checks its Microsoft signature. It writes `target/installer/Chess-Desktop-Setup.exe`. Pass `--x64` and `--arm64` to use other binaries, and set `MAKENSIS` if `makensis` is not on your PATH.
+The build embeds `resources/icon.ico` and the product name in the executable, so the window, taskbar, shortcuts and Task Manager show the Chess Desktop icon and name.
 
 ## Check a change
 
