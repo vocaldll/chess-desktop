@@ -1,7 +1,7 @@
 use gpui_kit::{
-    App, AssetSource, Context, Focusable, Render, Window, assets,
+    App, AssetSource, Context, Focusable, MouseButton, NavigationDirection, Render, Window, assets,
     component::{
-        ActiveTheme, Icon, IconName, Sizable, TitleBar,
+        ActiveTheme, Icon, IconName, Sizable, TitleBar, WindowExt,
         button::{Button, ButtonVariants},
         h_flex,
         input::{Input, InputEvent, InputState},
@@ -46,6 +46,15 @@ impl Page {
 }
 
 impl Desktop {
+    pub fn navigate_history(&self, direction: NavigationDirection, cx: &mut App) {
+        if let Some(page) = self.pages.get(&self.active) {
+            let _ = page.view.update(cx, |view, _| match direction {
+                NavigationDirection::Back => view.back(),
+                NavigationDirection::Forward => view.forward(),
+            });
+        }
+    }
+
     pub fn address_bar(
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -299,8 +308,19 @@ impl Desktop {
 
 impl Render for Desktop {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .flex()
+        let mut root = div();
+        // The child webview handles its own side buttons. GPUI receives the rest.
+        for direction in [NavigationDirection::Back, NavigationDirection::Forward] {
+            root = root.on_mouse_down(
+                MouseButton::Navigate(direction),
+                cx.listener(move |this, _, window, cx| {
+                    if !window.has_active_dialog(cx) {
+                        this.navigate_history(direction, cx);
+                    }
+                }),
+            );
+        }
+        root.flex()
             .flex_col()
             .size_full()
             .bg(cx.theme().background)
