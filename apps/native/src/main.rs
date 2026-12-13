@@ -5,6 +5,7 @@ mod awake;
 mod close;
 mod discord;
 mod instance;
+mod links;
 mod loading;
 mod review;
 mod session;
@@ -46,6 +47,7 @@ struct Page {
 
 enum PageEvent {
     Started,
+    Link(String),
     SignInHelp(sign_in::Provider),
     Zoom(zoom::Zoom),
     Review {
@@ -102,13 +104,22 @@ impl Page {
         directory.recursive(true).create(&profile)?;
         let mut context = WebContext::new(Some(profile));
         let (sender, events) = async_channel::unbounded();
-        let review_sender = sender.clone();
+        let ipc_sender = sender.clone();
         let zoom_sender = sender.clone();
         #[cfg(target_os = "windows")]
         let focus_sender = sender.clone();
         let navigation_sender = sender.clone();
         let popup_sender = sender.clone();
+        // Only the document-start click listener gets this prefix. Page IPC also carries PGNs.
+        let link_prefix = format!("link:{}:", uuid::Uuid::new_v4());
+        let links = format!(
+            "({})('{}','{}')",
+            include_str!("links.js"),
+            site.domain(),
+            link_prefix
+        );
         let builder = WebViewBuilder::new_with_web_context(&mut context)
+            .with_initialization_script(&links)
             .with_initialization_script(include_str!("volume.js"))
             .with_navigation_handler(move |url| {
                 if let Some(provider) = sign_in::provider(site, &url) {
@@ -143,21 +154,25 @@ impl Page {
             .with_devtools(false)
             .with_background_color((0, 0, 0, 255))
             .with_url(start_url);
-        let builder = if site == Site::ChessCom {
-            builder.with_ipc_handler(move |request| {
-                if let Some(game) = review::game_id(&request.uri().to_string()) {
-                    let pgn = request.into_body();
-                    let pgn = if pgn.len() <= review::MAX_PGN {
-                        pgn
-                    } else {
-                        String::new()
-                    };
-                    let _ = review_sender.try_send(PageEvent::Review { game, pgn });
-                }
-            })
-        } else {
-            builder
-        };
+        let builder = builder.with_ipc_handler(move |request| {
+            let origin = request.uri().to_string();
+            if !site.allows(&origin) {
+                return;
+            }
+            if let Some(address) = request.body().strip_prefix(&link_prefix) {
+                let _ = ipc_sender.try_send(PageEvent::Link(address.to_owned()));
+            } else if site == Site::ChessCom
+                && let Some(game) = review::game_id(&origin)
+            {
+                let pgn = request.into_body();
+                let pgn = if pgn.len() <= review::MAX_PGN {
+                    pgn
+                } else {
+                    String::new()
+                };
+                let _ = ipc_sender.try_send(PageEvent::Review { game, pgn });
+            }
+        });
         #[cfg(windows)]
         let builder = if accelerated {
             builder
@@ -195,6 +210,7 @@ impl Page {
         cx.spawn_in(window, async move |desktop, cx| {
             while let Ok(event) = events.recv().await {
                 let _ = desktop.update_in(cx, |desktop, window, cx| match event {
+                    PageEvent::Link(url) => desktop.open_link(site, url, window, cx),
                     PageEvent::Zoom(command) => {
                         if desktop.active == site {
                             desktop.change_zoom(command, cx);
