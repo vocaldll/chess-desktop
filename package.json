@@ -15,6 +15,7 @@
     "build:desktop": "pnpm --filter @chess-desktop/desktop build",
     "build:web": "pnpm --filter @chess-desktop/web build",
     "package:desktop": "pnpm --filter @chess-desktop/desktop package",
+    "package:native": "node apps/native/installer/build.mjs",
     "test": "vitest run",
     "test:e2e": "pnpm --filter @chess-desktop/desktop test:e2e",
     "test:watch": "vitest",

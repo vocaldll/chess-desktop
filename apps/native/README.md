@@ -40,6 +40,24 @@ Each site has its own persistent browser profile under `chess-desktop-native` in
 
 The app checks each loaded site's URL every three seconds and inspects board controls on game pages. It keeps the display awake while you play, including when you switch sites. On close, it checks both loaded sites and asks for confirmation if it detects an ongoing game. These protections work independently of Discord. Detection can be inaccurate when site markup changes. Use a disposable session for testing.
 
+## Windows installer
+
+`installer/installer.nsi` builds one NSIS installer for x64 and ARM64. It installs only the binary that matches the machine, per user, into `%LOCALAPPDATA%\Programs\Chess Desktop` by default. It adds Start menu and desktop shortcuts and an entry in Installed apps. If the Microsoft Edge WebView2 Runtime is missing, it runs Microsoft's bootstrapper, which downloads the runtime.
+
+The installer also removes the Electron version. It finds Electron's install through its registry entries and runs Electron's uninstaller silently, keeping Electron's app data. Existing desktop shortcuts and taskbar pins are pointed at the new executable. An all-users Electron install asks for administrator rights to remove.
+
+Silent installs accept the flags electron-updater passes: `/S` installs without pages, `--updated` keeps the user's shortcut choices, and `--force-run` starts the app afterwards. The uninstaller asks whether to delete application data. Silently, it keeps the data unless `--delete-app-data` is passed.
+
+To build, install NSIS 3 and build both release targets, then run the script from the repository root:
+
+```sh
+cargo build --release --locked --target x86_64-pc-windows-msvc
+cargo build --release --locked --target aarch64-pc-windows-msvc
+pnpm package:native
+```
+
+The script downloads the WebView2 bootstrapper once and checks its Microsoft signature. It writes `target/installer/Chess-Desktop-Setup.exe`. Pass `--x64` and `--arm64` to use other binaries, and set `MAKENSIS` if `makensis` is not on your PATH.
+
 ## Check a change
 
 ```sh
