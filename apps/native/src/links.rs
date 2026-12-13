@@ -3,6 +3,8 @@ use url::Url;
 
 use crate::{Desktop, Site};
 
+pub const REPOSITORY_URL: &str = "https://github.com/vocaldll/chess-desktop";
+
 fn external(site: Site, address: &str) -> Option<Url> {
     let url = Url::parse(address).ok()?;
     if site.allows(address) || !url.username().is_empty() || url.password().is_some() {

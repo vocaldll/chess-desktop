@@ -358,7 +358,13 @@ impl Desktop {
                             .on_click(show_shortcuts(false)),
                     )
             } else {
-                h_flex().when_some(
+                let github = icon_button(
+                    "View on GitHub",
+                    Icon::default().data(include_bytes!("github.svg")),
+                )
+                .cursor_pointer()
+                .on_click(|_, _, cx| cx.open_url(crate::links::REPOSITORY_URL));
+                h_flex().child(github).when_some(
                     SettingsIcons
                         .load(&assets::IconName::Keyboard.path())
                         .ok()
