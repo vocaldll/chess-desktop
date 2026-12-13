@@ -265,6 +265,7 @@ impl Desktop {
             .child(actions);
         // GPUI renders the window controls outside the draggable content.
         TitleBar::new()
+            .on_close_window(cx.listener(|this, _, window, cx| this.request_close(window, cx)))
             .h(px(40.))
             .pl_0()
             .cursor_pointer()

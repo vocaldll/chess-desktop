@@ -34,7 +34,7 @@ Discord Rich Presence is off by default. Enable it in Settings to share the acti
 
 Each site has its own persistent browser profile under `chess-desktop-native` in the user's local data directory. On Windows this is `%LOCALAPPDATA%\chess-desktop-native`. The app does not import Electron cookies or settings. Each site loads on first use and stays resident until exit. The app allows HTTPS navigation to the selected domain and its subdomains. Popups, downloads, external navigation and permission requests are blocked, so third-party login flows may fail.
 
-The app injects a small visibility script after page loads and when preferences change. With Discord enabled, it checks the active site's URL every three seconds and inspects board controls on game pages to distinguish playing, watching and reviewing. Detection can be inaccurate when site markup changes. The prototype does not yet warn before closing a game or restore the last page. Use a disposable session for testing.
+The app injects a small visibility script after page loads and when preferences change. With Discord enabled, it checks the active site's URL every three seconds and inspects board controls on game pages to distinguish playing, watching and reviewing. On close, it checks both loaded sites and asks for confirmation if it detects an ongoing game. Detection can be inaccurate when site markup changes. Use a disposable session for testing.
 
 ## Check a change
 

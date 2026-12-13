@@ -1,6 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod activity;
+mod close;
 mod discord;
 mod loading;
 mod review;
@@ -238,6 +239,7 @@ struct Desktop {
     address_hint: Option<String>,
     active: Site,
     pages: HashMap<Site, Page>,
+    closing: bool,
     settings: Settings,
     startup_acceleration: bool,
     import: Option<review::Import>,
@@ -350,11 +352,18 @@ fn main() -> Result<()> {
             window.set_window_title("Chess Desktop");
             cx.new(|cx| {
                 zoom::bind_window(window, cx);
+                let desktop = cx.weak_entity();
+                window.on_window_should_close(cx, move |window, cx| {
+                    desktop
+                        .update(cx, |this, cx| this.request_close(window, cx))
+                        .is_err()
+                });
                 let mut desktop = Desktop {
                     address: Desktop::address_bar(window, cx),
                     address_hint: None,
                     active: Site::ChessCom,
                     pages: HashMap::new(),
+                    closing: false,
                     settings,
                     startup_acceleration: settings.hardware_acceleration,
                     import: None,

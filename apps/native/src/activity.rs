@@ -142,6 +142,17 @@ impl Detector {
     }
 }
 
+pub async fn ongoing(site: Site, view: &Entity<WebView>, cx: &AsyncApp) -> bool {
+    let url = view.read_with(cx, |view, _| view.raw().url().ok());
+    let Some(url) = url.and_then(|url| site.allowed_url(&url)) else {
+        return false;
+    };
+    match Route::from_url(site, &url) {
+        Route::Game(game) => game.playing(probe(view, cx).await),
+        Route::Page(_) => false,
+    }
+}
+
 async fn probe(view: &Entity<WebView>, cx: &AsyncApp) -> Role {
     let (sender, receiver) = async_channel::bounded(1);
     let result = view.read_with(cx, |view, _| {
@@ -164,6 +175,10 @@ async fn probe(view: &Entity<WebView>, cx: &AsyncApp) -> Role {
 }
 
 impl GameKind {
+    fn playing(self, role: Role) -> bool {
+        role == Role::Playing || (self == Self::LichessPlayer && role == Role::Unknown)
+    }
+
     fn activity(self, role: Role) -> Activity {
         use Activity::*;
         match (self, role) {
@@ -263,6 +278,23 @@ mod tests {
             assert_eq!(game.activity(Role::Finished), Reviewing);
         }
         assert_eq!(GameKind::LichessPlayer.activity(Role::Aborted), Browsing);
+    }
+
+    #[test]
+    fn protect_players_but_not_spectators_or_finished_games() {
+        for game in [
+            GameKind::ChessCom,
+            GameKind::Archive,
+            GameKind::Solo,
+            GameKind::Lichess,
+            GameKind::LichessPlayer,
+        ] {
+            assert!(game.playing(Role::Playing));
+            for role in [Role::Spectating, Role::Aborted, Role::Finished] {
+                assert!(!game.playing(role));
+            }
+            assert_eq!(game.playing(Role::Unknown), game == GameKind::LichessPlayer);
+        }
     }
 
     #[test]
