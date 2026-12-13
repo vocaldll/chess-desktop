@@ -39,6 +39,7 @@ pub struct Settings {
     hide_chat: bool,
     hide_opponent: bool,
     hide_ratings: bool,
+    numbered_arrows: bool,
     pub review_on_lichess: bool,
     pub sound_muted: bool,
     pub volume: Volume,
@@ -58,6 +59,7 @@ impl Default for Settings {
             hide_chat: false,
             hide_opponent: false,
             hide_ratings: false,
+            numbered_arrows: false,
             review_on_lichess: true,
             sound_muted: false,
             volume: Volume::default(),
@@ -103,6 +105,8 @@ impl Settings {
             self.hide_ratings,
             self.hide_opponent
         );
+        view.raw().evaluate_script(&script)?;
+        let script = format!("({})({})", include_str!("arrows.js"), self.numbered_arrows);
         view.raw().evaluate_script(&script)?;
         if site == Site::ChessCom {
             crate::review::install(view.raw(), self.review_on_lichess)?;
@@ -202,6 +206,7 @@ impl Desktop {
         if previous.hide_chat != settings.hide_chat
             || previous.hide_opponent != settings.hide_opponent
             || previous.hide_ratings != settings.hide_ratings
+            || previous.numbered_arrows != settings.numbered_arrows
             || previous.review_on_lichess != settings.review_on_lichess
         {
             for (&site, page) in &self.pages {
@@ -309,6 +314,13 @@ impl Desktop {
                     "Hide game chat on both sites.",
                     current.hide_chat,
                     |s, v| s.hide_chat = v,
+                ))
+                .child(divider())
+                .child(toggle(
+                    "Number drawn arrows",
+                    "Show the order of right-click arrows on the board.",
+                    current.numbered_arrows,
+                    |s, v| s.numbered_arrows = v,
                 ));
             let integrations = v_flex()
                 .child(toggle(

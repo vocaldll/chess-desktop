@@ -32,6 +32,8 @@ Always on top pins the window immediately and restores that choice on startup. O
 
 Hide opponent masks the other player on the board and in game messages. If the app cannot identify your seat, it masks both players on the board. Hide ratings and Hide chat work independently. These are visual filters that depend on the sites’ markup. They do not change game records or prevent other players from seeing your details.
 
+Number drawn arrows labels your right-click arrows on both sites in the order you drew them. Removing an arrow renumbers the rest. It is off by default.
+
 Review on Lichess is enabled by default. Choose Review on Lichess beside Chess.com’s Game Review or Lichess in game history. Confirming imports the finished game publicly, including player names and ratings even when hidden, and requests computer analysis when available. Finish any active game on Lichess first because the import replaces the current Lichess page.
 
 Use `Ctrl++` or `Ctrl+=` to zoom in and `Ctrl+-` to zoom out. At any zoom level other than 100%, the address bar shows a percentage. Click it or press `Ctrl+0` to reset. Chess.com and Lichess remember their zoom levels separately, starting from your previous shared zoom.
