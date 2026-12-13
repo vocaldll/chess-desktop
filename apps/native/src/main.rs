@@ -75,6 +75,8 @@ enum PageEvent {
     },
     #[cfg(target_os = "windows")]
     Focused,
+    #[cfg(target_os = "windows")]
+    Fullscreen(bool),
     #[cfg(not(target_os = "macos"))]
     History,
 }
@@ -171,6 +173,8 @@ impl Page {
         let key_sender = sender.clone();
         #[cfg(target_os = "windows")]
         let focus_sender = sender.clone();
+        #[cfg(target_os = "windows")]
+        let fullscreen_sender = sender.clone();
         #[cfg(not(target_os = "macos"))]
         let history_sender = sender.clone();
         let navigation_sender = sender.clone();
@@ -277,7 +281,10 @@ impl Page {
         shortcuts::bind_webview(view.raw(), key_sender, shortcuts)?;
         #[cfg(target_os = "windows")]
         {
-            use webview2_com::{FocusChangedEventHandler, HistoryChangedEventHandler};
+            use webview2_com::{
+                ContainsFullScreenElementChangedEventHandler, FocusChangedEventHandler,
+                HistoryChangedEventHandler,
+            };
             use wry::WebViewExtWindows;
 
             // WebView2 gets clicks in its own child window, outside GPUI's focus handling.
@@ -297,6 +304,22 @@ impl Page {
                 view.raw()
                     .webview()
                     .add_HistoryChanged(&handler, &mut token)?
+            };
+            let handler = ContainsFullScreenElementChangedEventHandler::create(Box::new(
+                move |webview, _| {
+                    let mut contains = false.into();
+                    if let Some(webview) = webview {
+                        // WebView2 passes its own instance to this UI-thread callback.
+                        unsafe { webview.ContainsFullScreenElement(&mut contains)? };
+                    }
+                    let _ = fullscreen_sender.try_send(PageEvent::Fullscreen(contains.as_bool()));
+                    Ok(())
+                },
+            ));
+            unsafe {
+                view.raw()
+                    .webview()
+                    .add_ContainsFullScreenElementChanged(&handler, &mut token)?
             };
         }
         #[cfg(target_os = "linux")]
@@ -385,6 +408,10 @@ impl Page {
                         }
                     }
                     #[cfg(target_os = "windows")]
+                    PageEvent::Fullscreen(entering) => {
+                        desktop.page_fullscreen_changed(site, entering, window, cx);
+                    }
+                    #[cfg(target_os = "windows")]
                     PageEvent::Focused => {
                         if desktop.active == site
                             && desktop.address.focus_handle(cx).is_focused(window)
@@ -420,6 +447,8 @@ struct Desktop {
     shortcut_editor: shortcuts::Editor,
     update_status: updates::Status,
     notice: Option<notice::Shown>,
+    // The window entered full screen because a page asked, so it leaves with the page.
+    page_fullscreen: bool,
     closing: bool,
     restart: Rc<Cell<bool>>,
     settings: Settings,
@@ -432,6 +461,38 @@ struct Desktop {
 }
 
 impl Desktop {
+    #[cfg(target_os = "windows")]
+    fn page_fullscreen_changed(
+        &mut self,
+        site: Site,
+        entering: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if entering {
+            if site == self.active && !window.is_fullscreen() {
+                window.toggle_fullscreen();
+                self.page_fullscreen = true;
+                self.notify_fullscreen(cx);
+            }
+        } else if std::mem::take(&mut self.page_fullscreen) && window.is_fullscreen() {
+            window.toggle_fullscreen();
+            self.clear_fullscreen_notice(cx);
+        }
+        cx.notify();
+    }
+
+    fn exit_page_fullscreen(&mut self, cx: &mut Context<Self>) {
+        self.page_fullscreen = false;
+        for page in self.pages.values() {
+            let _ = page
+                .view
+                .read(cx)
+                .raw()
+                .evaluate_script("document.fullscreenElement && document.exitFullscreen()");
+        }
+    }
+
     fn is_playing(&self) -> bool {
         self.pages
             .values()
@@ -634,6 +695,7 @@ fn main() -> Result<ExitCode> {
                     shortcut_editor: shortcuts::Editor::default(),
                     update_status: updates::Status::Idle,
                     notice: None,
+                    page_fullscreen: false,
                     restart: restart_requested,
                     settings,
                     session,

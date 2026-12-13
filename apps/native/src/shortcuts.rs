@@ -564,6 +564,7 @@ impl Desktop {
                     if entering {
                         self.notify_fullscreen(cx);
                     } else {
+                        self.exit_page_fullscreen(cx);
                         self.clear_fullscreen_notice(cx);
                     }
                     cx.notify();

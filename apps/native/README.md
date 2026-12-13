@@ -38,6 +38,8 @@ Review on Lichess is enabled by default. Choose Review on Lichess beside Chess.c
 
 Use `Ctrl++` or `Ctrl+=` to zoom in and `Ctrl+-` to zoom out. At any zoom level other than 100%, the address bar shows a percentage. Click it or press `Ctrl+0` to reset. Chess.com and Lichess remember their zoom levels separately, starting from your previous shared zoom.
 
+On Windows, when a page enters full screen, such as a video or a site's full screen button, the whole window goes full screen and returns when the page exits. `Esc` or `F11` also exits the page's full screen. If the window was already in full screen, it stays there.
+
 Discord Rich Presence is off by default. Enable it in Settings to share the active site, activity and elapsed session time through the local Discord desktop client. The status includes the site logo and a link to Chess Desktop. Page URLs, game IDs and player names stay out of the status. Turning it off or quitting the app clears the activity.
 
 ## Implementation
