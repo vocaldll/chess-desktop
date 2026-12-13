@@ -123,6 +123,7 @@ fn restorable(site: Site, address: &str) -> bool {
         matches!(
             key.to_ascii_lowercase().as_str(),
             "login"
+                | "login-facebook"
                 | "logout"
                 | "signin"
                 | "auth"
@@ -191,6 +192,7 @@ mod tests {
         for url in [
             lichess,
             "https://www.chess.com/login",
+            "https://www.chess.com/login-facebook",
             "https://www.chess.com/?code=example",
             "https://chess.com/#access_token=example",
         ] {

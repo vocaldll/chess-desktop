@@ -46,7 +46,7 @@ struct Page {
 
 enum PageEvent {
     Started,
-    GoogleSignIn,
+    SignInHelp(sign_in::Provider),
     Zoom(zoom::Zoom),
     Review {
         game: String,
@@ -111,8 +111,8 @@ impl Page {
         let builder = WebViewBuilder::new_with_web_context(&mut context)
             .with_initialization_script(include_str!("volume.js"))
             .with_navigation_handler(move |url| {
-                if sign_in::is_google_login(site, &url) {
-                    let _ = navigation_sender.try_send(PageEvent::GoogleSignIn);
+                if let Some(provider) = sign_in::provider(site, &url) {
+                    let _ = navigation_sender.try_send(PageEvent::SignInHelp(provider));
                     return false;
                 }
                 let allowed = site.allows(&url);
@@ -133,8 +133,8 @@ impl Page {
                 let _ = sender.try_send(event);
             })
             .with_new_window_req_handler(move |url, _| {
-                if sign_in::is_google_login(site, &url) {
-                    let _ = popup_sender.try_send(PageEvent::GoogleSignIn);
+                if let Some(provider) = sign_in::provider(site, &url) {
+                    let _ = popup_sender.try_send(PageEvent::SignInHelp(provider));
                 }
                 NewWindowResponse::Deny
             })
@@ -206,7 +206,7 @@ impl Page {
                         });
                         cx.notify();
                     }
-                    PageEvent::GoogleSignIn => desktop.google_sign_in_help(window, cx),
+                    PageEvent::SignInHelp(provider) => desktop.sign_in_help(provider, window, cx),
                     PageEvent::Review { game, pgn } => {
                         desktop.confirm_review(game, pgn, window, cx)
                     }

@@ -1,20 +1,60 @@
-use gpui_kit::{Context, Window, component::WindowExt, px};
+use gpui_kit::{
+    Context, Window,
+    component::{WindowExt, link::Link},
+    prelude::*,
+    px,
+};
 
 use crate::{Desktop, Site};
 
 const HELP_URL: &str = "https://support.chess.com/en/articles/15905869-i-signed-up-with-google-facebook-or-apple-how-do-i-log-in";
+const ACCOUNT_URL: &str = "https://www.chess.com/settings/account";
 
-pub fn is_google_login(site: Site, address: &str) -> bool {
-    site == Site::ChessCom
-        && site.allowed_url(address).is_some_and(|url| {
-            matches!(url.host_str(), Some("www.chess.com" | "chess.com"))
-                && url.port().is_none()
-                && url.path().trim_end_matches('/') == "/login/google"
-        })
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Provider {
+    Google,
+    Facebook,
+    Apple,
+}
+
+pub fn provider(site: Site, address: &str) -> Option<Provider> {
+    if site != Site::ChessCom {
+        return None;
+    }
+    let url = site.allowed_url(address)?;
+    if !matches!(url.host_str(), Some("www.chess.com" | "chess.com")) || url.port().is_some() {
+        return None;
+    }
+    match url.path().trim_end_matches('/') {
+        "/login/google" => Some(Provider::Google),
+        "/login-facebook" => Some(Provider::Facebook),
+        "/login/apple" => Some(Provider::Apple),
+        _ => None,
+    }
+}
+
+impl Provider {
+    fn instructions(self) -> String {
+        let name = match self {
+            Self::Google => "Google",
+            Self::Facebook => "Facebook",
+            Self::Apple => "Apple",
+        };
+        let mut steps = format!(
+            "Add a Chess.com password to use this app. You can still sign in with {name} in your browser.\n\n\
+             1. Open account settings and sign in with {name} if asked.\n\
+             2. Under Settings → All Settings → Account, add an email address and a Chess.com password.\n\
+             3. Log in here with your Chess.com username and new password."
+        );
+        if self == Self::Apple {
+            steps.push_str("\n\nIf you chose Hide My Email, use your Chess.com username so you don't need to look up your Apple relay address.");
+        }
+        steps
+    }
 }
 
 impl Desktop {
-    pub fn google_sign_in_help(&self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn sign_in_help(&self, provider: Provider, window: &mut Window, cx: &mut Context<Self>) {
         if self.active != Site::ChessCom || window.has_active_dialog(cx) {
             return;
         }
@@ -25,18 +65,18 @@ impl Desktop {
             alert
                 .confirm()
                 .centered()
-                .width(px(460.))
+                .width(px(480.))
                 .title("Sign in to Chess.com")
-                .description(concat!(
-                    "Google sign-in requires a browser. You can keep using Google and add a Chess.com password for this app.\n\n",
-                    "1. Sign in to Chess.com with Google in your browser.\n",
-                    "2. Go to Settings → All Settings → Account and add an email address and password.\n",
-                    "3. Return here and log in with that email and password."
-                ))
+                .description(provider.instructions())
+                .child(
+                    Link::new("sign-in-guide")
+                        .href(HELP_URL)
+                        .child("View Chess.com guide"),
+                )
                 .cancel_text("Back to login")
-                .ok_text("Open Chess.com guide")
+                .ok_text("Open account settings")
                 .on_ok(|_, _, cx| {
-                    cx.open_url(HELP_URL);
+                    cx.open_url(ACCOUNT_URL);
                     true
                 })
                 .on_close(move |_, _, cx| view.update(cx, |view, _| view.show()))
@@ -49,24 +89,34 @@ mod tests {
     use super::*;
 
     #[test]
-    fn intercepts_only_the_chess_com_google_sign_in_link() {
-        let login = "https://www.chess.com/login/google";
-        assert!(is_google_login(Site::ChessCom, login));
-        assert!(is_google_login(
-            Site::ChessCom,
-            "https://chess.com/login/google/?next=/play"
-        ));
-        assert!(!is_google_login(Site::Lichess, login));
+    fn matches_the_provider_links_on_the_chess_com_login_page() {
+        for (path, expected) in [
+            ("/login/google", Provider::Google),
+            ("/login-facebook", Provider::Facebook),
+            ("/login/apple", Provider::Apple),
+        ] {
+            let url = format!("https://www.chess.com{path}");
+            assert_eq!(provider(Site::ChessCom, &url), Some(expected));
+            assert_eq!(provider(Site::Lichess, &url), None);
+            assert_eq!(provider(Site::ChessCom, &format!("{url}/redirect")), None);
+        }
+        assert_eq!(
+            provider(Site::ChessCom, "https://chess.com/login/apple/?next=/play"),
+            Some(Provider::Apple)
+        );
+    }
+
+    #[test]
+    fn leaves_other_logins_and_untrusted_urls_alone() {
         for address in [
             "https://www.chess.com/login",
-            "https://www.chess.com/login/apple",
-            "https://www.chess.com/login/google/redirect",
+            "https://www.chess.com/login-facebook-check",
             "https://www.chess.com/forum/google",
             "http://www.chess.com/login/google",
             "https://www.chess.com.example.org/login/google",
             "https://www.chess.com:8000/login/google",
         ] {
-            assert!(!is_google_login(Site::ChessCom, address), "{address}");
+            assert_eq!(provider(Site::ChessCom, address), None, "{address}");
         }
     }
 }
