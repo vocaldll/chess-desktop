@@ -5,7 +5,10 @@ use std::{
     time::{Duration, Instant},
 };
 
-use rodio::{Decoder, DeviceSinkBuilder, Player, Source};
+use rodio::{
+    ChannelCount, Decoder, DeviceSinkBuilder, Player, SampleRate, Source, mixer::Mixer,
+    source::UniformSourceIterator,
+};
 
 use crate::Site;
 
@@ -50,6 +53,19 @@ fn sound(site: Site, percent: u8) -> anyhow::Result<impl Source> {
     Ok(Decoder::new_mp3(Cursor::new(bytes))?.amplify(f32::from(percent) / 100.))
 }
 
+fn start_preview(
+    mixer: &Mixer,
+    channels: ChannelCount,
+    sample_rate: SampleRate,
+    source: impl Source + Send + 'static,
+) -> Player {
+    // The mixer reads the format on connection. An empty queue reports mono at 48 kHz.
+    let (player, queue) = Player::new();
+    player.append(UniformSourceIterator::new(source, channels, sample_rate));
+    mixer.add(queue);
+    player
+}
+
 fn playback(requests: Receiver<(Site, u8)>) {
     while let Ok(mut request) = requests.recv() {
         if request.1 == 0 {
@@ -73,8 +89,13 @@ fn playback(requests: Receiver<(Site, u8)>) {
             let Ok(source) = sound(site, percent) else {
                 break;
             };
-            let player = Player::connect_new(stream.mixer());
-            player.append(source);
+            let config = stream.config();
+            let _player = start_preview(
+                stream.mixer(),
+                config.channel_count(),
+                config.sample_rate(),
+                source,
+            );
             let Ok(next) = requests.recv_timeout(Duration::from_secs(2)) else {
                 break;
             };
@@ -87,6 +108,29 @@ fn playback(requests: Receiver<(Site, u8)>) {
 mod tests {
     use super::*;
     use Site::{ChessCom, Lichess};
+    use rodio::mixer::mixer;
+
+    #[test]
+    fn preview_preserves_the_move_sound_at_the_device_rate() {
+        let stereo = ChannelCount::new(2).unwrap();
+        for hz in [48_000, 44_100, 96_000] {
+            let rate = SampleRate::new(hz).unwrap();
+            for site in [ChessCom, Lichess] {
+                let (direct, reference) = mixer(stereo, rate);
+                direct.add(sound(site, 100).unwrap());
+                let (output, mut preview) = mixer(stereo, rate);
+                let _player = start_preview(&output, stereo, rate, sound(site, 100).unwrap());
+                for (index, sample) in reference.enumerate() {
+                    assert_eq!(
+                        preview.next(),
+                        Some(sample),
+                        "{} at {hz} Hz, sample {index}",
+                        site.name()
+                    );
+                }
+            }
+        }
+    }
 
     #[test]
     fn both_move_sounds_decode_and_follow_slider_gain() {
