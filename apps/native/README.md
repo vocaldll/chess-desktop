@@ -18,6 +18,8 @@ Click the pawn or knight to switch sites. Enter a URL for the active site or a p
 
 At the top of Settings, drag the volume slider to adjust sound for both sites. Release to save the level. Click the speaker to mute or unmute without losing the saved level. Choosing a level above zero also unmutes.
 
+Always on top pins the window immediately and restores that choice on startup. On Windows and Linux, Hardware acceleration controls graphics acceleration in the two site webviews. It starts enabled. Restart the app after changing it. The GPUI interface keeps its own renderer.
+
 Hide opponent masks the other player on the board and in game messages. If the app cannot identify your seat, it masks both players on the board. Hide ratings and Hide chat work independently. These are visual filters that depend on the sites’ markup. They do not change game records or prevent other players from seeing your details.
 
 Use `Ctrl++` or `Ctrl+=` to zoom in and `Ctrl+-` to zoom out. At any zoom level other than 100%, the address bar shows a percentage. Click it or press `Ctrl+0` to reset. Chess.com and Lichess remember their zoom levels separately, starting from your previous shared zoom.

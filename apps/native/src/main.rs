@@ -7,6 +7,7 @@ mod settings;
 mod site;
 mod titlebar;
 mod volume;
+mod window_level;
 mod zoom;
 
 use std::{
@@ -71,7 +72,12 @@ impl Page {
         Ok(())
     }
 
-    fn open(site: Site, window: &mut Window, cx: &mut Context<Desktop>) -> Result<Self> {
+    fn open(
+        site: Site,
+        accelerated: bool,
+        window: &mut Window,
+        cx: &mut Context<Desktop>,
+    ) -> Result<Self> {
         let profile = settings::data_dir()?.join(site.domain());
         let mut directory = std::fs::DirBuilder::new();
         #[cfg(target_os = "linux")]
@@ -113,7 +119,22 @@ impl Page {
             .with_devtools(false)
             .with_background_color((0, 0, 0, 255))
             .with_url(site.home());
+        #[cfg(windows)]
+        let builder = if accelerated {
+            builder
+        } else {
+            use wry::WebViewBuilderExtWindows;
+            builder.with_additional_browser_args("--disable-gpu")
+        };
         let view = WebView::build(builder, window, cx)?;
+        #[cfg(target_os = "linux")]
+        if !accelerated {
+            use webkit2gtk::{HardwareAccelerationPolicy, SettingsExt, WebViewExt};
+            use wry::WebViewExtUnix;
+            if let Some(settings) = view.raw().webview().settings() {
+                settings.set_hardware_acceleration_policy(HardwareAccelerationPolicy::Never);
+            }
+        }
         #[cfg(target_os = "macos")]
         zoom::bind_webview(view.raw(), zoom_sender, cx)?;
         #[cfg(not(target_os = "macos"))]
@@ -191,6 +212,7 @@ struct Desktop {
     active: Site,
     pages: HashMap<Site, Page>,
     settings: Settings,
+    startup_acceleration: bool,
     discord: Discord,
     presence_task: Option<Task<()>>,
     error: Option<String>,
@@ -245,7 +267,7 @@ impl Desktop {
 
     fn show(&mut self, site: Site, window: &mut Window, cx: &mut Context<Self>) -> Result<()> {
         if let std::collections::hash_map::Entry::Vacant(entry) = self.pages.entry(site) {
-            entry.insert(Page::open(site, window, cx)?);
+            entry.insert(Page::open(site, self.startup_acceleration, window, cx)?);
         }
         if self.active != site {
             if let Some(previous) = self.pages.get(&self.active) {
@@ -303,11 +325,18 @@ fn main() -> Result<()> {
                     active: Site::ChessCom,
                     pages: HashMap::new(),
                     settings,
+                    startup_acceleration: settings.hardware_acceleration,
                     discord: Discord::default(),
                     presence_task: None,
                     error: None,
                 };
                 desktop.select(Site::ChessCom, window, cx);
+                if settings.always_on_top
+                    && let Err(error) = window_level::set_always_on_top(window, true)
+                {
+                    eprintln!("Could not restore always on top: {error:#}");
+                    desktop.error = Some("Could not restore Always on top.".into());
+                }
                 desktop
             })
         });

@@ -17,16 +17,34 @@ use crate::{
     zoom::{SiteZoom, Zoom},
 };
 
-#[derive(Clone, Copy, Default, Deserialize, Serialize, PartialEq, Debug)]
+#[derive(Clone, Copy, Deserialize, Serialize, PartialEq, Debug)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
+    pub always_on_top: bool,
     pub discord_rpc_enabled: bool,
+    pub hardware_acceleration: bool,
     hide_chat: bool,
     hide_opponent: bool,
     hide_ratings: bool,
     pub sound_muted: bool,
     pub volume: Volume,
     pub zoom: SiteZoom,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            always_on_top: false,
+            discord_rpc_enabled: false,
+            hardware_acceleration: true,
+            hide_chat: false,
+            hide_opponent: false,
+            hide_ratings: false,
+            sound_muted: false,
+            volume: Volume::default(),
+            zoom: SiteZoom::default(),
+        }
+    }
 }
 
 pub fn data_dir() -> Result<PathBuf> {
@@ -98,16 +116,30 @@ impl Desktop {
             .map(|_| "Could not save settings.".into());
     }
 
-    fn apply_settings(&mut self, settings: Settings, cx: &mut Context<Self>) {
-        let discord_changed = self.settings.discord_rpc_enabled != settings.discord_rpc_enabled;
+    fn apply_settings(&mut self, settings: Settings, window: &Window, cx: &mut Context<Self>) {
+        let previous = self.settings;
+        if previous.always_on_top != settings.always_on_top
+            && let Err(error) =
+                crate::window_level::set_always_on_top(window, settings.always_on_top)
+        {
+            eprintln!("Could not change window level: {error:#}");
+            self.error = Some("Could not change Always on top.".into());
+            cx.notify();
+            return;
+        }
         self.save_settings(settings);
-        if discord_changed {
+        if previous.discord_rpc_enabled != settings.discord_rpc_enabled {
             self.track_presence(cx);
         }
-        for (&site, page) in &self.pages {
-            if let Err(error) = settings.apply(site, page, cx) {
-                eprintln!("Could not apply settings: {error:#}");
-                self.error = Some("Could not apply page settings.".into());
+        if previous.hide_chat != settings.hide_chat
+            || previous.hide_opponent != settings.hide_opponent
+            || previous.hide_ratings != settings.hide_ratings
+        {
+            for (&site, page) in &self.pages {
+                if let Err(error) = settings.apply(site, page, cx) {
+                    eprintln!("Could not apply settings: {error:#}");
+                    self.error = Some("Could not apply page settings.".into());
+                }
             }
         }
         cx.notify();
@@ -133,16 +165,22 @@ impl Desktop {
                         .checked(checked)
                         .accessibility_label(label)
                         .color(rgb(0x639f40))
-                        .on_change(move |value, _, cx| {
+                        .on_change(move |value, window, cx| {
                             desktop.update(cx, |this, cx| {
                                 let mut next = this.settings;
                                 set(&mut next, *value);
-                                this.apply_settings(next, cx);
+                                this.apply_settings(next, window, cx);
                             });
                         }),
                 )
             };
             let view = view.clone();
+            let acceleration_detail =
+                if desktop.read(cx).startup_acceleration == current.hardware_acceleration {
+                    "Use the GPU for site graphics. Requires a restart."
+                } else {
+                    "Restart Chess Desktop to apply this change."
+                };
             let volume_row = volume::row(&desktop, &slider, cx);
             let desktop = desktop.clone();
             let slider = slider.clone();
@@ -171,8 +209,15 @@ impl Desktop {
                 })
                 .child(
                     v_flex()
-                        .gap_2()
+                        .gap_1()
                         .child(volume_row)
+                        .child(div().h_px().bg(cx.theme().border))
+                        .child(toggle(
+                            "Always on top",
+                            "Keep the window above other apps.",
+                            current.always_on_top,
+                            |s, v| s.always_on_top = v,
+                        ))
                         .child(div().h_px().bg(cx.theme().border))
                         .child(toggle(
                             "Hide opponent",
@@ -200,7 +245,15 @@ impl Desktop {
                             "Share your activity and active site on Discord.",
                             current.discord_rpc_enabled,
                             |s, v| s.discord_rpc_enabled = v,
-                        )),
+                        ))
+                        .when(!cfg!(target_os = "macos"), |rows| {
+                            rows.child(div().h_px().bg(cx.theme().border)).child(toggle(
+                                "Hardware acceleration",
+                                acceleration_detail,
+                                current.hardware_acceleration,
+                                |s, v| s.hardware_acceleration = v,
+                            ))
+                        }),
                 )
         });
     }
@@ -211,7 +264,7 @@ fn setting_row(
     detail: &'static str,
     cx: &App,
 ) -> impl ParentElement + IntoElement {
-    h_flex().py_2().justify_between().child(
+    h_flex().py_1().justify_between().child(
         v_flex().gap_1().text_sm().child(label).child(
             div()
                 .text_xs()
@@ -224,6 +277,19 @@ fn setting_row(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn existing_profiles_keep_acceleration_and_start_unpinned() {
+        let mut settings = Settings::parse(br#"{"hideChat":true}"#);
+        assert!(settings.hardware_acceleration);
+        assert!(!settings.always_on_top);
+        settings.always_on_top = true;
+        settings.hardware_acceleration = false;
+        assert_eq!(
+            Settings::parse(&serde_json::to_vec(&settings).unwrap()),
+            settings
+        );
+    }
 
     #[test]
     fn volume_defaults_to_full_and_mute_preserves_the_saved_level() {
