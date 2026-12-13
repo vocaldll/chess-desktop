@@ -12,19 +12,37 @@ use gpui_kit::{
 };
 
 use crate::{
-    Desktop, Site,
+    Desktop, Page, Site,
     zoom::{self, Zoom},
 };
 
-assets::icon_assets!(ZoomIcons, [ZoomIn, ZoomOut]);
+assets::icon_assets!(TitleBarIcons, [House, ZoomIn, ZoomOut]);
 
-pub fn icon_button(label: &'static str, icon: IconName) -> Button {
+pub fn icon_button(label: &'static str, icon: impl Into<Icon>) -> Button {
     Button::new(label)
         .ghost()
         .small()
         .icon(icon)
         .tooltip(label)
         .accessibility_label(label)
+}
+
+impl Page {
+    fn navigation_button(
+        &self,
+        label: &'static str,
+        icon: impl Into<Icon>,
+        run: impl Fn(&mut gpui_webview::WebView) -> anyhow::Result<()> + 'static,
+    ) -> Button {
+        let view = self.view.clone();
+        icon_button(label, icon)
+            .cursor_pointer()
+            .on_click(move |_, _, cx| {
+                if let Err(error) = view.update(cx, |view, _| run(view)) {
+                    eprintln!("{label} failed: {error:#}");
+                }
+            })
+    }
 }
 
 impl Desktop {
@@ -90,17 +108,7 @@ impl Desktop {
         // Keep the title bar's native drag hitbox behind the interactive groups.
         let mut navigation = h_flex().occlude().gap_1();
         if let Some(page) = self.pages.get(&self.active) {
-            let action =
-                |label, icon, run: fn(&mut gpui_webview::WebView) -> anyhow::Result<()>| {
-                    let view = page.view.clone();
-                    icon_button(label, icon)
-                        .cursor_pointer()
-                        .on_click(move |_, _, cx| {
-                            if let Err(error) = view.update(cx, |view, _| run(view)) {
-                                eprintln!("{label} failed: {error:#}");
-                            }
-                        })
-                };
+            let home = self.active.home();
             let reload = if page.indicator.read(cx).is_loading() {
                 let site = self.active;
                 icon_button("Stop loading", IconName::Close)
@@ -112,16 +120,29 @@ impl Desktop {
                         cx.notify();
                     }))
             } else {
-                action("Reload", IconName::RotateCw, |view| {
+                page.navigation_button("Reload", IconName::RotateCw, |view| {
                     Ok(view.raw().reload()?)
                 })
             };
             navigation = navigation
-                .child(action("Back", IconName::ArrowLeft, |view| view.back()))
-                .child(action("Forward", IconName::ArrowRight, |view| {
-                    view.forward()
-                }))
-                .child(reload);
+                .child(page.navigation_button("Back", IconName::ArrowLeft, |view| view.back()))
+                .child(
+                    page.navigation_button("Forward", IconName::ArrowRight, |view| view.forward()),
+                )
+                .child(reload)
+                .when_some(
+                    TitleBarIcons
+                        .load(&assets::IconName::House.path())
+                        .ok()
+                        .flatten(),
+                    |row, data| {
+                        row.child(page.navigation_button(
+                            "Home",
+                            Icon::default().data(&data),
+                            move |view| Ok(view.raw().load_url(home)?),
+                        ))
+                    },
+                );
         }
 
         navigation
@@ -148,9 +169,12 @@ impl Desktop {
                 h_flex()
                     .gap(px(3.))
                     .text_size(px(11.))
-                    .when_some(ZoomIcons.load(&icon.path()).ok().flatten(), |row, data| {
-                        row.child(svg().data(&data).size(px(12.)).text_color(rgb(0xbababa)))
-                    })
+                    .when_some(
+                        TitleBarIcons.load(&icon.path()).ok().flatten(),
+                        |row, data| {
+                            row.child(svg().data(&data).size(px(12.)).text_color(rgb(0xbababa)))
+                        },
+                    )
                     .child(format!("{percent}%")),
             )
             .on_click(cx.listener(|this, _, _, cx| this.change_zoom(Zoom::Reset, cx)))

@@ -16,7 +16,7 @@ cargo run --release --locked
 
 Launching the app again brings the existing window forward. Click the pawn or knight to switch sites. The app remembers the selected site and each site's last page in `session.json`. It skips sign-in redirects and checks saved addresses against the site before loading them. On close, it also saves window size, position and maximized state. If the previous monitor is unavailable, the window reopens on the primary display.
 
-Enter a URL for the active site or a path such as `/play`. Enter `/` to go home or press Escape to cancel an edit. The gear opens Settings. Changes save immediately. Escape, the close button and a click outside the dialog return to the page.
+Enter a URL for the active site or a path such as `/play`. Click Home next to Reload or enter `/` to open the active site's homepage. Press Escape to cancel an edit. The gear opens Settings. Changes save immediately. Escape, the close button and a click outside the dialog return to the page.
 
 On Chess.com, the Google, Facebook and Apple login buttons explain how to add a Chess.com password while keeping your existing sign-in method. The dialog links to [account settings](https://www.chess.com/settings/account) and the [official guide](https://support.chess.com/en/articles/15905869-i-signed-up-with-google-facebook-or-apple-how-do-i-log-in) in your default browser. Return to the app and use your Chess.com username and password, even if you chose Hide My Email with Apple.
 
