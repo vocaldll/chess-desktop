@@ -288,6 +288,10 @@ impl Page {
             builder.with_additional_browser_args("--disable-gpu")
         };
         let view = WebView::build(builder, window, cx)?;
+        #[cfg(target_os = "linux")]
+        if let Err(error) = make_page_backgrounds_opaque(window) {
+            eprintln!("Could not make the page background opaque: {error:#}");
+        }
         let notifications = Rc::new(Cell::new(notifications_enabled));
         #[cfg(windows)]
         if let Err(error) = notifications::bind(view.raw(), site, notifications.clone())
@@ -703,6 +707,32 @@ impl Desktop {
             self.unloaded.insert(site, address);
         }
     }
+}
+
+// Wry creates its page windows with background pixel 0, which is transparent in GPUI's
+// 32-bit visual, so the desktop shows through a reshown page until WebKit repaints it.
+#[cfg(target_os = "linux")]
+fn make_page_backgrounds_opaque(window: &Window) -> Result<()> {
+    use wry::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    use x11rb::protocol::xproto::{ChangeWindowAttributesAux, ConnectionExt};
+
+    let RawWindowHandle::Xcb(handle) = HasWindowHandle::window_handle(window)?.as_raw() else {
+        anyhow::bail!("Expected an X11 window");
+    };
+    let (connection, _) = x11rb::connect(None)?;
+    let opaque_black = ChangeWindowAttributesAux::new().background_pixel(0xff00_0000);
+    for page in connection
+        .query_tree(handle.window.get())?
+        .reply()?
+        .children
+    {
+        if connection.get_geometry(page)?.reply()?.depth == 32 {
+            connection
+                .change_window_attributes(page, &opaque_black)?
+                .check()?;
+        }
+    }
+    Ok(())
 }
 
 fn main() -> Result<ExitCode> {
