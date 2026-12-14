@@ -7,7 +7,7 @@ use gpui_kit::{
     component::{ActiveTheme, WindowExt, button::ButtonVariant, link::Link},
     div,
     prelude::*,
-    px, rgb,
+    px,
 };
 use serde::Deserialize;
 
