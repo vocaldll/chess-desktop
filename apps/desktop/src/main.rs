@@ -24,6 +24,7 @@ mod site;
 mod titlebar;
 mod updates;
 mod volume;
+mod whats_new;
 mod window_level;
 mod zoom;
 
@@ -480,6 +481,7 @@ struct Desktop {
     update_download: Option<Task<()>>,
     #[cfg(debug_assertions)]
     simulating_update: bool,
+    whats_new: Option<whats_new::Notes>,
     notice: Option<notice::Shown>,
     // The window entered full screen because a page asked, so it leaves with the page.
     page_fullscreen: bool,
@@ -735,6 +737,7 @@ fn main() -> Result<ExitCode> {
                     update_download: None,
                     #[cfg(debug_assertions)]
                     simulating_update: false,
+                    whats_new: None,
                     notice: None,
                     page_fullscreen: false,
                     restart: restart_requested,
@@ -761,6 +764,7 @@ fn main() -> Result<ExitCode> {
                     desktop.error = Some("Could not restore Always on top.".into());
                 }
                 desktop.start_update_checks(cx);
+                desktop.start_whats_new(window, cx);
                 desktop
             })
         });

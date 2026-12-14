@@ -441,6 +441,20 @@ impl Desktop {
                                     }),
                             )
                     };
+                    let preview = {
+                        let desktop = desktop.clone();
+                        Button::new("show-whats-new")
+                            .ghost()
+                            .w_full()
+                            .cursor_pointer()
+                            .icon(IconName::Info)
+                            .label("Show what's new")
+                            .tooltip("Show the notes of the latest release.")
+                            .on_click(move |_, window, cx| {
+                                window.close_dialog(cx);
+                                desktop.update(cx, |this, cx| this.preview_whats_new(window, cx));
+                            })
+                    };
                     let desktop = desktop.clone();
                     let replay = Button::new("replay-introduction")
                         .ghost()
@@ -457,6 +471,8 @@ impl Desktop {
                         "Developer",
                         v_flex()
                             .child(simulate)
+                            .child(divider())
+                            .child(h_flex().py_1().child(preview))
                             .child(divider())
                             .child(h_flex().py_1().child(replay)),
                         cx,

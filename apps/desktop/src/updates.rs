@@ -101,7 +101,7 @@ fn is_newer(current: &str, release: &Version) -> Result<bool> {
     Ok(release.pre.is_empty() && release.cmp_precedence(&installed).is_gt())
 }
 
-fn client(timeout: Duration) -> Result<reqwest::blocking::Client> {
+pub fn client(timeout: Duration) -> Result<reqwest::blocking::Client> {
     Ok(reqwest::blocking::Client::builder()
         .user_agent(concat!("chess-desktop/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(Duration::from_secs(10))

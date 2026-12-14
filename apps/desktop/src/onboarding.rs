@@ -93,6 +93,9 @@ impl Desktop {
             let save_error = this.error.take();
             this.select(this.active, window, cx);
             this.error = this.error.take().or(save_error);
+            if let Some(notes) = this.whats_new.take() {
+                this.offer_whats_new(notes, window, cx);
+            }
         });
     }
 

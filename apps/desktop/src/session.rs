@@ -12,6 +12,8 @@ use crate::{Site, settings::data_dir};
 pub struct Session {
     pub active: Site,
     window: Option<Placement>,
+    /// The version whose release notes were last shown or skipped.
+    pub last_version: Option<String>,
 }
 
 #[derive(Clone, Copy, Deserialize, Serialize)]
