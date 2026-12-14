@@ -8,6 +8,7 @@ use gpui_kit::{
         ActiveTheme, WindowExt,
         button::{Button, ButtonVariants},
         dialog::DialogFooter,
+        h_flex,
         link::Link,
         scroll::ScrollableElement,
     },
@@ -169,7 +170,7 @@ impl Desktop {
                         ),
                 )
                 .child(
-                    div().pt_2().child(
+                    h_flex().pt_2().child(
                         Link::new("whats-new-release")
                             .href(format!("{REPOSITORY_URL}/releases/tag/v{}", notes.version))
                             .child("View on GitHub"),
