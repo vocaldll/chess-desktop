@@ -412,6 +412,24 @@ impl Desktop {
                     .child(section("Integrations", integrations, cx));
                 #[cfg(debug_assertions)]
                 let right = {
+                    let simulate = {
+                        let desktop = desktop.clone();
+                        setting_row(
+                            "Simulate update",
+                            "Pretend a new version downloaded in the background.",
+                            cx,
+                        )
+                        .child(
+                            Switch::new("simulate-update")
+                                .cursor_pointer()
+                                .checked(desktop.read(cx).simulating_update())
+                                .accessibility_label("Simulate update")
+                                .color(rgb(0x639f40))
+                                .on_change(move |value, _, cx| {
+                                    desktop.update(cx, |this, cx| this.simulate_update(*value, cx));
+                                }),
+                        )
+                    };
                     let desktop = desktop.clone();
                     let replay = Button::new("replay-introduction")
                         .ghost()
@@ -424,7 +442,14 @@ impl Desktop {
                             window.close_dialog(cx);
                             desktop.update(cx, |this, cx| this.replay_tour(window, cx));
                         });
-                    right.child(section("Developer", h_flex().child(replay), cx))
+                    right.child(section(
+                        "Developer",
+                        v_flex()
+                            .child(simulate)
+                            .child(divider())
+                            .child(h_flex().py_1().child(replay)),
+                        cx,
+                    ))
                 };
                 body.child(
                     column()

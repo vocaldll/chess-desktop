@@ -471,6 +471,8 @@ struct Desktop {
     shortcut_editor: shortcuts::Editor,
     update_status: updates::Status,
     pending_update: updates::Pending,
+    #[cfg(debug_assertions)]
+    simulated_update: Option<Task<()>>,
     notice: Option<notice::Shown>,
     // The window entered full screen because a page asked, so it leaves with the page.
     page_fullscreen: bool,
@@ -723,6 +725,8 @@ fn main() -> Result<ExitCode> {
                     shortcut_editor: shortcuts::Editor::default(),
                     update_status: updates::Status::Idle,
                     pending_update: pending_update.clone(),
+                    #[cfg(debug_assertions)]
+                    simulated_update: None,
                     notice: None,
                     page_fullscreen: false,
                     restart: restart_requested,

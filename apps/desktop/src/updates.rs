@@ -261,6 +261,34 @@ impl Desktop {
         .detach();
     }
 
+    #[cfg(debug_assertions)]
+    pub fn simulating_update(&self) -> bool {
+        self.simulated_update.is_some()
+    }
+
+    #[cfg(debug_assertions)]
+    pub fn simulate_update(&mut self, enabled: bool, cx: &mut Context<Self>) {
+        self.update_status = Status::Idle;
+        self.simulated_update = enabled.then(|| {
+            let mut version =
+                Version::parse(env!("CARGO_PKG_VERSION")).expect("Cargo versions are semver");
+            version.minor += 1;
+            version.patch = 0;
+            cx.spawn(async move |desktop, cx| {
+                let _ = desktop.update(cx, |this, cx| {
+                    this.update_status = Status::Downloading(version.clone());
+                    cx.notify();
+                });
+                cx.background_executor().timer(Duration::from_secs(3)).await;
+                let _ = desktop.update(cx, |this, cx| {
+                    this.update_status = Status::Ready(version);
+                    cx.notify();
+                });
+            })
+        });
+        cx.notify();
+    }
+
     pub fn update_ready(&self) -> Option<&Version> {
         match &self.update_status {
             Status::Ready(version) => Some(version),
