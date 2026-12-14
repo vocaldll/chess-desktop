@@ -12,33 +12,46 @@ enum Entry {
     Separator,
     OpenLink,
     CopyLink,
+    CopyImage,
+    SaveImage,
     OpenPage,
     CopyPage,
 }
 
-fn entries(editable: bool, selection: bool, link: Option<&str>, page: Option<&str>) -> Vec<Entry> {
+#[derive(Default)]
+struct Target<'a> {
+    editable: bool,
+    selection: bool,
+    image: bool,
+    link: Option<&'a str>,
+    page: Option<&'a str>,
+}
+
+fn entries(target: &Target) -> Vec<Entry> {
     use Entry::*;
-    let mut entries = if editable {
-        vec![Cut, Copy, Paste, Separator, SelectAll]
-    } else if selection {
-        vec![Copy]
-    } else if link.is_none() {
-        vec![Back, Forward, Reload]
-    } else {
-        Vec::new()
-    };
-    if let Some(link) = link {
-        if !entries.is_empty() {
-            entries.push(Separator);
-        }
-        if web_url(link).is_some() {
-            entries.push(OpenLink);
-        }
-        entries.push(CopyLink);
-    } else if !editable && !selection && page.and_then(web_url).is_some() {
-        entries.extend([Separator, OpenPage, CopyPage]);
+    let mut groups = Vec::new();
+    if target.editable {
+        groups.extend([vec![Cut, Copy, Paste], vec![SelectAll]]);
+    } else if target.selection {
+        groups.push(vec![Copy]);
     }
-    entries
+    if let Some(link) = target.link {
+        groups.push(if web_url(link).is_some() {
+            vec![OpenLink, CopyLink]
+        } else {
+            vec![CopyLink]
+        });
+    }
+    if target.image {
+        groups.push(vec![CopyImage, SaveImage]);
+    }
+    if groups.is_empty() {
+        groups.push(vec![Back, Forward, Reload]);
+        if target.page.and_then(web_url).is_some() {
+            groups.push(vec![OpenPage, CopyPage]);
+        }
+    }
+    groups.join(&Separator)
 }
 
 #[cfg(target_os = "windows")]
@@ -69,6 +82,8 @@ pub fn bind(view: &wry::WebView, sender: async_channel::Sender<PageEvent>) -> an
             target.IsEditable(&mut editable)?;
             target.HasSelection(&mut selection)?;
             target.HasLinkUri(&mut has_link)?;
+            let mut kind = COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND::default();
+            target.Kind(&mut kind)?;
             let link = if has_link.as_bool() {
                 let mut uri = PWSTR::null();
                 target.LinkUri(&mut uri)?;
@@ -110,12 +125,13 @@ pub fn bind(view: &wry::WebView, sender: async_channel::Sender<PageEvent>) -> an
             }
 
             let mut menu = Vec::new();
-            let entries = entries(
-                editable.as_bool(),
-                selection.as_bool(),
-                link.as_deref(),
-                Some(&page),
-            );
+            let entries = entries(&Target {
+                editable: editable.as_bool(),
+                selection: selection.as_bool(),
+                image: kind == COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_IMAGE,
+                link: link.as_deref(),
+                page: Some(&page),
+            });
             for entry in entries {
                 let item = match entry {
                     Entry::Separator => Some(environment.CreateContextMenuItem(
@@ -144,9 +160,15 @@ pub fn bind(view: &wry::WebView, sender: async_channel::Sender<PageEvent>) -> an
                     Entry::Paste => defaults.remove("paste"),
                     Entry::SelectAll => defaults.remove("selectAll"),
                     Entry::CopyLink => defaults.remove("copyLinkLocation"),
+                    Entry::CopyImage => defaults.remove("copyImage"),
+                    Entry::SaveImage => defaults.remove("saveImageAs"),
                 };
-                if let Some(item) = item {
-                    menu.push((entry == Entry::Separator, item));
+                let separator = entry == Entry::Separator;
+                // A missing default item could leave two separators next to each other.
+                if let Some(item) = item
+                    && !(separator && menu.last().is_some_and(|(previous, _)| *previous))
+                {
+                    menu.push((separator, item));
                 }
             }
             while menu.first().is_some_and(|(separator, _)| *separator) {
@@ -198,12 +220,13 @@ pub fn bind(view: &wry::WebView, sender: async_channel::Sender<PageEvent>) {
                 });
                 ContextMenuItem::from_gaction(&action, label, None)
             };
-            let entries = entries(
-                hit.context_is_editable(),
-                hit.context_is_selection(),
-                link.as_deref(),
-                page.as_deref(),
-            );
+            let entries = entries(&Target {
+                editable: hit.context_is_editable(),
+                selection: hit.context_is_selection(),
+                image: hit.context_is_image(),
+                link: link.as_deref(),
+                page: page.as_deref(),
+            });
             for entry in entries {
                 let item = match entry {
                     Entry::Separator => ContextMenuItem::new_separator(),
@@ -230,6 +253,12 @@ pub fn bind(view: &wry::WebView, sender: async_channel::Sender<PageEvent>) {
                         ContextMenuItem::from_stock_action(ContextMenuAction::GoForward)
                     }
                     Entry::Reload => ContextMenuItem::from_stock_action(ContextMenuAction::Reload),
+                    Entry::CopyImage => {
+                        ContextMenuItem::from_stock_action(ContextMenuAction::CopyImageToClipboard)
+                    }
+                    Entry::SaveImage => {
+                        ContextMenuItem::from_stock_action(ContextMenuAction::DownloadImageToDisk)
+                    }
                     Entry::Cut => ContextMenuItem::from_stock_action(ContextMenuAction::Cut),
                     Entry::Copy => ContextMenuItem::from_stock_action(ContextMenuAction::Copy),
                     Entry::Paste => ContextMenuItem::from_stock_action(ContextMenuAction::Paste),
@@ -248,31 +277,61 @@ pub fn bind(view: &wry::WebView, sender: async_channel::Sender<PageEvent>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{Entry::*, entries};
+    use super::{Entry::*, Target, entries};
 
     #[test]
     fn menus_match_what_was_clicked() {
         let page = Some("https://www.chess.com/game/live/1");
+        let link = Some("https://lichess.org/@/someone");
+        let menu = |target: Target| entries(&Target { page, ..target });
         assert_eq!(
-            entries(false, false, None, page),
+            menu(Target::default()),
             [Back, Forward, Reload, Separator, OpenPage, CopyPage]
         );
         assert_eq!(
-            entries(false, false, None, Some("about:blank")),
+            entries(&Target {
+                page: Some("about:blank"),
+                ..Target::default()
+            }),
             [Back, Forward, Reload]
         );
-        assert_eq!(entries(false, true, None, page), [Copy]);
         assert_eq!(
-            entries(true, true, None, page),
+            menu(Target {
+                selection: true,
+                ..Target::default()
+            }),
+            [Copy]
+        );
+        assert_eq!(
+            menu(Target {
+                editable: true,
+                selection: true,
+                ..Target::default()
+            }),
             [Cut, Copy, Paste, Separator, SelectAll]
         );
         assert_eq!(
-            entries(false, true, Some("https://lichess.org/@/someone"), page),
+            menu(Target {
+                selection: true,
+                link,
+                ..Target::default()
+            }),
             [Copy, Separator, OpenLink, CopyLink]
         );
         assert_eq!(
-            entries(false, false, Some("javascript:void(0)"), page),
+            menu(Target {
+                link: Some("javascript:void(0)"),
+                ..Target::default()
+            }),
             [CopyLink]
+        );
+        assert_eq!(
+            menu(Target {
+                image: true,
+                link,
+                ..Target::default()
+            }),
+            [OpenLink, CopyLink, Separator, CopyImage, SaveImage]
         );
     }
 }
