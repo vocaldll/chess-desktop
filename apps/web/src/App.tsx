@@ -1,81 +1,70 @@
 import {
   ArrowDown,
-  ArrowRight,
-  Bell,
+  ArrowUpRight,
   ChevronDown,
   EyeOff,
-  MoveUpRight,
-  Pin,
-  Volume2,
+  ListOrdered,
+  SlidersHorizontal,
 } from 'lucide-react'
-import DiscordMark from './components/DiscordMark'
-import DownloadButton from './components/DownloadButton'
 import Footer from './components/Footer'
-import GitHubMark from './components/GitHubMark'
 import Hero from './components/Hero'
 import Showcase from './components/Showcase'
-import { repository, site } from './site'
+import { issues, repository, site } from './site'
 
-const details = [
+const features = [
   {
     icon: EyeOff,
-    title: 'Hide distractions',
-    description: 'Hide chat and player ratings, or anonymise your opponent’s name and avatar.',
+    title: 'Choose what you see',
+    description: 'Hide chat, player ratings or your opponent’s identity while you play.',
   },
   {
-    icon: MoveUpRight,
-    title: 'Numbered arrows',
-    description: 'Right-click arrows are numbered in the order you draw them.',
+    icon: ListOrdered,
+    title: 'Trace a line',
+    description: 'Number arrows in the order you draw them to follow a sequence of moves.',
   },
   {
-    icon: Pin,
-    title: 'Window controls',
+    icon: SlidersHorizontal,
+    title: 'Set up your shortcuts',
     description:
-      'Keep the window on top and your computer awake during games. The app remembers your last page, window size, and position.',
-  },
-  {
-    icon: Bell,
-    title: 'Native desktop notifications',
-    description: 'Receive notifications from Chess.com and Lichess through your operating system.',
-  },
-  {
-    icon: DiscordMark,
-    title: 'Discord Rich Presence',
-    description: 'Show your current Chess Desktop activity on your Discord profile.',
-  },
-  {
-    icon: Volume2,
-    title: 'Sound, shortcuts, and updates',
-    description:
-      'Adjust volume from the title bar and customise keyboard shortcuts. Updates install in the background.',
+      'Pick your own keys for switching sites, muting sound or keeping the window on top.',
   },
 ]
 
 const questions = [
   {
-    question: 'What is Chess Desktop?',
+    question: 'Can I use my existing accounts?',
     answer:
-      'Chess Desktop is a free, open-source desktop client for Chess.com and Lichess. It brings the websites you already use into a dedicated app, with extra controls for focus, navigation, and game review.',
+      'Yes. Stay signed in to Chess.com and Lichess at the same time and switch between them from the title bar.',
   },
   {
-    question: 'Can I use my existing account?',
+    question: 'Is Chess Desktop free?',
     answer:
-      'Yes. Sign in to Chess.com or Lichess as you normally would. You can stay signed in to both and switch between them in the title bar.',
+      'Yes. Chess Desktop is free and open source under the MIT license. Chess.com Premium is a separate subscription.',
   },
   {
-    question: 'Is it really free?',
+    question: 'How do I install it?',
     answer:
-      'Yes. Chess Desktop is free and released under the MIT License. The sites’ own subscriptions and paid features still work as usual; the app does not include Chess.com Premium.',
+      'On Windows, run the installer. It works on both x64 and ARM64. On Linux, download the AppImage for your processor, allow it to run as a program and open it. Linux requires WebKitGTK 4.1 and X11 or XWayland.',
   },
   {
-    question: 'Which operating systems are supported?',
+    question: 'How does review on Lichess work?',
     answer:
-      'Windows and Linux, on both x64 and ARM64. Windows uses an installer; Linux uses an AppImage. There is no macOS release at the moment.',
+      'After a Chess.com game, choose Review on Lichess. You’ll be asked to confirm a public import, including both players’ names and ratings. The app requests computer analysis when available.',
   },
   {
-    question: 'Is this an official Chess.com or Lichess app?',
+    question: 'What does the app share?',
+    answer: (
+      <>
+        You play directly on each site. Discord Rich Presence is optional and off by default. You
+        can turn off anonymous crash reports during setup or in Settings under Privacy.{' '}
+        <a href={`${repository}/blob/master/PRIVACY.md`}>Read the privacy details</a>.
+      </>
+    ),
+  },
+  {
+    question: 'How do updates work?',
     answer:
-      'No. Chess Desktop is an independent project and is not affiliated with Chess.com or Lichess.',
+      'Chess Desktop checks for updates automatically. You can turn off automatic updates or check manually in Settings.',
   },
 ]
 
@@ -83,7 +72,6 @@ function scrollToSection(id: 'root' | 'main' | 'features' | 'questions' | 'downl
   const section = document.getElementById(id)
   section?.scrollIntoView({ block: 'start' })
   section?.focus({ preventScroll: true })
-
   if (window.location.hash) {
     window.history.replaceState(
       window.history.state,
@@ -99,40 +87,38 @@ export default function App() {
       <button type="button" className="skip-link" onClick={() => scrollToSection('main')}>
         Skip to content
       </button>
-      <header className="site-header">
-        <div className="header-content shell">
+      <header className="site-header shell">
+        <button
+          type="button"
+          className="wordmark"
+          onClick={() => scrollToSection('root')}
+          aria-label="Chess Desktop home"
+        >
+          <img
+            src="/logo-64.webp"
+            srcSet="/logo-32.webp 32w, /logo-64.webp 64w, /logo-128.webp 128w"
+            sizes="32px"
+            width={32}
+            height={32}
+            alt=""
+          />
+          {site.name}
+        </button>
+        <nav aria-label="Main navigation">
+          <button type="button" onClick={() => scrollToSection('features')}>
+            Features
+          </button>
+          <button type="button" onClick={() => scrollToSection('questions')}>
+            FAQ
+          </button>
           <button
             type="button"
-            className="wordmark"
-            onClick={() => scrollToSection('root')}
-            aria-label="Chess Desktop home"
+            className="header-download"
+            onClick={() => scrollToSection('download')}
           >
-            <img
-              src="/logo-64.webp"
-              srcSet="/logo-32.webp 32w, /logo-64.webp 64w, /logo-128.webp 128w"
-              sizes="32px"
-              width={32}
-              height={32}
-              alt=""
-            />
-            {site.name}
+            Get the app <ArrowDown size={15} aria-hidden="true" />
           </button>
-          <nav aria-label="Main navigation">
-            <button type="button" onClick={() => scrollToSection('features')}>
-              Features
-            </button>
-            <button type="button" onClick={() => scrollToSection('questions')}>
-              Questions
-            </button>
-            <button
-              type="button"
-              className="header-download"
-              onClick={() => scrollToSection('download')}
-            >
-              Get the app <ArrowDown size={14} aria-hidden="true" />
-            </button>
-          </nav>
-        </div>
+        </nav>
       </header>
       <main id="main" tabIndex={-1}>
         <Hero />
@@ -142,28 +128,11 @@ export default function App() {
           tabIndex={-1}
           aria-labelledby="features-title"
         >
-          <div className="section-intro">
-            <h2 id="features-title">Quality-of-life features</h2>
-            <div className="settings-image">
-              <Showcase
-                loading="lazy"
-                shots={[
-                  {
-                    src: '/app-settings-711.webp',
-                    srcSet: '/app-settings-360.webp 360w, /app-settings-711.webp 711w',
-                    label: 'App settings',
-                    width: 711,
-                    height: 532,
-                    alt: 'Chess Desktop settings for hiding opponents, ratings and chat, numbered arrows, Lichess review, and Discord Rich Presence',
-                  },
-                ]}
-              />
-            </div>
-          </div>
-          <div className="feature-list">
-            {details.map(({ icon: Icon, title, description }) => (
-              <article key={title} className="feature-item">
-                <Icon size={22} strokeWidth={1.5} aria-hidden="true" />
+          <div>
+            <h2 id="features-title">Your board, your way.</h2>
+            {features.map(({ icon: Icon, title, description }) => (
+              <article key={title}>
+                <Icon className="feature-icon" size={20} strokeWidth={1.7} aria-hidden="true" />
                 <div>
                   <h3>{title}</h3>
                   <p>{description}</p>
@@ -171,33 +140,19 @@ export default function App() {
               </article>
             ))}
           </div>
-        </section>
-        <section className="review-section" aria-labelledby="review-title">
-          <div className="shell review-layout">
-            <div className="review-image">
-              <Showcase
-                loading="lazy"
-                shots={[
-                  {
-                    src: '/lichess-analysis-2560.webp',
-                    srcSet:
-                      '/lichess-analysis-672.webp 672w, /lichess-analysis-960.webp 960w, /lichess-analysis-1280.webp 1280w, /lichess-analysis-2560.webp 2560w',
-                    label: 'Lichess review',
-                    width: 2560,
-                    height: 1400,
-                    alt: 'An imported Chess.com game on Lichess, showing the final position, move list, and computer analysis button',
-                  },
-                ]}
-              />
-            </div>
-            <div className="review-copy">
-              <h2 id="review-title">Review Chess.com games on Lichess.</h2>
-              <p>
-                Send a finished Chess.com game to Lichess in one click and start a free computer
-                analysis.
-              </p>
-            </div>
-          </div>
+          <Showcase
+            loading="lazy"
+            shots={[
+              {
+                src: '/app-settings-860.webp',
+                srcSet: '/app-settings-430.webp 430w, /app-settings-860.webp 860w',
+                label: 'Settings',
+                width: 860,
+                height: 600,
+                alt: 'Chess Desktop settings with Hide ratings and Number drawn arrows turned on',
+              },
+            ]}
+          />
         </section>
         <section
           className="questions shell"
@@ -206,41 +161,22 @@ export default function App() {
           aria-labelledby="questions-title"
         >
           <div>
-            <h2 id="questions-title">Frequently asked questions</h2>
+            <h2 id="questions-title">Questions</h2>
+            <a className="help" href={issues}>
+              Ask on GitHub <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
           </div>
-          <div className="question-list">
+          <div>
             {questions.map(({ question, answer }) => (
               <details key={question} name="faq">
                 <summary>
                   {question}
-                  <ChevronDown size={18} aria-hidden="true" />
+                  <ChevronDown className="chevron" size={18} aria-hidden="true" />
                 </summary>
                 <p>{answer}</p>
               </details>
             ))}
           </div>
-        </section>
-        <section
-          className="download-section shell"
-          id="download"
-          tabIndex={-1}
-          aria-labelledby="download-title"
-        >
-          <div className="download-panel">
-            <div>
-              <h2 id="download-title">Download Chess Desktop</h2>
-              <p>Free and open source. Available for Windows and Linux.</p>
-            </div>
-            <div className="download-actions" data-nosnippet="">
-              <DownloadButton />
-              <span className="download-note">Windows & Linux · x64 & ARM64</span>
-            </div>
-          </div>
-          <a className="project-link" href={repository} target="_blank" rel="noreferrer">
-            <GitHubMark size={18} />
-            <span>Source code on GitHub</span>
-            <ArrowRight size={18} aria-hidden="true" />
-          </a>
         </section>
       </main>
       <Footer />
