@@ -70,6 +70,8 @@ enum PageEvent {
     Link(String),
     #[cfg(not(target_os = "macos"))]
     OpenInBrowser(String),
+    #[cfg(not(target_os = "macos"))]
+    CopyText(String),
     SignInHelp(sign_in::Provider),
     Shortcut(shortcuts::Command),
     Review {
@@ -362,6 +364,10 @@ impl Page {
                     PageEvent::Link(url) => desktop.open_link(site, url, window, cx),
                     #[cfg(not(target_os = "macos"))]
                     PageEvent::OpenInBrowser(url) => desktop.open_in_browser(&url, cx),
+                    #[cfg(not(target_os = "macos"))]
+                    PageEvent::CopyText(text) => {
+                        cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(text))
+                    }
                     PageEvent::Shortcut(command) => {
                         if desktop.active == site {
                             desktop.run_shortcut(command, window, cx);
