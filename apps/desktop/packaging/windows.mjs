@@ -34,7 +34,11 @@ export async function build({ app, output, version }) {
       '-Command',
       "$s = Get-AuthenticodeSignature -LiteralPath $env:WEBVIEW2_SETUP; if ($s.Status -eq 'Valid') { $s.SignerCertificate.Subject }",
     ],
-    { env: { ...process.env, WEBVIEW2_SETUP: webview2 }, encoding: 'utf8' },
+    // Windows PowerShell cannot load its security module from PowerShell 7's module path.
+    {
+      env: { ...process.env, PSModulePath: undefined, WEBVIEW2_SETUP: webview2 },
+      encoding: 'utf8',
+    },
   )
   if (!signer.includes('O=Microsoft Corporation')) {
     throw new Error(`${webview2} is not signed by Microsoft`)
