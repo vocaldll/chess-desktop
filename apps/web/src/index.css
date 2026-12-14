@@ -346,7 +346,7 @@ h2 {
 article {
   display: flex;
   gap: 16px;
-  margin-top: 30px;
+  margin-top: 20px;
 }
 .feature-icon {
   color: var(--color-brand);

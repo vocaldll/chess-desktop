@@ -1,10 +1,13 @@
 import {
   ArrowDown,
   ArrowUpRight,
+  Bell,
+  ChartNoAxesColumn,
   ChevronDown,
   EyeOff,
+  Keyboard,
   ListOrdered,
-  SlidersHorizontal,
+  PanelTop,
 } from 'lucide-react'
 import Footer from './components/Footer'
 import Hero from './components/Hero'
@@ -13,9 +16,15 @@ import { issues, repository, site } from './site'
 
 const features = [
   {
+    icon: ChartNoAxesColumn,
+    title: 'Review on Lichess',
+    description:
+      'Request computer analysis of a finished Chess.com game. The app asks before posting the game publicly on Lichess with both players’ names and ratings.',
+  },
+  {
     icon: EyeOff,
-    title: 'Privacy during games',
-    description: 'Hide chat, player ratings or your opponent’s identity while you play.',
+    title: 'Hide distractions',
+    description: 'Hide chat, both players’ ratings or your opponent’s name and avatar.',
   },
   {
     icon: ListOrdered,
@@ -23,10 +32,20 @@ const features = [
     description: 'Number arrows in the order you draw them to follow a sequence of moves.',
   },
   {
-    icon: SlidersHorizontal,
+    icon: PanelTop,
+    title: 'Title bar controls',
+    description: 'Switch between Chess.com and Lichess or adjust the volume from the title bar.',
+  },
+  {
+    icon: Keyboard,
     title: 'Custom keyboard shortcuts',
+    description: 'Choose keys to mute sound, go full screen or keep the window on top.',
+  },
+  {
+    icon: Bell,
+    title: 'Notifications and Discord',
     description:
-      'Pick your own keys for switching sites, muting sound or keeping the window on top.',
+      'Get desktop notifications from both sites and optionally share your activity with Discord Rich Presence.',
   },
 ]
 
@@ -45,11 +64,6 @@ const questions = [
     question: 'How do I install it?',
     answer:
       'On Windows, run the installer. It works on both x64 and ARM64. On Linux, download the AppImage for your processor, allow it to run as a program and open it. Linux requires WebKitGTK 4.1 and X11 or XWayland.',
-  },
-  {
-    question: 'How does review on Lichess work?',
-    answer:
-      'After a Chess.com game, choose Review on Lichess. You’ll be asked to confirm a public import, including both players’ names and ratings. The app requests computer analysis when available.',
   },
   {
     question: 'What does the app share?',
