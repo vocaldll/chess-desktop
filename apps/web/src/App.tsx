@@ -57,16 +57,21 @@ const questions = [
   },
   {
     question: 'Is Chess Desktop free?',
-    answer:
-      'Yes. Chess Desktop is free and open source under the MIT license. Chess.com Premium is a separate subscription.',
+    answer: 'Yes. Chess Desktop is free and open source under the MIT license.',
   },
   {
     question: 'How do I install it?',
-    answer:
-      'On Windows, run the installer. It works on both x64 and ARM64. On Linux, download the AppImage for your processor, allow it to run as a program and open it. The AppImage includes WebKitGTK and requires X11 or XWayland.',
+    answer: (
+      <>
+        <strong>Windows</strong> · Run the installer. It supports both x64 and ARM64.
+        <br />
+        <strong>Linux</strong> · Download the x64 or ARM64 AppImage, make it executable in the
+        file’s properties, then double-click it to launch.
+      </>
+    ),
   },
   {
-    question: 'What does the app share?',
+    question: 'What data does Chess Desktop share?',
     answer: (
       <>
         You play directly on each site. Discord Rich Presence is optional and off by default. You
