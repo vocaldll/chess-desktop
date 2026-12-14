@@ -805,6 +805,10 @@ fn main() -> Result<ExitCode> {
         });
         cx.spawn(async move |cx| match open.await {
             Ok((window, _)) => {
+                if !cfg!(debug_assertions) {
+                    cx.background_spawn(async move { migration::cleanup(&data_dir) })
+                        .detach();
+                }
                 while activations.recv().await.is_ok() {
                     let _ = window.update(cx, |_, window, _| window.activate_window());
                 }

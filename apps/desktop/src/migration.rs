@@ -17,6 +17,16 @@ use crate::{
     shortcuts::{Binding, Command, Overrides},
 };
 
+mod cleanup;
+
+pub fn cleanup(native: &Path) {
+    if let Some(legacy) = profile()
+        && let Err(error) = cleanup::finish(&legacy, native, dirs::cache_dir().as_deref())
+    {
+        eprintln!("Could not finish Electron cleanup: {error}");
+    }
+}
+
 const MARKER: &str = "electron-migration";
 
 fn profile() -> Option<PathBuf> {
@@ -31,8 +41,14 @@ pub fn upgraded_from_electron() -> bool {
 pub fn startup_settings(native: &Path) -> Settings {
     if !cfg!(debug_assertions)
         && let Some(legacy) = profile()
-        && let Err(error) = migrate(&legacy, native)
     {
+        return load_with_migration(&legacy, native);
+    }
+    Settings::load(native)
+}
+
+fn load_with_migration(legacy: &Path, native: &Path) -> Settings {
+    if let Err(error) = migrate(legacy, native) {
         eprintln!("Could not migrate Electron preferences: {error}");
         // An unreadable profile may contain a crash reporting opt-out.
         return read_json(&native.join("settings.json")).unwrap_or_else(|_| {
@@ -41,7 +57,7 @@ pub fn startup_settings(native: &Path) -> Settings {
             settings
         });
     }
-    Settings::load()
+    Settings::load(native)
 }
 
 #[derive(Deserialize)]
@@ -266,7 +282,9 @@ mod tests {
     #[test]
     fn imports_preferences_shortcuts_and_window() {
         let (_root, legacy, native) = fixture();
-        migrate(&legacy, &native).unwrap();
+        let settings = load_with_migration(&legacy, &native);
+        assert!(!settings.anonymous_error_reporting);
+        assert!(settings.onboarding_completed);
         let state: Value = read_json(&legacy.join("state.json")).unwrap();
         let prefs: Value = read_json(&native.join("settings.json")).unwrap();
         for (name, value) in state["settings"].as_object().unwrap() {
@@ -306,6 +324,96 @@ mod tests {
     }
 
     #[test]
+    fn removes_only_known_data_after_verified_import() {
+        let (root, legacy, native) = fixture();
+        let cache = root.path().join("cache");
+        let state = fs::read(legacy.join("state.json")).unwrap();
+        let removed = [
+            legacy.join("Partitions/chess/Network/Cookies"),
+            legacy.join("Partitions/lichess/IndexedDB/data"),
+            legacy.join("logs/main.log"),
+            legacy.join("Crashpad/reports/report"),
+            legacy.join("GPUCache/data"),
+            legacy.join("Preferences"),
+            cache.join("Chess Desktop/Partitions/chess/Code Cache/data"),
+            cache.join("@chess-desktopdesktop-updater/pending/installer.exe"),
+        ];
+        let kept = [
+            legacy.join("export.pgn"),
+            legacy.join("Partitions/other/Network/Cookies"),
+            root.path().join("Chess Desktop Dev/state.json"),
+            root.path().join("Downloads/Chess-Desktop.AppImage"),
+            native.join("lichess.org/Network/Cookies"),
+        ];
+        for path in removed.iter().chain(&kept) {
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, "data").unwrap();
+        }
+        cleanup::finish(&legacy, &native, Some(&cache)).unwrap();
+        assert!(removed.iter().all(|path| path.exists()));
+        migrate(&legacy, &native).unwrap();
+        cleanup::finish(&legacy, &native, Some(&cache)).unwrap();
+        for path in removed {
+            assert!(!path.exists(), "{}", path.display());
+        }
+        for path in kept {
+            assert_eq!(fs::read(path).unwrap(), b"data");
+        }
+        assert!(!legacy.join("state.json").exists());
+        assert!(native.join(MARKER).is_file());
+        fs::write(legacy.join("state.json"), state).unwrap();
+        cleanup::finish(&legacy, &native, Some(&cache)).unwrap();
+        assert!(legacy.join("state.json").exists());
+    }
+
+    #[test]
+    fn cleanup_requires_idle_unchanged_source_and_readable_destination() {
+        let (_root, legacy, native) = fixture();
+        let cookie = legacy.join("Cookies");
+        fs::write(&cookie, "data").unwrap();
+        migrate(&legacy, &native).unwrap();
+        let lock = legacy.join("SingletonLock");
+        fs::write(&lock, "busy").unwrap();
+        assert!(cleanup::finish(&legacy, &native, None).is_err());
+        assert!(cookie.exists());
+        fs::remove_file(lock).unwrap();
+        for path in [legacy.join("state.json"), native.join("session.json")] {
+            let original = fs::read(&path).unwrap();
+            fs::write(&path, "invalid").unwrap();
+            assert!(cleanup::finish(&legacy, &native, None).is_err());
+            assert!(cookie.exists());
+            fs::write(path, original).unwrap();
+        }
+        cleanup::finish(&legacy, &native, None).unwrap();
+        assert!(!legacy.exists());
+    }
+
+    #[test]
+    fn cleanup_does_not_follow_linked_partitions() {
+        let (root, legacy, native) = fixture();
+        let other = root.path().join("other");
+        fs::create_dir_all(other.join("chess")).unwrap();
+        let file = other.join("chess/Cookies");
+        fs::write(&file, "keep").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&other, legacy.join("Partitions")).unwrap();
+        #[cfg(windows)]
+        assert!(
+            std::process::Command::new("cmd.exe")
+                .current_dir(&legacy)
+                .args(["/d", "/c", "mklink", "/J", "Partitions", r"..\other"])
+                .output()
+                .unwrap()
+                .status
+                .success()
+        );
+        migrate(&legacy, &native).unwrap();
+        assert!(cleanup::finish(&legacy, &native, None).is_err());
+        assert_eq!(fs::read(file).unwrap(), b"keep");
+        assert!(legacy.join("state.json").exists());
+    }
+
+    #[test]
     fn rejects_damaged_state_and_unrecognized_shortcuts() {
         let (_root, legacy, native) = fixture();
         let path = legacy.join("state.json");
@@ -313,7 +421,7 @@ mod tests {
         state["settings"]["shortcutOverrides"] = json!({"unknown":null});
         for invalid in [state.to_string(), "{".to_owned()] {
             fs::write(&path, &invalid).unwrap();
-            assert!(migrate(&legacy, &native).is_err());
+            assert!(!load_with_migration(&legacy, &native).anonymous_error_reporting);
             assert_eq!(fs::read_to_string(&path).unwrap(), invalid);
             assert!(!native.join(MARKER).exists());
         }

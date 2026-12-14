@@ -42,7 +42,7 @@ Free and open source for Windows and Linux. Written in Rust with [GPUI](https://
 **Linux** · Download the AppImage for x64 or ARM64, allow it to run as a program in the file’s properties, then double-click it. The AppImage includes WebKitGTK 4.1 and requires X11 or XWayland.
 
 > [!NOTE]
-> **Upgrading from 0.x?** Version 1.0 replaces the Electron app. You’ll need to sign in again and set your preferences in the new app.
+> **Upgrading from 0.x?** Version 1.0 imports compatible preferences, custom shortcuts and window placement. Existing native settings take priority. After verifying the import, the app removes the old Electron settings, browsing data and caches. You’ll need to sign in again.
 
 ## Questions or problems
 

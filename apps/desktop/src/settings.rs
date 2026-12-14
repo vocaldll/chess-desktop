@@ -85,10 +85,9 @@ impl Settings {
         serde_json::from_slice(bytes).unwrap_or_default()
     }
 
-    pub fn load() -> Self {
-        data_dir()
+    pub fn load(dir: &std::path::Path) -> Self {
+        fs::read(dir.join("settings.json"))
             .ok()
-            .and_then(|dir| fs::read(dir.join("settings.json")).ok())
             .map(|bytes| Self::parse(&bytes))
             .unwrap_or_default()
     }
