@@ -20,7 +20,7 @@ A free, open-source app for Chess.com and Lichess on Windows and Linux.
 - Hide chat, ratings or your opponent’s identity. Number the arrows you draw to keep track of a line.
 - Adjust the volume, pin the window above other apps and customize keyboard shortcuts.
 - Get desktop notifications and optionally share your activity through Discord Rich Presence.
-- Choose **Review on Lichess** after a Chess.com game. The app asks before importing the game publicly, including player names and ratings. It requests computer analysis when available.
+- Choose **Review on Lichess** after a Chess.com game. This imports the game publicly with player names and ratings and requests computer analysis when available.
 
 ## Installation
 

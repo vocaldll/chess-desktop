@@ -1,24 +1,73 @@
-use std::{rc::Rc, time::Duration};
+use std::time::{Duration, Instant};
 
 use gpui_kit::{Context, FutureExt, Task, Window, component::WindowExt};
 
-use crate::{Desktop, Site, titlebar::CenterOnPage};
+use crate::{Desktop, Site, palette::palette};
 
 const IMPORT_URL: &str = "https://lichess.org/paste";
 pub const MAX_PGN: usize = 1_000_000;
 
+#[derive(Default)]
+pub struct Request {
+    pending: Option<(String, Instant)>,
+    exporting: bool,
+}
+
+impl Request {
+    pub fn start(&mut self, view: &wry::WebView, url: &str) -> anyhow::Result<()> {
+        let Some(game) = game_id(url) else {
+            return Ok(());
+        };
+        let current = view.url()?;
+        if game_id(&current).as_ref() != Some(&game) {
+            view.load_url(url)?;
+        }
+        self.pending = Some((game, Instant::now()));
+        self.exporting = false;
+        self.loaded(view, &current);
+        Ok(())
+    }
+
+    pub fn loaded(&mut self, view: &wry::WebView, url: &str) {
+        let Some((game, clicked)) = &self.pending else {
+            return;
+        };
+        if self.exporting
+            || clicked.elapsed() >= Duration::from_secs(30)
+            || game_id(url).as_ref() != Some(game)
+        {
+            return;
+        }
+        let script = format!("({})('{}')", include_str!("export.js"), game);
+        self.exporting = view.evaluate_script(&script).is_ok();
+    }
+
+    pub fn accept(&mut self, game: &str) -> bool {
+        if !self.exporting
+            || !self.pending.as_ref().is_some_and(|(requested, clicked)| {
+                requested == game && clicked.elapsed() < Duration::from_secs(30)
+            })
+        {
+            return false;
+        }
+        *self = Self::default();
+        true
+    }
+}
+
 pub struct Import {
-    pgn: Option<Rc<str>>,
+    pgn: Option<String>,
     failed: async_channel::Sender<()>,
     _timeout: Task<()>,
 }
 
 pub fn install(view: &wry::WebView, enabled: bool) -> anyhow::Result<()> {
     let script = format!(
-        "({})({}, {})",
+        "({})({}, {}, {})",
         include_str!("review.js"),
         enabled,
-        serde_json::to_string(include_str!("lichess.svg"))?
+        serde_json::to_string(include_str!("lichess.svg"))?,
+        serde_json::to_string(&palette().css_variables())?
     );
     view.evaluate_script(&script)?;
     Ok(())
@@ -60,7 +109,7 @@ fn finished_game(pgn: &str) -> bool {
 }
 
 impl Desktop {
-    pub fn confirm_review(
+    pub fn review_game(
         &mut self,
         game: String,
         pgn: String,
@@ -73,7 +122,7 @@ impl Desktop {
         {
             return;
         }
-        let view = self.pages[&Site::ChessCom].view.clone();
+        let view = &self.pages[&Site::ChessCom].view;
         let current = view.read(cx).raw().url().ok().and_then(|url| game_id(&url));
         if current.as_ref() != Some(&game) {
             return;
@@ -85,38 +134,6 @@ impl Desktop {
             cx.notify();
             return;
         }
-        // The page can request a review, but only a native confirmation can publish a game.
-        let pgn: Rc<str> = pgn.into();
-        let desktop = cx.entity();
-        view.update(cx, |view, _| view.hide());
-        window.open_alert_dialog(cx, move |alert, _, _| {
-            let import = desktop.clone();
-            let desktop = desktop.clone();
-            let view = view.clone();
-            let pgn = pgn.clone();
-            alert.confirm().center_on_page()
-                .title("Review on Lichess?")
-                .description(format!("Game #{game} will be public on Lichess, including player names and ratings. This replaces the current Lichess page and requests computer analysis when available."))
-                .ok_text("Import game")
-                .cancel_text("Cancel")
-                .on_ok(move |_, window, cx| {
-                    let pgn = pgn.clone();
-                    import.update(cx, |_, cx| {
-                        Desktop::run_in_task(window, cx, move |this, window, cx| {
-                            this.start_import(pgn, window, cx)
-                        })
-                    });
-                    true
-                })
-                .on_close(move |_, _, cx| {
-                    if desktop.read(cx).active == Site::ChessCom {
-                        view.update(cx, |view, _| view.show());
-                    }
-                })
-        });
-    }
-
-    fn start_import(&mut self, pgn: Rc<str>, window: &mut Window, cx: &mut Context<Self>) {
         self.select(Site::Lichess, window, cx);
         if self.active != Site::Lichess {
             return;
@@ -171,7 +188,7 @@ impl Desktop {
         let script = format!(
             "({})({})",
             include_str!("import.js"),
-            serde_json::to_string(&*pgn).unwrap()
+            serde_json::to_string(&pgn).unwrap()
         );
         let failed = import.failed.clone();
         if view
@@ -206,6 +223,19 @@ fn is_imported_game(address: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_review_click_accepts_one_matching_export() {
+        let mut request = Request {
+            pending: Some(("42".into(), Instant::now())),
+            exporting: false,
+        };
+        assert!(!request.accept("42"));
+        request.exporting = true;
+        assert!(!request.accept("43"));
+        assert!(request.accept("42"));
+        assert!(!request.accept("42"));
+    }
 
     #[test]
     fn only_chess_com_game_pages_can_request_review() {

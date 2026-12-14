@@ -75,6 +75,7 @@ enum PageEvent {
     CopyText(String),
     SignInHelp(sign_in::Provider),
     Shortcut(shortcuts::Command),
+    ReviewRequested(String),
     Review {
         game: String,
         pgn: String,
@@ -253,7 +254,14 @@ impl Page {
                 return;
             }
             if let Some(address) = request.body().strip_prefix(&link_prefix) {
-                let _ = ipc_sender.try_send(PageEvent::Link(address.to_owned()));
+                if let Some(path) = address.strip_prefix("review:") {
+                    if site == Site::ChessCom && path.starts_with("/game/") {
+                        let url = format!("https://www.chess.com{path}");
+                        let _ = ipc_sender.try_send(PageEvent::ReviewRequested(url));
+                    }
+                } else {
+                    let _ = ipc_sender.try_send(PageEvent::Link(address.to_owned()));
+                }
             } else if site == Site::ChessCom
                 && let Some(game) = review::game_id(&origin)
             {
@@ -355,11 +363,13 @@ impl Page {
         }
         view.raw().load_url(start_url)?;
         let events = cx.spawn_in(window, async move |desktop, cx| {
+            let mut review = review::Request::default();
             while let Ok(event) = events.recv().await {
                 let _ = desktop.update_in(cx, |desktop, window, cx| match event {
                     PageEvent::Link(_)
                     | PageEvent::Shortcut(_)
                     | PageEvent::SignInHelp(_)
+                    | PageEvent::ReviewRequested(_)
                     | PageEvent::Review { .. }
                         if desktop.tour.is_some() => {}
                     PageEvent::Link(url) => desktop.open_link(site, url, window, cx),
@@ -401,8 +411,19 @@ impl Page {
                     PageEvent::Downloaded { path, success } => {
                         desktop.notify_download(path.as_deref(), success, cx);
                     }
+                    PageEvent::ReviewRequested(url) => {
+                        if desktop.active == site && desktop.settings.review_on_lichess {
+                            let view = desktop.pages[&site].view.read(cx).raw();
+                            if let Err(error) = review.start(view, &url) {
+                                desktop.error = Some(format!("Could not open the game: {error}"));
+                                cx.notify();
+                            }
+                        }
+                    }
                     PageEvent::Review { game, pgn } => {
-                        desktop.confirm_review(game, pgn, window, cx)
+                        if review.accept(&game) {
+                            desktop.review_game(game, pgn, window, cx);
+                        }
                     }
                     PageEvent::Finished { url } => {
                         desktop.pages[&site]
@@ -420,6 +441,8 @@ impl Page {
                             .evaluate_script(include_str!("consent.js"));
                         if site == Site::Lichess {
                             desktop.import_loaded(&url, cx);
+                        } else if desktop.active == site && desktop.settings.review_on_lichess {
+                            review.loaded(desktop.pages[&site].view.read(cx).raw(), &url);
                         }
                         if desktop.active == site
                             && !desktop.address.focus_handle(cx).is_focused(window)

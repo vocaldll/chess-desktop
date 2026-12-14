@@ -107,6 +107,8 @@ impl Palette {
             ("surface", self.surface),
             ("field", self.field),
             ("control", self.control),
+            ("control-hover", self.control_hover),
+            ("control-active", self.control_active),
             ("border", self.border),
             ("border-strong", self.border_strong),
             ("foreground", self.foreground),

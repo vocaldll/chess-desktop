@@ -9,6 +9,17 @@ const pgn = '[Event "Test"]\n[Result "1-0"]\n\n1. e4 e5 1-0'
 
 function page(t, url, html) {
   const { window } = new JSDOM(html, { url, runScripts: 'outside-only' })
+  window.ResizeObserver = class {
+    constructor(resize) {
+      this.resize = resize
+    }
+    observe(target) {
+      window.resizeReview = (inlineSize, blockSize) =>
+        this.resize([{ target, borderBoxSize: [{ inlineSize, blockSize }] }])
+    }
+    unobserve() {}
+    disconnect() {}
+  }
   t.after(() => window.close())
   return window
 }
@@ -18,7 +29,7 @@ test('review follows dynamic game and history links and ignores external links',
     t,
     'https://www.chess.com/game/live/42',
     `
-    <a class="cc-button-component_x" aria-label="Game Review" href="/analysis/game/live/42?tab=review">Game Review</a>
+    <a class="cc-button-component_x" style="border-radius: 5px" aria-label="Game Review" href="/analysis/game/live/42?tab=review">Game Review</a>
     <a class="game-accuracy-review-button" href="https://example.org/analysis/game/live/44">Other</a>`,
   )
   const install = window.eval(`(${source('review.js')})`)
@@ -30,6 +41,13 @@ test('review follows dynamic game and history links and ignores external links',
   assert.equal(buttons()[0].textContent.trim(), 'Review on Lichess')
   assert.ok(buttons()[0].querySelector('svg'))
   assert.equal(buttons()[0].dataset.game, '/game/live/42')
+  window.resizeReview(300, 44)
+  assert.equal(buttons()[0].style.width, '300px')
+  assert.equal(buttons()[0].style.height, '44px')
+  assert.equal(buttons()[0].style.borderRadius, '5px')
+  window.resizeReview(220, 36)
+  assert.equal(buttons()[0].style.width, '220px')
+  assert.equal(buttons()[0].style.height, '36px')
   const history = document.querySelector('.game-accuracy-review-button')
   history.href = '/analysis/game/daily/45?tab=review'
   await Promise.resolve()
@@ -50,31 +68,25 @@ test('history resumes only the requested game and closes only its own Share dial
     'https://www.chess.com/game/live/42',
     '<button aria-label="Share"></button><div id="share-modal"></div>',
   )
-  const install = window.eval(`(${source('review.js')})`)
+  const resume = window.eval(`(${source('export.js')})`)
   const messages = []
   window.ipc = { postMessage: (value) => messages.push(value) }
-  const { document, sessionStorage } = window
+  const { document } = window
   const modal = document.querySelector('#share-modal')
   document.querySelector('button').onclick = () => {
     modal.innerHTML = '<dialog open><div></div><button aria-label="Close"></button></dialog>'
     modal.querySelector('div').setAttribute('pgn', pgn)
     modal.querySelector('button').onclick = () => modal.replaceChildren()
   }
-  async function resume(game) {
-    sessionStorage.setItem('chess-desktop-review', JSON.stringify({ game, time: Date.now() }))
-    install(true, logo)
-    await new Promise((resolve) => setImmediate(resolve))
-  }
-  await resume('/game/live/43')
+  await resume('43')
   assert.deepEqual(messages, [])
-  await resume('/game/live/42')
+  await resume('42')
   assert.deepEqual(messages, [pgn])
   assert.equal(modal.childElementCount, 0)
   document.querySelector('button').click()
-  await resume('/game/live/42')
+  await resume('42')
   assert.equal(modal.childElementCount, 1)
   assert.deepEqual(messages, [pgn, pgn])
-  assert.equal(sessionStorage.getItem('chess-desktop-review'), null)
 })
 
 test('Lichess import submits PGN once and respects analysis availability', (t) => {
