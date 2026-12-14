@@ -30,7 +30,9 @@ test('review follows dynamic game and history links and ignores external links',
     'https://www.chess.com/game/live/42',
     `
     <a class="cc-button-component_x" style="border-radius: 5px" aria-label="Game Review" href="/analysis/game/live/42?tab=review">Game Review</a>
-    <a class="game-accuracy-review-button" href="https://example.org/analysis/game/live/44">Other</a>`,
+    <div style="pointer-events: none">
+      <a class="game-accuracy-review-button" href="https://example.org/analysis/game/live/44">Other</a>
+    </div>`,
   )
   const install = window.eval(`(${source('review.js')})`)
   const { document } = window
@@ -53,6 +55,7 @@ test('review follows dynamic game and history links and ignores external links',
   await Promise.resolve()
   assert.equal(buttons().length, 2)
   assert.equal(buttons()[1].textContent.trim(), 'Lichess')
+  assert.equal(window.getComputedStyle(buttons()[1]).pointerEvents, 'auto')
   assert.equal(buttons()[1].dataset.game, '/game/daily/45')
   history.remove()
   await Promise.resolve()

@@ -17,6 +17,8 @@ function _installReview(enabled, logo, colors) {
     }
     button[data-cd-review] svg { width: 1.15em; height: 1.15em; flex: none; }
     button[data-cd-review="compact"] {
+      /* The history cell disables pointer events so clicks reach the row link. */
+      pointer-events: auto;
       display: inline-flex; min-height: 28px; padding: 4px 9px;
       margin: 3px 0; font: 600 12px/1.3 system-ui, sans-serif; border-radius: 4px;
     }
