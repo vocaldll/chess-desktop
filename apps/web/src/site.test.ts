@@ -22,18 +22,14 @@ describe('public site links', () => {
     expect(contact).toBe(`contact@${site.domain}`)
   })
 
-  it('keeps download URLs aligned with electron-builder artifact names', () => {
-    const extensionPlaceholder = '$' + '{ext}'
-    const builderConfig = readFileSync(
-      resolve(import.meta.dirname, '../../desktop/electron-builder.yml'),
-      'utf8',
-    )
+  it('keeps download URLs aligned with packaged artifact names', () => {
+    const packaging = resolve(import.meta.dirname, '../../native/packaging')
+    const windows = readFileSync(resolve(packaging, 'windows.mjs'), 'utf8')
+    const linux = readFileSync(resolve(packaging, 'linux.mjs'), 'utf8')
 
-    expect(builderConfig).toContain(`artifactName: Chess-Desktop-Setup.${extensionPlaceholder}`)
-    expect(builderConfig).toContain(
-      `artifactName: Chess-Desktop-${'$'}{arch}.${extensionPlaceholder}`,
-    )
-    expect(builderConfig).toMatch(/arch:\s+- x64\s+- arm64/g)
+    expect(windows).toContain("'Chess-Desktop-Setup.exe'")
+    expect(linux).toContain(`\`Chess-Desktop-${'$'}{name}.AppImage\``)
+    expect(linux).toMatch(/name: 'x86_64'[\s\S]*name: 'arm64'/)
     expect(downloadWindows).toBe(`${latestRelease}/download/Chess-Desktop-Setup.exe`)
     expect(downloadLinuxX64).toBe(`${latestRelease}/download/Chess-Desktop-x86_64.AppImage`)
     expect(downloadLinuxArm64).toBe(`${latestRelease}/download/Chess-Desktop-arm64.AppImage`)

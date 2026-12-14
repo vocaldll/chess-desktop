@@ -142,7 +142,7 @@ FunctionEnd
   ${AndIf} $1 != ""
   ${AndIf} ${FileExists} "$0\${UNINSTALLER}"
     DetailPrint "Removing the previous version of ${PRODUCT_NAME}"
-    ; The uninstaller deletes its own folder, so run a copy. Electron's app data stays for the native app to import.
+    ; The uninstaller deletes its own folder, so run a copy.
     CopyFiles /SILENT "$0\${UNINSTALLER}" "$PLUGINSDIR\electron-uninstall.exe"
     !if "${MODE}" == "/allusers"
       ExecShellWait "runas" "$PLUGINSDIR\electron-uninstall.exe" '/S --updated /allusers _?=$0'
