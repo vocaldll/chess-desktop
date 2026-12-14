@@ -3,6 +3,8 @@
 mod activity;
 mod awake;
 mod close;
+#[cfg(not(target_os = "macos"))]
+mod context_menu;
 mod discord;
 mod failure;
 mod instance;
@@ -65,6 +67,8 @@ enum PageEvent {
     #[cfg(not(target_os = "macos"))]
     Failed(String),
     Link(String),
+    #[cfg(not(target_os = "macos"))]
+    OpenInBrowser(String),
     SignInHelp(sign_in::Provider),
     Shortcut(shortcuts::Command),
     Review {
@@ -186,6 +190,8 @@ impl Page {
         let popup_sender = sender.clone();
         let download_sender = sender.clone();
         #[cfg(not(target_os = "macos"))]
+        let menu_sender = sender.clone();
+        #[cfg(not(target_os = "macos"))]
         let failure_sender = sender.clone();
         // Only the document-start click listener gets this prefix. Page IPC also carries PGNs.
         let link_prefix = format!("link:{}:", uuid::Uuid::new_v4());
@@ -283,6 +289,10 @@ impl Page {
                 settings.set_hardware_acceleration_policy(HardwareAccelerationPolicy::Never);
             }
         }
+        #[cfg(target_os = "windows")]
+        context_menu::bind(view.raw(), menu_sender)?;
+        #[cfg(target_os = "linux")]
+        context_menu::bind(view.raw(), menu_sender);
         #[cfg(target_os = "macos")]
         shortcuts::bind_webview(view.raw(), key_sender, shortcuts, cx)?;
         #[cfg(not(target_os = "macos"))]
@@ -349,6 +359,8 @@ impl Page {
                     | PageEvent::Review { .. }
                         if desktop.tour.is_some() => {}
                     PageEvent::Link(url) => desktop.open_link(site, url, window, cx),
+                    #[cfg(not(target_os = "macos"))]
+                    PageEvent::OpenInBrowser(url) => desktop.open_in_browser(&url, cx),
                     PageEvent::Shortcut(command) => {
                         if desktop.active == site {
                             desktop.run_shortcut(command, window, cx);

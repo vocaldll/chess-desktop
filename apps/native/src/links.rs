@@ -5,16 +5,22 @@ use crate::{Desktop, Site};
 
 pub const REPOSITORY_URL: &str = "https://github.com/vocaldll/chess-desktop";
 
-fn external(site: Site, address: &str) -> Option<Url> {
+pub fn web_url(address: &str) -> Option<Url> {
     let url = Url::parse(address).ok()?;
-    if site.allows(address) || !url.username().is_empty() || url.password().is_some() {
+    let credentials = !url.username().is_empty() || url.password().is_some();
+    (matches!(url.scheme(), "http" | "https") && url.host_str().is_some() && !credentials)
+        .then_some(url)
+}
+
+fn external(site: Site, address: &str) -> Option<Url> {
+    if site.allows(address) {
         return None;
     }
-    match url.scheme() {
-        "http" | "https" if url.host_str().is_some() => Some(url),
-        "mailto" if !url.path().is_empty() => Some(url),
-        _ => None,
-    }
+    web_url(address).or_else(|| {
+        Url::parse(address)
+            .ok()
+            .filter(|url| url.scheme() == "mailto" && !url.path().is_empty())
+    })
 }
 
 impl Desktop {
@@ -32,6 +38,13 @@ impl Desktop {
         if site.allows(&address) {
             let _ = view.read(cx).raw().load_url(&address);
         } else if let Some(url) = external(site, &address) {
+            cx.open_url(url.as_str());
+        }
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    pub fn open_in_browser(&self, address: &str, cx: &mut Context<Self>) {
+        if let Some(url) = web_url(address) {
             cx.open_url(url.as_str());
         }
     }
