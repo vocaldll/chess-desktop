@@ -10,9 +10,16 @@ use std::{
 use anyhow::{Context as _, Result, bail, ensure};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use gpui_kit::{
-    App, Context, Entity,
-    component::{Disableable, Sizable, button::Button},
+    AnyElement, App, Context, Entity,
+    component::{
+        Disableable, Icon, IconName, Sizable,
+        button::{Button, ButtonCustomVariant, ButtonVariants},
+        h_flex,
+        spinner::Spinner,
+        tooltip::Tooltip,
+    },
     prelude::*,
+    px, rgb,
 };
 use semver::Version;
 use sha2::{Digest, Sha512};
@@ -289,9 +296,52 @@ impl Desktop {
         cx.notify();
     }
 
-    pub fn update_ready(&self) -> Option<&Version> {
+    pub fn update_pill(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         match &self.update_status {
-            Status::Ready(version) => Some(version),
+            Status::Downloading(version) => Some(
+                h_flex()
+                    .id("updating")
+                    .h(px(24.))
+                    .px(px(10.))
+                    .gap(px(6.))
+                    .rounded(px(12.))
+                    .bg(rgb(0x1c1c1c))
+                    .text_size(px(12.))
+                    .text_color(rgb(0x9a9a9a))
+                    .child(Spinner::new().with_size(px(12.)))
+                    .child("Updating…")
+                    .tooltip({
+                        let tooltip = format!("Downloading version {version}");
+                        move |window, cx| Tooltip::new(tooltip.clone()).build(window, cx)
+                    })
+                    .into_any_element(),
+            ),
+            Status::Ready(version) => Some(
+                Button::new("restart-to-update")
+                    .custom(
+                        ButtonCustomVariant::new(cx)
+                            .color(rgb(0x1c1c1c).into())
+                            .foreground(rgb(0xa6d57f).into())
+                            .hover(rgb(0x252525).into())
+                            .active(rgb(0x202020).into()),
+                    )
+                    .small()
+                    .rounded(px(12.))
+                    .px(px(10.))
+                    .child(
+                        h_flex()
+                            .gap(px(6.))
+                            .text_size(px(12.))
+                            .child(Icon::new(IconName::RotateCw).with_size(px(12.)))
+                            .child("Restart to update"),
+                    )
+                    .tooltip(format!("Restart to update to version {version}"))
+                    .cursor_pointer()
+                    .on_click(
+                        cx.listener(|this, _, window, cx| this.request_exit(true, window, cx)),
+                    )
+                    .into_any_element(),
+            ),
             _ => None,
         }
     }

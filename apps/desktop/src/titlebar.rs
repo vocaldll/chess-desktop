@@ -367,19 +367,7 @@ impl Desktop {
             .occlude()
             .gap_2()
             .pr_2()
-            .when_some(self.update_ready(), |actions, version| {
-                actions.child(
-                    Button::new("restart-to-update")
-                        .small()
-                        .primary()
-                        .cursor_pointer()
-                        .label("Restart to update")
-                        .tooltip(format!("Restart to update to version {version}"))
-                        .on_click(
-                            cx.listener(|this, _, window, cx| this.request_exit(true, window, cx)),
-                        ),
-                )
-            })
+            .children(self.update_pill(cx))
             .child(
                 icon_button("Settings", IconName::Settings)
                     .cursor_pointer()
