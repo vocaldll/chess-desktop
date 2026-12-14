@@ -33,7 +33,7 @@ chmod +x Chess-Desktop-x86_64.AppImage
 ./Chess-Desktop-x86_64.AppImage
 ```
 
-**Upgrading from 0.x** · Version 1.0 uses Rust and GPUI. Sign in again and set your preferences in the new app. If you normally use Google, Apple or Facebook for Chess.com, add a password in your Chess.com account settings first.
+**Upgrading from 0.x** · Version 1.0 uses Rust and GPUI. Sign in again and set your preferences in the new app.
 
 ## Help and privacy
 
