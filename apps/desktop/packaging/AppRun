@@ -8,4 +8,6 @@ source "$APPDIR/apprun-hooks/linuxdeploy-plugin-gstreamer.sh"
 export LD_LIBRARY_PATH="$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export GIO_MODULE_DIR="$APPDIR/usr/lib/gio/modules"
 export WEBKIT_INJECTED_BUNDLE_PATH="$APPDIR/usr/lib/$(uname -m)-linux-gnu/webkit2gtk-4.1/injected-bundle"
+# The DMA-BUF renderer leaves pages blank on NVIDIA and virtual GPUs, and gains little under X11.
+export WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER:-1}"
 exec "$APPDIR/usr/bin/chess-desktop" "$@"
