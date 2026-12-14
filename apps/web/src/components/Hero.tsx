@@ -14,7 +14,8 @@ export default function Hero() {
           Chess <em>Desktop</em>
         </h1>
         <p className="intro">
-          Play on Chess.com and Lichess in one free, open-source app for Windows and Linux.
+          Play on Chess.com and Lichess in one free, open-source app for Windows and Linux.{' '}
+          <span className="whitespace-nowrap">Written in Rust with GPUI.</span>
         </p>
         <div className="hero-actions" data-nosnippet="">
           <DownloadButton />
