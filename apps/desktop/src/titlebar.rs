@@ -422,9 +422,7 @@ impl Site {
     }
 }
 
-// Every dialog covers the window with a drag area, which hides the title bar's
-// minimize, maximize and close buttons from hit testing. This copy is layered above
-// dialogs so the window stays controllable while one is open.
+// The dialog's drag area blocks hit testing on the title bar's built-in controls.
 fn raised_window_controls(window: &Window, cx: &Context<Desktop>) -> impl IntoElement {
     let desktop = cx.entity();
     let theme = cx.theme();
@@ -471,6 +469,8 @@ fn raised_window_controls(window: &Window, cx: &Context<Desktop>) -> impl IntoEl
             .top_0()
             .right_0()
             .h(HEIGHT)
+            // Match the built-in controls' inset above the title bar's bottom border.
+            .pb_px()
             .child(control(
                 "raised-minimize",
                 IconName::WindowMinimize,
@@ -515,6 +515,8 @@ impl Render for Desktop {
             },
         );
         let title_bar_shown = !fullscreen || self.address.focus_handle(cx).is_focused(window);
+        let raise_controls =
+            !fullscreen && !cfg!(target_os = "macos") && window.has_active_dialog(cx);
         let root = div()
             .flex()
             .flex_col()
@@ -523,12 +525,13 @@ impl Render for Desktop {
             .text_color(cx.theme().foreground)
             .text_sm()
             .when(title_bar_shown, |root| {
-                root.child(self.title_bar(window, cx))
+                root.child(self.title_bar(window, cx).when(raise_controls, |bar| {
+                    bar.window_controls(false).pr(TITLE_BAR_HEIGHT * 3.)
+                }))
             })
-            .when(
-                !fullscreen && !cfg!(target_os = "macos") && window.has_active_dialog(cx),
-                |root| root.child(raised_window_controls(window, cx)),
-            )
+            .when(raise_controls, |root| {
+                root.child(raised_window_controls(window, cx))
+            })
             .when_some(self.error.clone(), |root, message| {
                 root.child(
                     h_flex()
