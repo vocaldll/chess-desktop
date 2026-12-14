@@ -1,46 +1,55 @@
 <div align="center">
 
-<img src="apps/web/static/android-chrome-192x192.png" width="72" alt="" />
+<img src="apps/web/static/android-chrome-192x192.png" width="90" alt="" />
 
 # Chess Desktop
 
-A free, open-source app for Chess.com and Lichess on Windows and Linux.
+**Play on Chess.com and Lichess in one desktop app.**
 
-[Windows installer](https://github.com/vocaldll/chess-desktop/releases/latest/download/Chess-Desktop-Setup.exe) · [Linux x64](https://github.com/vocaldll/chess-desktop/releases/latest/download/Chess-Desktop-x86_64.AppImage) · [Linux ARM64](https://github.com/vocaldll/chess-desktop/releases/latest/download/Chess-Desktop-arm64.AppImage)
+Free and open source for Windows and Linux. Written in Rust with [GPUI](https://www.gpui.rs/).
 
-[Website](https://chessdesktop.app) · [All releases](https://github.com/vocaldll/chess-desktop/releases)
+<br />
 
-<img src="docs/showcase.png" alt="Chess.com and the Lichess analysis board open in Chess Desktop" />
+[![Download for Windows](https://img.shields.io/badge/Windows-x64_%2B_ARM64_%C2%B7_Installer-0078d4?style=for-the-badge&labelColor=151515&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iI2ZmZmZmZiIgZD0iTTAgMy40NSA5Ljc1IDIuMXY5LjQ1SDB6bTEwLjk1LTEuNUwyNCAwdjExLjU1SDEwLjk1ek0wIDEyLjZoOS43NXY5LjQ1TDAgMjAuN3ptMTAuOTUgMEgyNFYyNGwtMTMuMDUtMS44eiIvPjwvc3ZnPg==)](https://github.com/vocaldll/chess-desktop/releases/latest/download/Chess-Desktop-Setup.exe)
+[![Download Linux x64](https://img.shields.io/badge/Linux-x64_%C2%B7_AppImage-FCC624?style=for-the-badge&labelColor=151515&logo=linux&logoColor=white)](https://github.com/vocaldll/chess-desktop/releases/latest/download/Chess-Desktop-x86_64.AppImage)
+[![Download Linux ARM64](https://img.shields.io/badge/Linux-ARM64_%C2%B7_AppImage-FCC624?style=for-the-badge&labelColor=151515&logo=linux&logoColor=white)](https://github.com/vocaldll/chess-desktop/releases/latest/download/Chess-Desktop-arm64.AppImage)
+
+[All releases](https://github.com/vocaldll/chess-desktop/releases) · [Website](https://chessdesktop.app)
+
+<br />
+
+<img src="docs/showcase.png" alt="Two Chess Desktop windows, one on Chess.com and one on Lichess" />
 
 </div>
 
-## Playing and reviewing games
+## What it does
 
-- Stay signed in to both sites and switch between them from the title bar.
-- Hide chat, ratings or your opponent’s identity. Number the arrows you draw to keep track of a line.
-- Adjust the volume, pin the window above other apps and customize keyboard shortcuts.
-- Get desktop notifications and optionally share your activity through Discord Rich Presence.
-- Choose **Review on Lichess** after a Chess.com game. This imports the game publicly with player names and ratings and requests computer analysis when available.
+- **Switch between Chess.com and Lichess** from the title bar and stay signed in to both.
+- **Review on Lichess** with one click from a finished Chess.com game or your game history. This imports the game publicly, including player names and ratings, and requests computer analysis when available.
+- **Hide distractions** by turning off chat, hiding both players’ ratings, or hiding your opponent’s name and avatar.
+- **Number your arrows** in the order you draw them on the board.
+- **Customize keyboard shortcuts** and use your mouse’s back and forward buttons to navigate.
+- **Adjust the volume** for Chess Desktop independently of your other apps.
+- **Keep the window on top** while you play. Chess Desktop also keeps your computer awake during games.
+- **Get desktop notifications** from either site.
+- **Share your activity on Discord** with optional Rich Presence.
+- **Download updates automatically** or check for new versions manually in Settings.
 
-## Installation
+## Installing
 
-**Windows** · Run the installer for x64 or ARM64. Setup installs Microsoft Edge WebView2 if needed. Windows SmartScreen may warn you because the installer is unsigned.
+**Windows** · Run the installer for x64 or ARM64. Setup installs Microsoft Edge WebView2 if needed. Windows SmartScreen may show a warning because the installer is unsigned.
 
-**Linux** · Download the AppImage for your processor. It includes WebKitGTK 4.1 and requires X11 or XWayland. Make the file executable in its properties or run the following in your download folder, substituting `arm64` for `x86_64` on ARM.
+**Linux** · Download the AppImage for x64 or ARM64, allow it to run as a program in the file’s properties, then double-click it. The AppImage includes WebKitGTK 4.1 and requires X11 or XWayland.
 
-```sh
-chmod +x Chess-Desktop-x86_64.AppImage
-./Chess-Desktop-x86_64.AppImage
-```
+> [!NOTE]
+> **Upgrading from 0.x?** Version 1.0 replaces the Electron app. You’ll need to sign in again and set your preferences in the new app.
 
-**Upgrading from 0.x** · Version 1.0 uses Rust and GPUI. Sign in again and set your preferences in the new app.
+## Questions or problems
 
-## Help and privacy
+Found a bug or want something added? [Open an issue](https://github.com/vocaldll/chess-desktop/issues) or write to [contact@chessdesktop.app](mailto:contact@chessdesktop.app).
 
-[Report an issue](https://github.com/vocaldll/chess-desktop/issues) or email [contact@chessdesktop.app](mailto:contact@chessdesktop.app).
-
-You can turn off anonymous crash reporting during setup or under **Settings → Privacy**. See the [privacy details](PRIVACY.md) for what a report contains.
+You can turn off anonymous crash reporting during setup or in **Settings → Privacy**. See the [privacy details](PRIVACY.md) for what Chess Desktop shares with Sentry, Lichess, and Discord.
 
 ---
 
-<sub>Independent of Chess.com and Lichess. All trademarks belong to their owners. Released under the [MIT License](LICENSE).</sub>
+<sub>Not affiliated with Chess.com or Lichess. All trademarks belong to their owners. Released under the [MIT License](LICENSE).</sub>
