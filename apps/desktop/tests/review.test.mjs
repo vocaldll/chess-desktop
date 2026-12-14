@@ -92,7 +92,7 @@ test('history resumes only the requested game and closes only its own Share dial
   assert.deepEqual(messages, [pgn, pgn])
 })
 
-test('Lichess import submits PGN once and respects analysis availability', (t) => {
+test('Lichess import submits PGN once and respects analysis availability', async (t) => {
   for (const disabled of [false, true]) {
     const window = page(
       t,
@@ -103,20 +103,26 @@ test('Lichess import submits PGN once and respects analysis availability', (t) =
     const form = window.document.querySelector('form')
     const analysis = form.querySelector('input')
     analysis.disabled = disabled
-    let count = 0
-    form.addEventListener('submit', (event) => {
-      event.preventDefault()
-      count++
-    })
-    assert.equal(submit(pgn), true)
-    assert.equal(form.querySelector('textarea').value, pgn)
-    assert.equal(analysis.checked, !disabled)
-    assert.equal(count, 1)
+    if (disabled) form.enctype = 'multipart/form-data'
+    const messages = []
+    const requests = []
+    window.ipc = { postMessage: (value) => messages.push(value) }
+    window.fetch = async (url, options) => {
+      requests.push({ url, ...options })
+      return { ok: true, url: 'https://lichess.org/AbCd1234' }
+    }
+    await submit(pgn)
+    assert.deepEqual(messages, ['https://lichess.org/AbCd1234'])
+    assert.equal(requests[0].url, 'https://lichess.org/import')
+    assert.equal(requests[0].method, 'POST')
+    assert.equal(requests[0].body.get('pgn'), pgn)
+    assert.equal(requests[0].body.has('analyse'), !disabled)
     form.method = 'get'
-    assert.equal(submit(pgn), false)
+    await submit(pgn)
     form.method = 'post'
     form.action = 'https://example.org/import'
-    assert.equal(submit(pgn), false)
-    assert.equal(count, 1)
+    await submit(pgn)
+    assert.equal(requests.length, 1)
+    assert.deepEqual(messages.slice(1), ['', ''])
   }
 })

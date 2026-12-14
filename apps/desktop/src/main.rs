@@ -76,6 +76,7 @@ enum PageEvent {
     SignInHelp(sign_in::Provider),
     Shortcut(shortcuts::Command),
     ReviewRequested(String),
+    ImportResult(String),
     Review {
         game: String,
         pgn: String,
@@ -262,6 +263,8 @@ impl Page {
                 } else {
                     let _ = ipc_sender.try_send(PageEvent::Link(address.to_owned()));
                 }
+            } else if site == Site::Lichess && origin == review::IMPORT_URL {
+                let _ = ipc_sender.try_send(PageEvent::ImportResult(request.into_body()));
             } else if site == Site::ChessCom
                 && let Some(game) = review::game_id(&origin)
             {
@@ -411,6 +414,7 @@ impl Page {
                     PageEvent::Downloaded { path, success } => {
                         desktop.notify_download(path.as_deref(), success, cx);
                     }
+                    PageEvent::ImportResult(url) => desktop.import_result(&url, cx),
                     PageEvent::ReviewRequested(url) => {
                         if desktop.active == site && desktop.settings.review_on_lichess {
                             let view = desktop.pages[&site].view.read(cx).raw();
@@ -618,11 +622,21 @@ impl Desktop {
     }
 
     fn select(&mut self, site: Site, window: &mut Window, cx: &mut Context<Self>) {
+        self.select_at(site, None, window, cx);
+    }
+
+    fn select_at(
+        &mut self,
+        site: Site,
+        url: Option<&str>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if site != Site::Lichess {
             self.import = None;
         }
         self.address_hint = None;
-        if let Err(error) = self.show(site, window, cx) {
+        if let Err(error) = self.show(site, url, window, cx) {
             eprintln!("Failed to open {}: {error:#}", site.name());
             self.error = Some(format!(
                 "Could not open {}. Select it to retry.",
@@ -640,11 +654,18 @@ impl Desktop {
         cx.notify();
     }
 
-    fn show(&mut self, site: Site, window: &mut Window, cx: &mut Context<Self>) -> Result<()> {
+    fn show(
+        &mut self,
+        site: Site,
+        url: Option<&str>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Result<()> {
         if let std::collections::hash_map::Entry::Vacant(entry) = self.pages.entry(site) {
             entry.insert(Page::open(
                 site,
-                self.unloaded.get(&site).map_or(site.home(), String::as_str),
+                url.or_else(|| self.unloaded.get(&site).map(String::as_str))
+                    .unwrap_or(site.home()),
                 self.startup_acceleration,
                 self.settings.notifications_enabled,
                 self.shortcuts.clone(),
@@ -652,6 +673,8 @@ impl Desktop {
                 cx,
             )?);
             self.unloaded.remove(&site);
+        } else if let Some(url) = url {
+            self.pages[&site].view.read(cx).raw().load_url(url)?;
         }
         if self.active != site {
             if let Some(previous) = self.pages.get(&self.active) {

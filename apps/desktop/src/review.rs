@@ -1,10 +1,10 @@
 use std::time::{Duration, Instant};
 
-use gpui_kit::{Context, FutureExt, Task, Window, component::WindowExt};
+use gpui_kit::{Context, Task, Window, component::WindowExt};
 
 use crate::{Desktop, Site, palette::palette};
 
-const IMPORT_URL: &str = "https://lichess.org/paste";
+pub const IMPORT_URL: &str = "https://lichess.org/paste";
 pub const MAX_PGN: usize = 1_000_000;
 
 #[derive(Default)]
@@ -57,7 +57,6 @@ impl Request {
 
 pub struct Import {
     pgn: Option<String>,
-    failed: async_channel::Sender<()>,
     _timeout: Task<()>,
 }
 
@@ -134,36 +133,44 @@ impl Desktop {
             cx.notify();
             return;
         }
-        self.select(Site::Lichess, window, cx);
+        self.select_at(Site::Lichess, Some(IMPORT_URL), window, cx);
         if self.active != Site::Lichess {
             return;
         }
-        let view = self.pages[&Site::Lichess].view.read(cx);
-        if view.raw().load_url(IMPORT_URL).is_err() {
-            self.error = Some("Could not open the Lichess import page.".into());
-            return;
-        }
-        let (failed, failure) = async_channel::bounded(1);
         let timeout = cx.spawn(async move |desktop, cx| {
-            let result = failure
-                .recv()
-                .with_timeout(Duration::from_secs(20), cx.background_executor())
+            cx.background_executor()
+                .timer(Duration::from_secs(20))
                 .await;
             let _ = desktop.update(cx, |this, cx| {
                 this.import = None;
-                this.error = Some(if result.is_ok() {
-                    "Could not submit the Lichess import form.".into()
-                } else {
-                    "Lichess import timed out. Check the page before trying again.".into()
-                });
+                this.error =
+                    Some("Lichess import timed out. Check the page before trying again.".into());
                 cx.notify();
             });
         });
         self.import = Some(Import {
             pgn: Some(pgn),
-            failed,
             _timeout: timeout,
         });
+    }
+
+    pub fn import_result(&mut self, url: &str, cx: &mut Context<Self>) {
+        let Some(Import { pgn: None, .. }) = &self.import else {
+            return;
+        };
+        let view = self.pages[&Site::Lichess].view.read(cx).raw();
+        if view.url().ok().as_deref() != Some(IMPORT_URL) {
+            return;
+        }
+        if is_imported_game(url) {
+            let script = format!("location.replace({})", serde_json::to_string(url).unwrap());
+            if view.evaluate_script(&script).is_ok() {
+                return;
+            }
+        }
+        self.import = None;
+        self.error = Some("Could not submit the Lichess import form.".into());
+        cx.notify();
     }
 
     pub fn import_loaded(&mut self, url: &str, cx: &mut Context<Self>) {
@@ -190,15 +197,7 @@ impl Desktop {
             include_str!("import.js"),
             serde_json::to_string(&pgn).unwrap()
         );
-        let failed = import.failed.clone();
-        if view
-            .evaluate_script_with_callback(&script, move |result| {
-                if result != "true" {
-                    let _ = failed.try_send(());
-                }
-            })
-            .is_err()
-        {
+        if view.evaluate_script(&script).is_err() {
             self.import = None;
             self.error = Some("Could not submit the Lichess import form.".into());
         }
