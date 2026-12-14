@@ -8,7 +8,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "node apps/desktop/dev.mjs",
+    "dev": "pnpm dev:desktop",
+    "dev:desktop": "node apps/desktop/dev.mjs",
     "dev:web": "pnpm --filter @chess-desktop/web dev",
     "build:web": "pnpm --filter @chess-desktop/web build",
     "package:desktop": "node apps/desktop/packaging/build.mjs",
