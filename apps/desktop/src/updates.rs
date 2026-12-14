@@ -10,9 +10,9 @@ use std::{
 use anyhow::{Context as _, Result, bail, ensure};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use gpui_kit::{
-    AnyElement, App, AssetSource, Context, Entity, assets,
+    AnyElement, App, AssetSource, Context, Entity, FontWeight, SharedString, assets,
     component::{
-        Disableable, Icon, IconName, Sizable,
+        Icon, IconName, Sizable,
         button::{Button, ButtonCustomVariant, ButtonVariants},
         h_flex,
         spinner::Spinner,
@@ -27,7 +27,7 @@ use sha2::{Digest, Sha512};
 
 use crate::{Desktop, links::REPOSITORY_URL};
 
-assets::icon_assets!(UpdateIcons, [Download]);
+assets::icon_assets!(UpdateIcons, [Download, RefreshCw]);
 
 const CHECK_DELAY: Duration = Duration::from_secs(10);
 const CHECK_INTERVAL: Duration = Duration::from_secs(60 * 60);
@@ -334,42 +334,29 @@ impl Desktop {
 
     pub fn update_pill(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         match &self.update_status {
-            Status::Downloading(version) => Some(
-                h_flex()
-                    .id("updating")
-                    .h(px(24.))
-                    .px(px(10.))
-                    .gap(px(6.))
-                    .rounded(px(12.))
-                    .text_size(px(12.))
-                    .min_w_0()
-                    .text_color(rgb(0x9a9a9a))
-                    .child(div().flex_none().child(Spinner::new().with_size(px(12.))))
-                    .child(div().min_w_0().truncate().child("Updating…"))
-                    .tooltip({
-                        let tooltip = format!("Downloading version {version}");
-                        move |window, cx| Tooltip::new(tooltip.clone()).build(window, cx)
-                    })
-                    .into_any_element(),
-            ),
-            Status::Found(release) => {
-                let icon = UpdateIcons
-                    .load(&assets::IconName::Download.path())
-                    .ok()
-                    .flatten()
-                    .map_or_else(Icon::default, |data| Icon::default().data(&data));
-                Some(
-                    pill_button("download-update", icon, "Download update", cx)
-                        .tooltip(format!("Download version {}", release.version))
-                        .on_click(cx.listener(|this, _, _, cx| this.start_update_download(cx)))
-                        .into_any_element(),
+            Status::Downloading(version) => Some(busy_pill(
+                "updating",
+                "Updating…",
+                format!("Downloading version {version}"),
+            )),
+            Status::Found(release) => Some(
+                pill_button(
+                    "download-update",
+                    asset_icon(assets::IconName::Download),
+                    "Download update",
+                    true,
+                    cx,
                 )
-            }
+                .tooltip(format!("Download version {}", release.version))
+                .on_click(cx.listener(|this, _, _, cx| this.start_update_download(cx)))
+                .into_any_element(),
+            ),
             Status::Ready(version) => Some(
                 pill_button(
                     "restart-to-update",
                     Icon::new(IconName::RotateCw),
                     "Restart to update",
+                    true,
                     cx,
                 )
                 .tooltip(format!("Restart to update to version {version}"))
@@ -381,12 +368,43 @@ impl Desktop {
     }
 }
 
-fn pill_button(id: &'static str, icon: Icon, label: &'static str, cx: &App) -> Button {
+fn asset_icon(name: assets::IconName) -> Icon {
+    UpdateIcons
+        .load(&name.path())
+        .ok()
+        .flatten()
+        .map_or_else(Icon::default, |data| Icon::default().data(&data))
+}
+
+fn busy_pill(id: &'static str, label: &'static str, tooltip: String) -> AnyElement {
+    h_flex()
+        .id(id)
+        .h(px(24.))
+        .px(px(10.))
+        .gap(px(6.))
+        .rounded(px(12.))
+        .text_size(px(12.))
+        .font_weight(FontWeight::NORMAL)
+        .min_w_0()
+        .text_color(rgb(0x9a9a9a))
+        .child(div().flex_none().child(Spinner::new().with_size(px(12.))))
+        .child(div().min_w_0().truncate().child(label))
+        .tooltip(move |window, cx| Tooltip::new(tooltip.clone()).build(window, cx))
+        .into_any_element()
+}
+
+fn pill_button(
+    id: &'static str,
+    icon: Icon,
+    label: impl Into<SharedString>,
+    accent: bool,
+    cx: &App,
+) -> Button {
     Button::new(id)
         .custom(
             ButtonCustomVariant::new(cx)
                 .color(transparent_black())
-                .foreground(rgb(0xa6d57f).into())
+                .foreground(rgb(if accent { 0xa6d57f } else { 0xbababa }).into())
                 .hover(rgb(0x1c1c1c).into())
                 .active(rgb(0x181818).into()),
         )
@@ -400,60 +418,70 @@ fn pill_button(id: &'static str, icon: Icon, label: &'static str, cx: &App) -> B
                 .min_w_0()
                 .gap(px(6.))
                 .text_size(px(12.))
+                .font_weight(FontWeight::NORMAL)
                 .child(icon.with_size(px(12.)).flex_none())
-                .child(div().min_w_0().truncate().child(label)),
+                .child(div().min_w_0().truncate().child(label.into())),
         )
 }
 
-pub fn button(desktop: &Entity<Desktop>, cx: &App) -> Button {
-    let status = &desktop.read(cx).update_status;
-    let (label, tooltip) = match status {
-        Status::Idle => (
-            "Check for updates".into(),
-            "Check GitHub for a new release".into(),
-        ),
-        Status::Checking => ("Checking…".into(), "Checking for updates".into()),
-        Status::Current => ("Up to date".into(), "Check again".into()),
-        Status::Downloading(version) => (
-            "Downloading…".into(),
-            format!("Downloading version {version}"),
-        ),
-        Status::Ready(version) => (
-            "Restart to update".into(),
-            format!("Restart to update to version {version}"),
-        ),
-        Status::Found(release) => (
-            format!("Download v{}", release.version),
-            format!("Download and install version {}", release.version),
-        ),
-        Status::Available(version) => (
-            format!("View v{version}"),
-            "Open the latest release on GitHub".into(),
-        ),
-        Status::Failed => ("Try again".into(), "Couldn’t update".into()),
-    };
-    let busy = matches!(status, Status::Checking | Status::Downloading(_));
-    let ready = matches!(status, Status::Ready(_));
-    let found = matches!(status, Status::Found(_));
+pub fn button(desktop: &Entity<Desktop>, cx: &App) -> AnyElement {
+    let id = "check-for-updates";
+    let (icon, label, tooltip, accent): (_, SharedString, SharedString, _) =
+        match &desktop.read(cx).update_status {
+            Status::Checking => {
+                return busy_pill(id, "Checking…", "Checking for updates".into());
+            }
+            Status::Downloading(version) => {
+                return busy_pill(id, "Downloading…", format!("Downloading version {version}"));
+            }
+            Status::Idle => (
+                asset_icon(assets::IconName::RefreshCw),
+                "Check for updates".into(),
+                "Check GitHub for a new release".into(),
+                false,
+            ),
+            Status::Current => (
+                Icon::new(IconName::CircleCheck),
+                "Up to date".into(),
+                "Check again".into(),
+                false,
+            ),
+            Status::Ready(version) => (
+                Icon::new(IconName::RotateCw),
+                "Restart to update".into(),
+                format!("Restart to update to version {version}").into(),
+                true,
+            ),
+            Status::Found(release) => (
+                asset_icon(assets::IconName::Download),
+                format!("Download v{}", release.version).into(),
+                format!("Download and install version {}", release.version).into(),
+                true,
+            ),
+            Status::Available(version) => (
+                Icon::new(IconName::ExternalLink),
+                format!("View v{version}").into(),
+                "Open the latest release on GitHub".into(),
+                true,
+            ),
+            Status::Failed => (
+                Icon::new(IconName::CircleAlert),
+                "Try again".into(),
+                "Couldn’t update".into(),
+                false,
+            ),
+        };
     let desktop = desktop.clone();
-    Button::new("check-for-updates")
-        .outline()
-        .small()
-        .label(label)
+    pill_button(id, icon, label, accent, cx)
         .tooltip(tooltip)
-        .disabled(busy)
-        .when(!busy, |button| button.cursor_pointer())
         .on_click(move |_, window, cx| {
-            desktop.update(cx, |this, cx| {
-                if ready {
-                    this.request_exit(true, window, cx);
-                } else if found {
-                    this.start_update_download(cx);
-                } else {
-                    this.check_for_updates(true, cx);
-                }
+            desktop.update(cx, |this, cx| match this.update_status {
+                Status::Ready(_) => this.request_exit(true, window, cx),
+                Status::Found(_) => this.start_update_download(cx),
+                _ => this.check_for_updates(true, cx),
             })
         })
+        .into_any_element()
 }
 
 #[cfg(test)]
