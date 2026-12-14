@@ -2,10 +2,10 @@ use std::sync::Arc;
 
 use gpui_kit::{
     Context, Div, Entity, FontWeight, Image, ImageFormat, MouseButton, Role, Window,
+    base::{Checkbox, CheckboxIndicator, CheckboxState},
     component::{
         Icon, IconName,
         button::{Button, ButtonVariants},
-        checkbox::Checkbox,
         h_flex,
         slider::SliderState,
         v_flex,
@@ -359,23 +359,42 @@ impl Desktop {
             .on_click(cx.listener(|this, _, window, cx| this.finish_tour(window, cx)));
         if tour.step == Step::Welcome {
             let desktop = cx.entity();
+            let checked = self.volume_settings().anonymous_error_reporting;
+            let label = "Send anonymous crash reports";
             let crash_reports = Checkbox::new("crash-reports")
+                .checked(checked)
+                .accessibility_label(label)
+                .on_change(move |state, _, _, cx| {
+                    desktop.update(cx, |this, cx| {
+                        this.set_crash_reports(state == CheckboxState::Checked, cx)
+                    });
+                })
+                .flex()
+                .items_center()
+                .gap_2()
                 .cursor_pointer()
-                .checked(self.volume_settings().anonymous_error_reporting)
-                .label("Send anonymous crash reports")
-                .on_click(move |checked, _, cx| {
-                    desktop.update(cx, |this, cx| this.set_crash_reports(*checked, cx));
-                });
+                .text_color(rgb(palette().faint))
+                .hover(|style| style.text_color(rgb(palette().muted)))
+                .focus_visible(|style| style.text_color(rgb(palette().foreground)))
+                .child(
+                    CheckboxIndicator::new()
+                        .checked(checked)
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .size(px(14.))
+                        .rounded(px(3.))
+                        .border_1()
+                        .border_color(rgb(palette().faint))
+                        .when(checked, |indicator| {
+                            indicator.child(Icon::new(IconName::Check).size(px(10.)))
+                        }),
+                )
+                .child(label);
             v_flex()
                 .items_center()
                 .gap_4()
-                .child(
-                    div()
-                        .id("crash-reports-row")
-                        .opacity(0.4)
-                        .hover(|style| style.opacity(0.75))
-                        .child(crash_reports),
-                )
+                .child(crash_reports)
                 .child(skip)
         } else {
             h_flex()
