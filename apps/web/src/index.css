@@ -138,18 +138,19 @@ em {
   color: var(--color-ink-muted);
 }
 .download-trigger {
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
+  background: var(--color-ink);
+  color: var(--color-canvas);
   border-color: transparent;
   border-radius: 10px;
 }
 .download-trigger:hover {
-  background: #caf0aa;
+  background: #dedfe2;
 }
 
 .download-menu {
-  background: var(--color-ink);
-  color: var(--color-accent-ink);
+  background: var(--color-surface-2);
+  color: var(--color-ink);
+  border: 1px solid var(--color-line);
   border-radius: 12px;
   box-shadow: 0 16px 48px #0007;
 }
@@ -164,11 +165,16 @@ em {
   transition: background-color 120ms ease;
 }
 .download-option:hover {
-  background: rgba(17, 17, 17, 0.08);
+  background: var(--color-line);
 }
 .download-option:focus-visible {
-  outline-color: var(--color-accent-ink);
+  outline-color: var(--color-ink);
   outline-offset: -2px;
+}
+.download-option-icon,
+.download-format {
+  border: 1px solid var(--color-line);
+  background: var(--color-canvas);
 }
 .download-option-icon {
   display: flex;
@@ -177,22 +183,18 @@ em {
   width: 32px;
   height: 32px;
   flex-shrink: 0;
-  border: 1px solid rgba(17, 17, 17, 0.1);
   border-radius: 8px;
-  background: rgba(17, 17, 17, 0.07);
 }
 .download-option-detail {
   display: block;
   margin-top: 2px;
-  color: rgba(17, 17, 17, 0.6);
+  color: var(--color-ink-muted);
   font-size: 11px;
 }
 .download-format {
   padding: 4px 6px;
-  border: 1px solid rgba(17, 17, 17, 0.12);
   border-radius: 4px;
-  background: rgba(17, 17, 17, 0.05);
-  color: rgba(17, 17, 17, 0.66);
+  color: var(--color-ink-muted);
   font-family: var(--font-mono);
   font-size: 9px;
   font-weight: 600;
@@ -404,8 +406,7 @@ details a {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.site-header button:hover,
-.source-link:hover,
+.site-header button:not(.header-download):hover,
 .help:hover,
 summary:hover {
   color: var(--color-brand);
