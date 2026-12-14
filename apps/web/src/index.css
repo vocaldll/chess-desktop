@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "@chess-desktop/tokens/tokens.css";
+@import "./tokens.css";
 
 @theme {
   --color-canvas: var(--cd-background);
