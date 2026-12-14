@@ -1,7 +1,8 @@
 use std::fs;
 
 use gpui_kit::{
-    App, Bounds, Pixels, Size, WindowBounds, WindowOptions, component::TitleBar, point, px, size,
+    App, Bounds, Pixels, Size, WindowBounds, WindowDecorations, WindowOptions, component::TitleBar,
+    point, px, size,
 };
 use serde::{Deserialize, Serialize};
 
@@ -62,6 +63,7 @@ impl Session {
             window_min_size: Some(minimum_size()),
             window_bounds: Some(WindowBounds::centered(None, size(px(1280.), px(820.)), cx)),
             app_id: Some("chess-desktop".into()),
+            window_decorations: Some(WindowDecorations::Client),
             ..TitleBar::window_options()
         };
         if let Some(saved) = self.window
