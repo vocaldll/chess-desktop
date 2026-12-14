@@ -543,6 +543,9 @@ impl Render for Desktop {
                     bar.window_controls(false).pr(TITLE_BAR_HEIGHT * 3.)
                 });
                 if raise_bar {
+                    // The dialog backdrop below closes settings on any press past its own
+                    // 34px title bar allowance, which misses our taller bar and the Linux frame inset.
+                    let bar = div().flex().flex_col().flex_shrink_0().occlude().child(bar);
                     root.child(deferred(bar).with_priority(100))
                 } else {
                     root.child(bar)
