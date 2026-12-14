@@ -10,11 +10,12 @@ use gpui_kit::{
     },
     deferred, div,
     prelude::*,
-    px, rgb, svg,
+    px, rgb, svg, transparent_black,
 };
 
 use crate::{
     Desktop, Page, Site,
+    palette::palette,
     zoom::{self, Zoom},
 };
 
@@ -251,8 +252,8 @@ impl Desktop {
             .xsmall()
             .rounded(px(10.))
             .px(px(7.))
-            .bg(rgb(0x252525))
-            .text_color(rgb(0xbababa))
+            .bg(rgb(palette().control_hover))
+            .text_color(rgb(palette().icon))
             .cursor_pointer()
             .tooltip(label.clone())
             .accessibility_label(label)
@@ -263,7 +264,12 @@ impl Desktop {
                     .when_some(
                         TitleBarIcons.load(&icon.path()).ok().flatten(),
                         |row, data| {
-                            row.child(svg().data(&data).size(px(12.)).text_color(rgb(0xbababa)))
+                            row.child(
+                                svg()
+                                    .data(&data)
+                                    .size(px(12.))
+                                    .text_color(rgb(palette().icon)),
+                            )
                         },
                     )
                     .child(format!("{percent}%")),
@@ -310,14 +316,14 @@ impl Desktop {
             .max_w(gpui_kit::relative(0.52))
             .h(px(30.))
             .rounded_lg()
-            .bg(rgb(0x151515))
+            .bg(rgb(palette().field))
             .border_1()
             .border_color(rgb(if self.address_hint.is_some() {
-                0xa96448
+                palette().warning
             } else if focused {
-                0x626262
+                palette().border_focus
             } else {
-                0x202020
+                palette().border
             }))
             .px_1()
             .child(switcher)
@@ -345,7 +351,7 @@ impl Desktop {
                         .gap_1()
                         .pr_2()
                         .text_xs()
-                        .text_color(rgb(0xffb392))
+                        .text_color(rgb(palette().warning_foreground))
                         .child(Icon::new(IconName::CircleAlert).with_size(px(14.)))
                         .child(hint),
                 )
@@ -359,7 +365,8 @@ impl Desktop {
         let bar = TitleBar::new()
             .on_close_window(cx.listener(|this, _, window, cx| this.request_close(window, cx)))
             .h(HEIGHT)
-            .pl_0();
+            .pl_0()
+            .bg(transparent_black());
         if self.tour.is_some() {
             return bar;
         }
@@ -507,17 +514,17 @@ impl Render for Desktop {
                 });
             },
         );
+        let title_bar_shown = !fullscreen || self.address.focus_handle(cx).is_focused(window);
         let root = div()
             .flex()
             .flex_col()
             .size_full()
-            .bg(cx.theme().background)
+            .bg(palette().backdrop())
             .text_color(cx.theme().foreground)
             .text_sm()
-            .when(
-                !fullscreen || self.address.focus_handle(cx).is_focused(window),
-                |root| root.child(self.title_bar(window, cx)),
-            )
+            .when(title_bar_shown, |root| {
+                root.child(self.title_bar(window, cx))
+            })
             .when(
                 !fullscreen && !cfg!(target_os = "macos") && window.has_active_dialog(cx),
                 |root| root.child(raised_window_controls(window, cx)),
@@ -528,8 +535,8 @@ impl Render for Desktop {
                         .px_3()
                         .py_1()
                         .gap_2()
-                        .bg(rgb(0x231a16))
-                        .text_color(rgb(0xffc6ac))
+                        .bg(rgb(palette().alert_background))
+                        .text_color(rgb(palette().alert_foreground))
                         .text_sm()
                         .child(Icon::new(IconName::CircleAlert).small())
                         .child(div().flex_1().child(message))

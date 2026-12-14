@@ -1,4 +1,4 @@
-;(() => {
+function _showFind(colors) {
   const existing = document.querySelector('[data-chess-desktop-find]')
   if (existing?.shadowRoot) {
     existing.shadowRoot.querySelector('input').select()
@@ -11,11 +11,12 @@
   const root = host.attachShadow({ mode: 'open' })
   root.innerHTML = `
     <style>
-      form { display:flex; align-items:center; gap:4px; background:#161616; border:1px solid #444;
-        color:white; padding:6px; border-radius:9px; font:13px system-ui; box-shadow:0 3px 14px #0005 }
-      input,button { background:#252525; color:inherit; border:0; border-radius:5px; padding:6px }
+      :host { ${colors} }
+      form { display:flex; align-items:center; gap:4px; background:var(--surface); border:1px solid var(--border-strong);
+        color:var(--foreground); padding:6px; border-radius:9px; font:13px system-ui; box-shadow:0 3px 14px #0005 }
+      input,button { background:var(--control); color:inherit; border:0; border-radius:5px; padding:6px }
       button { cursor:pointer; min-width:28px }
-      input:invalid { outline:1px solid #de967b }
+      input:invalid { outline:1px solid var(--error-foreground) }
     </style>
     <form>
       <input placeholder="Find on page" aria-label="Find on page" autocomplete="off">
@@ -48,4 +49,4 @@
   }
   document.body.append(host)
   field.focus()
-})()
+}

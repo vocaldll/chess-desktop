@@ -15,6 +15,7 @@ mod loading;
 mod notice;
 mod notifications;
 mod onboarding;
+mod palette;
 mod review;
 mod session;
 mod settings;
@@ -44,7 +45,6 @@ use gpui_kit::{
     App, Entity, Focusable, NavigationDirection, Task, Window,
     component::{Theme, ThemeMode, input::InputState},
     prelude::*,
-    rgb,
 };
 use gpui_webview::WebView;
 use loading::LoadIndicator;
@@ -697,14 +697,7 @@ fn main() -> Result<ExitCode> {
         let settings = Settings::load();
         let session = session::Session::load();
         Theme::change(ThemeMode::Dark, None, cx);
-        Theme::update(cx, |theme| {
-            theme.background = rgb(0).into();
-            theme.title_bar = rgb(0).into();
-            // The dark theme draws the close button's hover as a red glyph on pink.
-            theme.danger = rgb(0xc42b1c).into();
-            theme.danger_active = rgb(0xa8261a).into();
-            theme.danger_foreground = rgb(0xffffff).into();
-        });
+        Theme::update(cx, |theme| palette::palette().apply(theme));
         cx.on_window_closed(|cx, _| cx.quit()).detach();
         let options = session.window_options(cx);
         let open = gpui_kit::open_window(options, cx, move |window, cx| {

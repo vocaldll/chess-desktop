@@ -15,7 +15,7 @@ use gpui_kit::{
     px, rgb,
 };
 
-use crate::{Desktop, Site, shortcuts::Command, volume};
+use crate::{Desktop, Site, palette::palette, shortcuts::Command, volume};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Step {
@@ -234,7 +234,7 @@ impl Desktop {
                                     .text_center()
                                     .line_height(px(22.))
                                     .text_size(px(15.))
-                                    .text_color(rgb(0xaaaaaa))
+                                    .text_color(rgb(palette().muted))
                                     .child(description),
                             ),
                     )
@@ -252,21 +252,25 @@ impl Desktop {
                     .role(Role::Button)
                     .aria_label(site.name())
                     .tab_index(0)
-                    .focus_visible(|style| style.border_color(rgb(0xffffff)))
+                    .focus_visible(|style| style.border_color(rgb(palette().focus_ring)))
                     .flex_1()
                     .h_full()
                     .items_center()
                     .justify_center()
                     .gap_3()
                     .rounded_xl()
-                    .bg(rgb(0x121212))
+                    .bg(rgb(palette().surface))
                     .border_1()
-                    .border_color(rgb(0x2a2a2a))
+                    .border_color(rgb(palette().border))
                     .when(selected == Some(site), |card| {
-                        card.border_color(rgb(0x666666))
+                        card.border_color(rgb(palette().border_focus))
                     })
                     .cursor_pointer()
-                    .hover(|style| style.bg(rgb(0x1e1e1e)).border_color(rgb(0xababab)))
+                    .hover(|style| {
+                        style
+                            .bg(rgb(palette().surface_hover))
+                            .border_color(rgb(palette().border_hover))
+                    })
                     .text_size(px(17.))
                     .font_weight(FontWeight::SEMIBOLD)
                     .child(site.mark(px(40.), cx))
@@ -292,14 +296,16 @@ impl Desktop {
                     .role(Role::Button)
                     .aria_label(site.name())
                     .tab_index(0)
-                    .focus_visible(|style| style.bg(rgb(0x505050)))
+                    .focus_visible(|style| style.bg(rgb(palette().focus)))
                     .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
                     .size(px(34.))
                     .justify_center()
                     .rounded_md()
                     .cursor_pointer()
-                    .when(tour.preview_site == site, |b| b.bg(rgb(0x323232)))
-                    .hover(|style| style.bg(rgb(0x292929)))
+                    .when(tour.preview_site == site, |b| {
+                        b.bg(rgb(palette().control_hover))
+                    })
+                    .hover(|style| style.bg(rgb(palette().control)))
                     .child(
                         site.mark(px(22.), cx)
                             .when(tour.preview_site != site, |icon| icon.opacity(0.5)),
@@ -317,12 +323,12 @@ impl Desktop {
             Site::Lichess => "/training",
         };
         bar = bar
-            .child(div().mx_2().w_px().h_5().bg(rgb(0x383838)))
+            .child(div().mx_2().w_px().h_5().bg(rgb(palette().border_strong)))
             .child(
                 h_flex()
                     .child(
                         div()
-                            .text_color(rgb(0xababab))
+                            .text_color(rgb(palette().muted))
                             .child(tour.preview_site.domain()),
                     )
                     .when(tour.step == Step::Address, |address| address.child(path)),
@@ -399,7 +405,7 @@ impl Desktop {
     fn shortcut_hint(&self, label: &'static str, command: Command) -> Div {
         h_flex()
             .gap_2()
-            .text_color(rgb(0xaaaaaa))
+            .text_color(rgb(palette().muted))
             .text_sm()
             .when_some(self.shortcuts.label(command), |row, key| {
                 row.child(label).child(
@@ -408,9 +414,9 @@ impl Desktop {
                         .py_0p5()
                         .rounded_md()
                         .border_1()
-                        .border_color(rgb(0x363636))
-                        .bg(rgb(0x181818))
-                        .text_color(rgb(0xe4e4e4))
+                        .border_color(rgb(palette().border_strong))
+                        .bg(rgb(palette().field))
+                        .text_color(rgb(palette().foreground))
                         .text_xs()
                         .child(key),
                 )
@@ -421,10 +427,10 @@ impl Desktop {
 fn panel() -> Div {
     h_flex()
         .w_full()
-        .bg(rgb(0x121212))
+        .bg(rgb(palette().surface))
         .rounded_xl()
         .border_1()
-        .border_color(rgb(0x303030))
+        .border_color(rgb(palette().border))
 }
 
 fn crest(tour: &Tour) -> Div {
@@ -443,9 +449,9 @@ fn crest(tour: &Tour) -> Div {
                 .gap_1()
                 .children([Step::Switch, Step::Address, Step::Settings].map(|step| {
                     let shade = if tour.step == step {
-                        0xeeeeee
+                        palette().foreground
                     } else {
-                        0x343434
+                        palette().border_strong
                     };
                     div().h(px(3.)).w(px(22.)).rounded_full().bg(rgb(shade))
                 })),

@@ -18,7 +18,9 @@ use gpui_kit::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Desktop, Page, Site, shortcuts,
+    Desktop, Page, Site,
+    palette::palette,
+    shortcuts,
     titlebar::{CenterOnPage, icon_button},
     volume::{self, Volume},
     zoom::{SiteZoom, Zoom},
@@ -246,7 +248,7 @@ impl Desktop {
                         .cursor_pointer()
                         .checked(checked)
                         .accessibility_label(label)
-                        .color(rgb(0x639f40))
+                        .color(rgb(palette().accent_fill))
                         .on_change(move |value, window, cx| {
                             desktop.update(cx, |this, cx| {
                                 let mut next = this.settings;
@@ -433,7 +435,7 @@ impl Desktop {
                                     .cursor_pointer()
                                     .checked(desktop.read(cx).simulating_update())
                                     .accessibility_label("Simulate update")
-                                    .color(rgb(0x639f40))
+                                    .color(rgb(palette().accent_fill))
                                     .on_change(move |value, _, cx| {
                                         desktop.update(cx, |this, cx| {
                                             this.simulate_update(*value, cx)
@@ -521,7 +523,7 @@ impl Desktop {
                                 .items_center()
                                 .justify_center()
                                 .rounded_md()
-                                .hover(|style| style.bg(rgb(0x202020)))
+                                .hover(|style| style.bg(rgb(palette().control)))
                                 .child(Icon::new(IconName::Close).small())
                         }))),
                 )
@@ -563,7 +565,7 @@ fn section(title: &'static str, rows: Div, cx: &App) -> impl IntoElement {
 }
 
 fn card(rows: Div) -> Div {
-    rows.rounded_lg().bg(rgb(0x141414)).px_3().py_1()
+    rows.rounded_lg().bg(rgb(palette().surface)).px_3().py_1()
 }
 
 fn setting_row(

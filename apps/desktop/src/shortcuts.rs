@@ -20,7 +20,7 @@ use gpui_kit::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{Desktop, PageEvent, Site, settings::data_dir, zoom::Zoom};
+use crate::{Desktop, PageEvent, Site, palette::palette, settings::data_dir, zoom::Zoom};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -408,13 +408,17 @@ pub fn editor(desktop: &Entity<Desktop>, cx: &App) -> [Div; 2] {
             .small()
             .ghost()
             .cursor_pointer()
-            .bg(rgb(if recording { 0x2f2f2f } else { 0x222222 }))
+            .bg(rgb(if recording {
+                palette().control_hover
+            } else {
+                palette().field
+            }))
             .when(recording, |button| {
                 button
                     .border_1()
-                    .border_color(rgb(0x626262))
+                    .border_color(rgb(palette().border_focus))
                     .when(editor.error.is_some(), |button| {
-                        button.text_color(rgb(0xde967b))
+                        button.text_color(rgb(palette().error_foreground))
                     })
             })
             .label(label)
@@ -600,7 +604,8 @@ fn find(view: &wry::WebView) -> anyhow::Result<()> {
 
 #[cfg(not(windows))]
 fn find(view: &wry::WebView) -> anyhow::Result<()> {
-    view.evaluate_script(include_str!("find.js"))?;
+    let colors = serde_json::to_string(&palette().css_variables())?;
+    view.evaluate_script(&format!("({})({colors})", include_str!("find.js")))?;
     Ok(())
 }
 

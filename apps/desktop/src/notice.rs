@@ -6,7 +6,7 @@ use std::{
 use gpui_kit::Context;
 use serde::Serialize;
 
-use crate::{Desktop, Site, shortcuts::Command};
+use crate::{Desktop, Site, palette::palette, shortcuts::Command};
 
 const DURATION: Duration = Duration::from_secs(4);
 
@@ -187,7 +187,11 @@ impl Desktop {
             || "null".into(),
             |script| serde_json::to_string(script).unwrap_or_else(|_| "null".into()),
         );
-        let source = format!("({})({argument})", include_str!("notice.js"));
+        let source = format!(
+            "({})({argument}, {})",
+            include_str!("notice.js"),
+            serde_json::to_string(&palette().css_variables()).unwrap_or_default()
+        );
         if let Err(error) = page.view.read(cx).raw().evaluate_script(&source) {
             eprintln!("Could not show notice: {error}");
         }

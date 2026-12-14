@@ -1,4 +1,4 @@
-function _showNotice(notice) {
+function _showNotice(notice, colors) {
   const ID = 'chess-desktop-notice'
   const FADE = 200
   const SVG = 'http://www.w3.org/2000/svg'
@@ -40,6 +40,7 @@ function _showNotice(notice) {
     ],
   }
   const CSS = `
+    :host { ${colors} }
     :host { all: initial; position: fixed; top: 16px; left: 50%; z-index: 2147483647;
       transform: translate(-50%, -10px); opacity: 0; pointer-events: none;
       transition: opacity ${FADE}ms ease, transform ${FADE}ms ease }
@@ -48,15 +49,15 @@ function _showNotice(notice) {
       :host, :host(.visible) { transform: translate(-50%, 0); transition: opacity ${FADE}ms ease }
     }
     div { display: flex; align-items: center; gap: 12px; padding: 10px 16px; white-space: nowrap;
-      border: 1px solid #2c2c2c; border-radius: 999px; background: #141414; color: #e6e6e6;
+      border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--foreground);
       box-shadow: 0 8px 28px #0009; font: 13px/18px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
       cursor: default; user-select: none }
     span { display: flex; align-items: center; gap: 8px }
     strong { max-width: 60vw; overflow: hidden; text-overflow: ellipsis; font-weight: 600 }
-    small { display: flex; align-items: center; gap: 4px; font-size: 13px; color: #9a9a9a }
+    small { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted) }
     kbd { display: flex; align-items: center; min-width: 22px; height: 20px; padding: 0 6px;
-      justify-content: center; box-sizing: border-box; border: 1px solid #333; border-radius: 5px;
-      background: #222; color: #e6e6e6; font: 11px/1 ui-monospace, Consolas, monospace }
+      justify-content: center; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: 5px;
+      background: var(--field); color: var(--foreground); font: 11px/1 ui-monospace, Consolas, monospace }
     svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8;
       stroke-linecap: round; stroke-linejoin: round }`
 

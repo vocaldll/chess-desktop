@@ -25,7 +25,7 @@ use gpui_kit::{
 use semver::Version;
 use sha2::{Digest, Sha512};
 
-use crate::{Desktop, links::REPOSITORY_URL};
+use crate::{Desktop, links::REPOSITORY_URL, palette::palette};
 
 assets::icon_assets!(UpdateIcons, [Download, RefreshCw]);
 
@@ -386,7 +386,7 @@ fn busy_pill(id: &'static str, label: &'static str, tooltip: String) -> AnyEleme
         .text_size(px(12.))
         .font_weight(FontWeight::NORMAL)
         .min_w_0()
-        .text_color(rgb(0x9a9a9a))
+        .text_color(rgb(palette().muted))
         .child(div().flex_none().child(Spinner::new().with_size(px(12.))))
         .child(div().min_w_0().truncate().child(label))
         .tooltip(move |window, cx| Tooltip::new(tooltip.clone()).build(window, cx))
@@ -404,9 +404,16 @@ fn pill_button(
         .custom(
             ButtonCustomVariant::new(cx)
                 .color(transparent_black())
-                .foreground(rgb(if accent { 0xa6d57f } else { 0xbababa }).into())
-                .hover(rgb(0x1c1c1c).into())
-                .active(rgb(0x181818).into()),
+                .foreground(
+                    rgb(if accent {
+                        palette().accent
+                    } else {
+                        palette().icon
+                    })
+                    .into(),
+                )
+                .hover(rgb(palette().control_hover).into())
+                .active(rgb(palette().control_active).into()),
         )
         .small()
         .rounded(px(12.))

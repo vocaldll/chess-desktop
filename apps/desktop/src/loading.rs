@@ -53,7 +53,7 @@ impl Render for LoadIndicator {
                     svg()
                         .data(include_bytes!("loading.svg"))
                         .size_full()
-                        .text_color(rgb(0xe6e6e6))
+                        .text_color(rgb(crate::palette::palette().foreground))
                         .with_transformation(Transformation::rotate(percentage(turn))),
                 )
             })

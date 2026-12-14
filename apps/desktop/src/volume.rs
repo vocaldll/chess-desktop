@@ -16,7 +16,7 @@ use gpui_kit::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{Desktop, Settings};
+use crate::{Desktop, Settings, palette::palette};
 
 assets::icon_assets!(VolumeIcons, [VolumeX, Volume1, Volume2]);
 
@@ -64,7 +64,12 @@ impl Volume {
             .when_some(
                 VolumeIcons.load(&icon.path()).ok().flatten(),
                 |button, data| {
-                    button.child(svg().data(&data).size(px(16.)).text_color(rgb(0xe6e6e6)))
+                    button.child(
+                        svg()
+                            .data(&data)
+                            .size(px(16.))
+                            .text_color(rgb(palette().foreground)),
+                    )
                 },
             )
     }
@@ -209,8 +214,8 @@ pub fn row(desktop: &Entity<Desktop>, slider: &Entity<SliderState>, muted: bool,
                 .child(
                     Slider::new(slider)
                         .accessibility_label("Volume level")
-                        .bg(rgb(0xc0c0c0))
-                        .text_color(rgb(0xf0f0f0)),
+                        .bg(rgb(palette().slider_fill))
+                        .text_color(rgb(palette().slider_thumb)),
                 ),
         )
         .child(
