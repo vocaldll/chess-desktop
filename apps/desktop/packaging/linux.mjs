@@ -163,6 +163,9 @@ function relocateWebKit(lib, helpers) {
 
 export async function build({ app, output }) {
   const { machine, name } = architecture
+  // Building between downloads blocks the event loop while GitHub closes pooled keep-alive sockets.
+  execFileSync('cargo', ['build', '--release', '--locked'], { cwd: app, stdio: 'inherit' })
+
   const appimagetool = await download(
     `${APPIMAGETOOL}/appimagetool-${machine}.AppImage`,
     join(output, `appimagetool-${machine}.AppImage`),
@@ -173,8 +176,6 @@ export async function build({ app, output }) {
     join(output, `runtime-${machine}`),
     architecture.runtime,
   )
-
-  execFileSync('cargo', ['build', '--release', '--locked'], { cwd: app, stdio: 'inherit' })
 
   const appDir = join(output, 'AppDir')
   rmSync(appDir, { recursive: true, force: true })
