@@ -43,7 +43,7 @@ use anyhow::Result;
 use discord::{Discord, Presence};
 use gpui_kit::{
     App, Entity, Focusable, NavigationDirection, Task, Window,
-    component::{Theme, ThemeMode, input::InputState},
+    component::{Theme, ThemeMode, input::InputState, slider::SliderState},
     prelude::*,
 };
 use gpui_webview::WebView;
@@ -472,6 +472,7 @@ struct Desktop {
     active: Site,
     tour: Option<onboarding::Tour>,
     volume_preview: volume::Preview,
+    settings_slider: Option<Entity<SliderState>>,
     pages: HashMap<Site, Page>,
     unloaded: HashMap<Site, String>,
     shortcuts: Rc<shortcuts::Shortcuts>,
@@ -720,6 +721,7 @@ fn main() -> Result<ExitCode> {
                     active: session.active,
                     tour: None,
                     volume_preview: volume::Preview::default(),
+                    settings_slider: None,
                     pages: HashMap::new(),
                     unloaded: HashMap::new(),
                     closing: false,

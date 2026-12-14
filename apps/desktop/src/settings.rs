@@ -229,13 +229,35 @@ impl Desktop {
         cx.notify();
     }
 
-    pub fn open_settings(&self, window: &mut Window, cx: &mut Context<Self>) {
+    fn settings_closed(&mut self, cx: &mut Context<Self>) {
+        if let Some(slider) = self.settings_slider.take() {
+            self.shortcut_editor = shortcuts::Editor::default();
+            self.cancel_volume_preview(&slider, cx);
+            self.show_current_page(cx);
+            cx.notify();
+        }
+    }
+
+    pub fn close_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.settings_slider.is_some() {
+            window.close_dialog(cx);
+            self.settings_closed(cx);
+        }
+    }
+
+    pub fn toggle_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.settings_slider.is_some() {
+            self.close_settings(window, cx);
+            return;
+        }
         let view = self.pages.get(&self.active).map(|page| page.view.clone());
         if let Some(view) = &view {
             view.update(cx, |view, _| view.hide());
         }
         let desktop = cx.entity();
         let slider = self.volume_slider(cx);
+        self.settings_slider = Some(slider.clone());
+        cx.notify();
         window.open_dialog(cx, move |dialog, _, cx| {
             let current = desktop.read(cx).settings;
             let toggle = |label: &'static str,
@@ -460,8 +482,10 @@ impl Desktop {
                             .label("Show what's new")
                             .tooltip("Show the notes of the latest release.")
                             .on_click(move |_, window, cx| {
-                                window.close_dialog(cx);
-                                desktop.update(cx, |this, cx| this.preview_whats_new(window, cx));
+                                desktop.update(cx, |this, cx| {
+                                    this.close_settings(window, cx);
+                                    this.preview_whats_new(window, cx);
+                                });
                             })
                     };
                     let desktop = desktop.clone();
@@ -470,8 +494,10 @@ impl Desktop {
                         .label("Replay introduction")
                         .tooltip("Return to this page afterward without saving any changes.")
                         .on_click(move |_, window, cx| {
-                            window.close_dialog(cx);
-                            desktop.update(cx, |this, cx| this.replay_tour(window, cx));
+                            desktop.update(cx, |this, cx| {
+                                this.replay_tour(window, cx);
+                                this.close_settings(window, cx);
+                            });
                         });
                     right.child(section(
                         "Developer",
@@ -493,7 +519,6 @@ impl Desktop {
                 .child(right)
             };
             let desktop = desktop.clone();
-            let slider = slider.clone();
             dialog
                 .close_button(false)
                 .title(
@@ -533,13 +558,7 @@ impl Desktop {
                 )
                 .center_on_page()
                 .width(px(860.))
-                .on_close(move |_, _, cx| {
-                    desktop.update(cx, |this, cx| {
-                        this.shortcut_editor = shortcuts::Editor::default();
-                        this.cancel_volume_preview(&slider, cx);
-                        this.show_current_page(cx);
-                    });
-                })
+                .on_close(move |_, _, cx| desktop.update(cx, Self::settings_closed))
                 .child(body)
         });
     }

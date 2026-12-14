@@ -348,7 +348,10 @@ impl Desktop {
                     cx,
                 )
                 .tooltip(format!("Download version {}", release.version))
-                .on_click(cx.listener(|this, _, _, cx| this.start_update_download(cx)))
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.close_settings(window, cx);
+                    this.start_update_download(cx);
+                }))
                 .into_any_element(),
             ),
             Status::Ready(version) => Some(
@@ -360,7 +363,10 @@ impl Desktop {
                     cx,
                 )
                 .tooltip(format!("Restart to update to version {version}"))
-                .on_click(cx.listener(|this, _, window, cx| this.request_exit(true, window, cx)))
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.close_settings(window, cx);
+                    this.request_exit(true, window, cx);
+                }))
                 .into_any_element(),
             ),
             _ => None,

@@ -198,9 +198,23 @@ impl Desktop {
             .update(cx, |input, cx| input.set_value(address, window, cx));
     }
 
-    fn navigation(&self, cx: &Context<Self>) -> impl IntoElement {
+    fn navigation_group(&self, cx: &Context<Self>) -> gpui_kit::Div {
         // Keep the title bar's native drag hitbox behind the interactive groups.
-        let mut navigation = h_flex().occlude().gap_1();
+        h_flex()
+            .occlude()
+            .when(self.settings_slider.is_some(), |group| {
+                group.capture_any_mouse_down(cx.listener(
+                    |this, event: &MouseDownEvent, window, cx| {
+                        if event.button == MouseButton::Left {
+                            this.close_settings(window, cx);
+                        }
+                    },
+                ))
+            })
+    }
+
+    fn navigation(&self, cx: &Context<Self>) -> impl IntoElement {
+        let mut navigation = self.navigation_group(cx).gap_1();
         if let Some(page) = self.pages.get(&self.active) {
             let home = self.active.home();
             let reload = if page.indicator.read(cx).is_loading() {
@@ -310,8 +324,7 @@ impl Desktop {
         }
         let focused = self.address.focus_handle(cx).is_focused(window);
         let zoom = self.settings.zoom.get(self.active);
-        h_flex()
-            .occlude()
+        self.navigation_group(cx)
             .w(px(520.))
             .max_w(gpui_kit::relative(0.52))
             .h(px(30.))
@@ -390,7 +403,7 @@ impl Desktop {
                             .flex_none()
                             .cursor_pointer()
                             .on_click(
-                                cx.listener(|this, _, window, cx| this.open_settings(window, cx)),
+                                cx.listener(|this, _, window, cx| this.toggle_settings(window, cx)),
                             ),
                     ),
             );
@@ -515,8 +528,9 @@ impl Render for Desktop {
             },
         );
         let title_bar_shown = !fullscreen || self.address.focus_handle(cx).is_focused(window);
+        let raise_bar = self.settings_slider.is_some() && !self.closing;
         let raise_controls =
-            !fullscreen && !cfg!(target_os = "macos") && window.has_active_dialog(cx);
+            !raise_bar && !fullscreen && !cfg!(target_os = "macos") && window.has_active_dialog(cx);
         let root = div()
             .flex()
             .flex_col()
@@ -525,9 +539,14 @@ impl Render for Desktop {
             .text_color(cx.theme().foreground)
             .text_sm()
             .when(title_bar_shown, |root| {
-                root.child(self.title_bar(window, cx).when(raise_controls, |bar| {
+                let bar = self.title_bar(window, cx).when(raise_controls, |bar| {
                     bar.window_controls(false).pr(TITLE_BAR_HEIGHT * 3.)
-                }))
+                });
+                if raise_bar {
+                    root.child(deferred(bar).with_priority(100))
+                } else {
+                    root.child(bar)
+                }
             })
             .when(raise_controls, |root| {
                 root.child(raised_window_controls(window, cx))

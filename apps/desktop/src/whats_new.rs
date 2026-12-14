@@ -198,6 +198,9 @@ impl Desktop {
         cx.spawn_in(window, async move |desktop, cx| {
             let result = notes.await;
             let _ = desktop.update_in(cx, |this, window, cx| {
+                if this.closing || this.tour.is_some() || window.has_active_dialog(cx) {
+                    return;
+                }
                 this.error = match result {
                     Ok(Some(notes)) => return this.show_whats_new(notes, window, cx),
                     Ok(None) => Some("The latest release has no notes.".into()),
