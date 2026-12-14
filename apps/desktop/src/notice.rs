@@ -20,6 +20,7 @@ pub enum Icon {
     SiteSwitch,
     Fullscreen,
     Download,
+    Review,
     Alert,
 }
 
@@ -116,10 +117,14 @@ impl Desktop {
     }
 
     pub fn clear_fullscreen_notice(&mut self, cx: &mut Context<Self>) {
+        self.clear_icon(Icon::Fullscreen, cx);
+    }
+
+    fn clear_icon(&mut self, icon: Icon, cx: &mut Context<Self>) {
         if self
             .notice
             .as_ref()
-            .is_some_and(|shown| shown.notice.icon == Icon::Fullscreen)
+            .is_some_and(|shown| shown.notice.icon == icon)
         {
             self.clear_notice(cx);
         }
@@ -131,10 +136,27 @@ impl Desktop {
         }
     }
 
+    pub fn review_progress(&mut self, cx: &mut Context<Self>) {
+        self.status_notice(Icon::Review, "Preparing Lichess review…", cx);
+    }
+
+    pub fn clear_review_progress(&mut self, cx: &mut Context<Self>) {
+        self.clear_icon(Icon::Review, cx);
+    }
+
+    pub fn review_error(&mut self, title: &str, cx: &mut Context<Self>) {
+        self.status_notice(Icon::Alert, title, cx);
+    }
+
     pub fn notify_download(&mut self, path: Option<&Path>, success: bool, cx: &mut Context<Self>) {
+        let icon = if success { Icon::Download } else { Icon::Alert };
+        self.status_notice(icon, download_title(path, success), cx);
+    }
+
+    fn status_notice(&mut self, icon: Icon, title: impl Into<String>, cx: &mut Context<Self>) {
         let notice = Notice {
-            icon: if success { Icon::Download } else { Icon::Alert },
-            title: download_title(path, success),
+            icon,
+            title: title.into(),
             keys: Vec::new(),
             action: String::new(),
         };
@@ -167,7 +189,12 @@ impl Desktop {
         let Some(shown) = self.notice.as_ref().filter(|shown| shown.site == site) else {
             return;
         };
-        let Some(remaining) = DURATION.checked_sub(shown.since.elapsed()) else {
+        let duration = if shown.notice.icon == Icon::Review {
+            crate::review::IMPORT_TIMEOUT
+        } else {
+            DURATION
+        };
+        let Some(remaining) = duration.checked_sub(shown.since.elapsed()) else {
             self.notice = None;
             return;
         };

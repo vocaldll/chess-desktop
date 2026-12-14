@@ -208,6 +208,8 @@ impl Page {
             link_prefix
         );
         let builder = WebViewBuilder::new_with_web_context(&mut context)
+            .with_visible(false)
+            .with_focused(start_url != review::IMPORT_URL)
             .with_initialization_script(&links)
             .with_initialization_script(include_str!("volume.js"))
             .with_navigation_handler(move |url| {
@@ -401,6 +403,10 @@ impl Page {
                     }
                     #[cfg(not(target_os = "macos"))]
                     PageEvent::Failed(url) => {
+                        if site == Site::Lichess && desktop.import.is_some() {
+                            desktop.fail_import("Could not load the Lichess review.", cx);
+                            return;
+                        }
                         let page = desktop.pages.get_mut(&site).unwrap();
                         page.indicator.update(cx, |indicator, _| indicator.finish());
                         page.set_failure(
@@ -416,11 +422,14 @@ impl Page {
                     }
                     PageEvent::ImportResult(url) => desktop.import_result(&url, cx),
                     PageEvent::ReviewRequested(url) => {
-                        if desktop.active == site && desktop.settings.review_on_lichess {
+                        if desktop.active == site
+                            && desktop.settings.review_on_lichess
+                            && desktop.import.is_none()
+                        {
                             let view = desktop.pages[&site].view.read(cx).raw();
                             if let Err(error) = review.start(view, &url) {
-                                desktop.error = Some(format!("Could not open the game: {error}"));
-                                cx.notify();
+                                eprintln!("Could not open the game: {error}");
+                                desktop.review_error("Could not open the Chess.com game.", cx);
                             }
                         }
                     }
@@ -443,11 +452,6 @@ impl Page {
                             .read(cx)
                             .raw()
                             .evaluate_script(include_str!("consent.js"));
-                        if site == Site::Lichess {
-                            desktop.import_loaded(&url, cx);
-                        } else if desktop.active == site && desktop.settings.review_on_lichess {
-                            review.loaded(desktop.pages[&site].view.read(cx).raw(), &url);
-                        }
                         if desktop.active == site
                             && !desktop.address.focus_handle(cx).is_focused(window)
                         {
@@ -458,6 +462,11 @@ impl Page {
                             eprintln!("Could not apply settings: {error:#}");
                         }
                         desktop.restore_notice(site, cx);
+                        if site == Site::Lichess {
+                            desktop.import_loaded(&url, window, cx);
+                        } else if desktop.active == site && desktop.settings.review_on_lichess {
+                            review.loaded(desktop.pages[&site].view.read(cx).raw(), &url);
+                        }
                     }
                     #[cfg(not(target_os = "macos"))]
                     PageEvent::History => {
@@ -622,21 +631,12 @@ impl Desktop {
     }
 
     fn select(&mut self, site: Site, window: &mut Window, cx: &mut Context<Self>) {
-        self.select_at(site, None, window, cx);
-    }
-
-    fn select_at(
-        &mut self,
-        site: Site,
-        url: Option<&str>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if site != Site::Lichess {
-            self.import = None;
+        if self.import.is_some() && site == Site::Lichess {
+            self.review_progress(cx);
+            return;
         }
         self.address_hint = None;
-        if let Err(error) = self.show(site, url, window, cx) {
+        if let Err(error) = self.show(site, window, cx) {
             eprintln!("Failed to open {}: {error:#}", site.name());
             self.error = Some(format!(
                 "Could not open {}. Select it to retry.",
@@ -654,7 +654,7 @@ impl Desktop {
         cx.notify();
     }
 
-    fn show(
+    fn prepare_page(
         &mut self,
         site: Site,
         url: Option<&str>,
@@ -676,6 +676,11 @@ impl Desktop {
         } else if let Some(url) = url {
             self.pages[&site].view.read(cx).raw().load_url(url)?;
         }
+        Ok(())
+    }
+
+    fn show(&mut self, site: Site, window: &mut Window, cx: &mut Context<Self>) -> Result<()> {
+        self.prepare_page(site, None, window, cx)?;
         if self.active != site {
             if let Some(previous) = self.pages.get(&self.active) {
                 previous.view.read(cx).set_visible(false)?;
@@ -691,7 +696,7 @@ impl Desktop {
     /// Closes the site in the background unless it is in a game, so it reopens
     /// where it was when the user returns.
     pub fn unload_background_site(&mut self, cx: &mut Context<Self>) {
-        if self.settings.keep_sites_loaded {
+        if self.settings.keep_sites_loaded || self.import.is_some() {
             return;
         }
         let Some((&site, page)) = self.pages.iter().find(|(site, _)| **site != self.active) else {

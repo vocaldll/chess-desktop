@@ -32,6 +32,7 @@ function _showNotice(notice, colors) {
       'M3 16v3a2 2 0 0 0 2 2h3',
       'M16 21h3a2 2 0 0 0 2-2v-3',
     ],
+    review: ['M21 12a9 9 0 1 1-9-9'],
     download: ['M12 15V3', 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'm7 10 5 5 5-5'],
     alert: [
       'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3',
@@ -58,6 +59,10 @@ function _showNotice(notice, colors) {
     kbd { display: flex; align-items: center; min-width: 22px; height: 20px; padding: 0 6px;
       justify-content: center; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: 5px;
       background: var(--field); color: var(--foreground); font: 11px/1 ui-monospace, Consolas, monospace }
+    @media (prefers-reduced-motion: no-preference) {
+      .review { animation: spin 900ms linear infinite }
+      @keyframes spin { to { transform: rotate(360deg) } }
+    }
     svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8;
       stroke-linecap: round; stroke-linejoin: round }`
 
@@ -74,6 +79,7 @@ function _showNotice(notice, colors) {
     return node
   }
   const icon = document.createElementNS(SVG, 'svg')
+  if (notice.icon === 'review') icon.classList.add('review')
   icon.setAttribute('viewBox', '0 0 24 24')
   for (const d of ICONS[notice.icon] ?? []) {
     const path = document.createElementNS(SVG, 'path')
