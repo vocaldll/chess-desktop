@@ -51,7 +51,7 @@ impl Default for Settings {
         Self {
             onboarding_completed: false,
             always_on_top: false,
-            notifications_enabled: false,
+            notifications_enabled: true,
             discord_rpc_enabled: false,
             hardware_acceleration: true,
             keep_sites_loaded: true,
@@ -545,14 +545,15 @@ mod tests {
     }
 
     #[test]
-    fn existing_profiles_keep_acceleration_both_sites_and_messages_and_start_unpinned() {
+    fn existing_profiles_default_to_acceleration_notifications_both_sites_and_messages_unpinned() {
         let mut settings = Settings::parse(br#"{"hideChat":true}"#);
         assert!(settings.hardware_acceleration);
         assert!(!settings.always_on_top);
-        assert!(!settings.notifications_enabled);
+        assert!(settings.notifications_enabled);
         assert!(settings.keep_sites_loaded);
         assert!(settings.shortcut_messages);
         settings.always_on_top = true;
+        settings.notifications_enabled = false;
         settings.hardware_acceleration = false;
         settings.keep_sites_loaded = false;
         settings.shortcut_messages = false;
