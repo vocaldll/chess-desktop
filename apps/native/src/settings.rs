@@ -36,6 +36,7 @@ pub struct Settings {
     pub hardware_acceleration: bool,
     pub keep_sites_loaded: bool,
     pub shortcut_messages: bool,
+    pub anonymous_error_reporting: bool,
     hide_chat: bool,
     hide_opponent: bool,
     hide_ratings: bool,
@@ -56,6 +57,7 @@ impl Default for Settings {
             hardware_acceleration: true,
             keep_sites_loaded: true,
             shortcut_messages: true,
+            anonymous_error_reporting: true,
             hide_chat: false,
             hide_opponent: false,
             hide_ratings: false,
@@ -203,6 +205,7 @@ impl Desktop {
         if !settings.shortcut_messages {
             self.clear_notice(cx);
         }
+        crate::crash_reports::set_enabled(settings.anonymous_error_reporting);
         if previous.hide_chat != settings.hide_chat
             || previous.hide_opponent != settings.hide_opponent
             || previous.hide_ratings != settings.hide_ratings
@@ -336,6 +339,12 @@ impl Desktop {
                     current.discord_rpc_enabled,
                     |s, v| s.discord_rpc_enabled = v,
                 ));
+            let privacy = v_flex().child(toggle(
+                "Send anonymous crash reports",
+                "Share technical errors only. No account, game or page data.",
+                current.anonymous_error_reporting,
+                |s, v| s.anonymous_error_reporting = v,
+            ));
             let editing_shortcuts = desktop.read(cx).shortcut_editor.open;
             let show_shortcuts = |open: bool| {
                 let desktop = desktop.clone();
@@ -420,7 +429,8 @@ impl Desktop {
                 body.child(
                     column()
                         .child(section("General", general, cx))
-                        .child(section("Performance", performance, cx)),
+                        .child(section("Performance", performance, cx))
+                        .child(section("Privacy", privacy, cx)),
                 )
                 .child(right)
             };

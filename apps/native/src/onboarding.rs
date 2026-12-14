@@ -5,6 +5,7 @@ use gpui_kit::{
     component::{
         Icon, IconName,
         button::{Button, ButtonVariants},
+        checkbox::Checkbox,
         h_flex,
         slider::SliderState,
         v_flex,
@@ -54,6 +55,20 @@ impl Tour {
 }
 
 impl Desktop {
+    fn set_crash_reports(&mut self, enabled: bool, cx: &mut Context<Self>) {
+        let mut settings = self.volume_settings();
+        settings.anonymous_error_reporting = enabled;
+        #[cfg(debug_assertions)]
+        if let Some(replay) = self.tour.as_mut().and_then(|tour| tour.replay.as_mut()) {
+            *replay = settings;
+            cx.notify();
+            return;
+        }
+        self.save_settings(settings);
+        crate::crash_reports::set_enabled(enabled);
+        cx.notify();
+    }
+
     #[cfg(debug_assertions)]
     pub fn replay_tour(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let mut tour = Tour::new(self.active, self.volume_slider(cx));
@@ -334,7 +349,19 @@ impl Desktop {
             .label("Skip tour")
             .on_click(cx.listener(|this, _, window, cx| this.finish_tour(window, cx)));
         if tour.step == Step::Welcome {
-            h_flex().justify_center().child(skip)
+            let desktop = cx.entity();
+            let crash_reports = Checkbox::new("crash-reports")
+                .cursor_pointer()
+                .checked(self.volume_settings().anonymous_error_reporting)
+                .label("Send anonymous crash reports")
+                .on_click(move |checked, _, cx| {
+                    desktop.update(cx, |this, cx| this.set_crash_reports(*checked, cx));
+                });
+            v_flex()
+                .items_center()
+                .gap_4()
+                .child(crash_reports)
+                .child(skip)
         } else {
             h_flex()
                 .justify_between()

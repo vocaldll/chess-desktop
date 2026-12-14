@@ -5,6 +5,7 @@ mod awake;
 mod close;
 #[cfg(not(target_os = "macos"))]
 mod context_menu;
+mod crash_reports;
 mod discord;
 mod failure;
 mod instance;
@@ -664,6 +665,7 @@ fn main() -> Result<ExitCode> {
         return Ok(ExitCode::SUCCESS);
     };
     let activations = instance.activations.clone();
+    let _crash_reports = crash_reports::init(Settings::load().anonymous_error_reporting);
 
     #[cfg(target_os = "linux")]
     let app = {

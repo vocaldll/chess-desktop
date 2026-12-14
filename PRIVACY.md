@@ -8,19 +8,17 @@ privacy policies apply when you use those services.
 Anonymous crash reporting is enabled by default and can be changed during the introduction or
 later under **Settings → Privacy**.
 
-When enabled, Chess Desktop sends technical error reports to Sentry. Reports may include:
+When enabled, Chess Desktop sends a report to Sentry when the app crashes. Reports may include:
 
-- The Chess Desktop, Electron, Chromium, Node, and operating-system versions
-- The process type, application architecture and memory use, and a JavaScript stack trace
-- Technical exception messages with web and local file locations redacted
+- The Chess Desktop, Rust and operating-system versions, and the device architecture
+- The crash message and stack trace, with web addresses and your home folder path redacted
 
-Chess Desktop does not include chess account identities, games, page addresses, interaction
-history, screenshots, console logs, network requests, native crash minidumps, usage analytics, or
-session replays. Sentry is not initialized in the Chess.com or Lichess guest pages.
+Chess Desktop does not include chess account identities, games, page addresses, the computer
+name, interaction history, screenshots, logs, network requests, crash dumps, usage analytics, or
+session replays. Errors inside the Chess.com and Lichess pages are not reported.
 
-When reporting is disabled, JavaScript error reports are not sent.
+When reporting is disabled, no crash reports are sent.
 
-The project DSN is public by design. Credentials used to upload source maps are kept out of the
-application and are only provided to the release build through repository secrets.
+The project DSN is public by design.
 
 For questions, write to [contact@chessdesktop.app](mailto:contact@chessdesktop.app).
