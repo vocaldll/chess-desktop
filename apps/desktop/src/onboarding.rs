@@ -369,7 +369,13 @@ impl Desktop {
             v_flex()
                 .items_center()
                 .gap_4()
-                .child(crash_reports)
+                .child(
+                    div()
+                        .id("crash-reports-row")
+                        .opacity(0.4)
+                        .hover(|style| style.opacity(0.75))
+                        .child(crash_reports),
+                )
                 .child(skip)
         } else {
             h_flex()
