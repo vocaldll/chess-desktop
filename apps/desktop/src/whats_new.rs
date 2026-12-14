@@ -2,15 +2,12 @@ use std::{io::Read, time::Duration};
 
 use anyhow::Result;
 use gpui_kit::{
-    Context, SharedString, Window,
-    component::{
-        WindowExt,
-        link::Link,
-        text::{TextView, TextViewStyle},
-    },
+    Context, SharedString, StyleRefinement, Window,
+    base::{TextView, TextViewStyle, Theme},
+    component::{ActiveTheme, WindowExt, button::ButtonVariant, link::Link},
     div,
     prelude::*,
-    px,
+    px, rgb,
 };
 use serde::Deserialize;
 
@@ -29,11 +26,23 @@ struct GitHubRelease {
     body: Option<String>,
 }
 
-/// GitHub appends a compare link that means nothing inside the app.
+/// GitHub shows the bare compare link in its footer as the range it compares.
 fn release_notes(body: &str) -> Option<String> {
-    let notes = body.split("**Full Changelog**").next()?.trim_end();
-    let notes = notes.strip_suffix("---").unwrap_or(notes).trim();
-    (!notes.is_empty()).then(|| notes.to_owned())
+    let notes = body
+        .trim()
+        .lines()
+        .map(|line| match line.split_once("**Full Changelog**: ") {
+            Some((before, url)) if !url.contains(char::is_whitespace) => {
+                match url.split_once("/compare/") {
+                    Some((_, range)) => format!("{before}**Full Changelog**: [`{range}`]({url})"),
+                    None => line.to_owned(),
+                }
+            }
+            _ => line.to_owned(),
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    (!notes.is_empty()).then_some(notes)
 }
 
 /// Fetches the notes of `release`, a tag such as `tags/v1.0.0` or `latest`.
@@ -115,14 +124,31 @@ impl Desktop {
             view.update(cx, |view, _| view.hide());
         }
         let desktop = cx.entity();
-        window.open_alert_dialog(cx, move |alert, _, _| {
+        window.open_alert_dialog(cx, move |alert, _, cx| {
             let desktop = desktop.clone();
+            let border = cx.theme().border;
+            // Like GitHub, top-level sections are underlined.
+            let style = TextViewStyle::from_theme(&Theme::global(cx))
+                .with_link(cx.theme().link)
+                .with_link_hover(cx.theme().link_hover)
+                .with_heading(move |level| {
+                    let heading = StyleRefinement::default().text_size(px(match level {
+                        1 => 20.,
+                        2 => 18.,
+                        _ => 15.,
+                    }));
+                    if level <= 2 {
+                        heading.pb_1().mb_2().border_b_1().border_color(border)
+                    } else {
+                        heading
+                    }
+                });
             alert
                 .center_on_page()
                 .width(px(560.))
                 .title(
                     div()
-                        .text_lg()
+                        .text_xl()
                         .child(format!("What's new in v{}", notes.version)),
                 )
                 .child(
@@ -132,7 +158,7 @@ impl Desktop {
                         .overflow_y_scroll()
                         .child(
                             TextView::markdown("whats-new-notes", notes.markdown.clone())
-                                .style(TextViewStyle::default().heading_font_size(|_, _| px(15.))),
+                                .style(style),
                         ),
                 )
                 .child(
@@ -143,6 +169,7 @@ impl Desktop {
                     ),
                 )
                 .ok_text("Got it")
+                .ok_variant(ButtonVariant::Secondary)
                 .on_close(move |_, _, cx| desktop.update(cx, |this, cx| this.show_current_page(cx)))
         });
     }
@@ -170,20 +197,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn release_notes_drop_the_compare_footer() {
-        let body = "## Fixes\r\n- Fixed dragging\r\n\r\n---\r\n**Full Changelog**: https://github.com/o/r/compare/v0.8.3...v0.8.4";
+    fn release_notes_name_the_compared_range_like_github() {
+        let body = "## Fixes\r\n- Fixed dragging\r\n\r\n---\r\n**Full Changelog**: https://github.com/o/r/compare/v0.8.3...v0.8.4\r\n";
         assert_eq!(
             release_notes(body).as_deref(),
-            Some("## Fixes\r\n- Fixed dragging")
+            Some(
+                "## Fixes\n- Fixed dragging\n\n---\n**Full Changelog**: [`v0.8.3...v0.8.4`](https://github.com/o/r/compare/v0.8.3...v0.8.4)"
+            )
         );
-        assert_eq!(
-            release_notes("## Fixes\n- One").as_deref(),
-            Some("## Fixes\n- One")
-        );
-        assert_eq!(
-            release_notes("**Full Changelog**: https://example.com"),
-            None
-        );
-        assert_eq!(release_notes("  \n"), None);
+        let unchanged = "**Full Changelog**: https://github.com/o/r/commits/v1.0.0";
+        assert_eq!(release_notes(unchanged).as_deref(), Some(unchanged));
+        assert_eq!(release_notes("  \r\n"), None);
     }
 }
