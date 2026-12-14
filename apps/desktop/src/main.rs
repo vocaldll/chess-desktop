@@ -61,7 +61,7 @@ struct Page {
     notifications: Rc<Cell<bool>>,
     // Dropping the page stops its queued events from reaching a replacement page.
     _events: Task<()>,
-    _context: WebContext,
+    context: WebContext,
 }
 
 enum PageEvent {
@@ -368,7 +368,6 @@ impl Page {
         }
         view.raw().load_url(start_url)?;
         let events = cx.spawn_in(window, async move |desktop, cx| {
-            let mut review = review::Request::default();
             while let Ok(event) = events.recv().await {
                 let _ = desktop.update_in(cx, |desktop, window, cx| match event {
                     PageEvent::Link(_)
@@ -422,22 +421,12 @@ impl Page {
                     }
                     PageEvent::ImportResult(url) => desktop.import_result(&url, cx),
                     PageEvent::ReviewRequested(url) => {
-                        if desktop.active == site
-                            && desktop.settings.review_on_lichess
-                            && desktop.import.is_none()
-                        {
-                            let view = desktop.pages[&site].view.read(cx).raw();
-                            if let Err(error) = review.start(view, &url) {
-                                eprintln!("Could not open the game: {error}");
-                                desktop.review_error("Could not open the Chess.com game.", cx);
-                            }
+                        if let Err(error) = desktop.start_review(&url, window, cx) {
+                            eprintln!("Could not open the game: {error}");
+                            desktop.review_error("Could not open the Chess.com game.", cx);
                         }
                     }
-                    PageEvent::Review { game, pgn } => {
-                        if review.accept(&game) {
-                            desktop.review_game(game, pgn, window, cx);
-                        }
-                    }
+                    PageEvent::Review { game, pgn } => desktop.review_game(&game, pgn, window, cx),
                     PageEvent::Finished { url } => {
                         desktop.pages[&site]
                             .indicator
@@ -464,8 +453,6 @@ impl Page {
                         desktop.restore_notice(site, cx);
                         if site == Site::Lichess {
                             desktop.import_loaded(&url, window, cx);
-                        } else if desktop.active == site && desktop.settings.review_on_lichess {
-                            review.loaded(desktop.pages[&site].view.read(cx).raw(), &url);
                         }
                     }
                     #[cfg(not(target_os = "macos"))]
@@ -497,7 +484,7 @@ impl Page {
             failed_url: None,
             notifications,
             _events: events,
-            _context: context,
+            context,
         })
     }
 }

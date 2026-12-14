@@ -1,6 +1,8 @@
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use gpui_kit::{Context, Task, Window, component::WindowExt};
+use gpui_webview::WebView;
+use wry::{NewWindowResponse, PermissionResponse, WebViewBuilder};
 
 use crate::{Desktop, Site, palette::palette};
 
@@ -8,64 +10,24 @@ pub const IMPORT_TIMEOUT: Duration = Duration::from_secs(20);
 pub const IMPORT_URL: &str = "https://lichess.org/paste";
 pub const MAX_PGN: usize = 1_000_000;
 
-#[derive(Default)]
-pub struct Request {
-    pending: Option<(String, Instant)>,
-    exporting: bool,
-}
-
-impl Request {
-    pub fn start(&mut self, view: &wry::WebView, url: &str) -> anyhow::Result<()> {
-        let Some(game) = game_id(url) else {
-            return Ok(());
-        };
-        let current = view.url()?;
-        if game_id(&current).as_ref() != Some(&game) {
-            view.load_url(url)?;
-        }
-        self.pending = Some((game, Instant::now()));
-        self.exporting = false;
-        self.loaded(view, &current);
-        Ok(())
-    }
-
-    pub fn loaded(&mut self, view: &wry::WebView, url: &str) {
-        let Some((game, clicked)) = &self.pending else {
-            return;
-        };
-        if self.exporting
-            || clicked.elapsed() >= Duration::from_secs(30)
-            || game_id(url).as_ref() != Some(game)
-        {
-            return;
-        }
-        let script = format!("({})('{}')", include_str!("export.js"), game);
-        self.exporting = view.evaluate_script(&script).is_ok();
-    }
-
-    pub fn accept(&mut self, game: &str) -> bool {
-        if !self.exporting
-            || !self.pending.as_ref().is_some_and(|(requested, clicked)| {
-                requested == game && clicked.elapsed() < Duration::from_secs(30)
-            })
-        {
-            return false;
-        }
-        *self = Self::default();
-        true
-    }
-}
-
 pub struct Import {
     stage: Stage,
-    source_game: String,
+    source_url: String,
     _timeout: Task<()>,
 }
 
 enum Stage {
+    Exporting(String),
+    ExportingHistory { _task: Task<()> },
     LoadingForm(String),
     Submitting,
     LoadingGame(String),
+}
+
+impl Stage {
+    fn accepts_page_export(&self, game: &str) -> bool {
+        matches!(self, Self::Exporting(expected) if expected == game)
+    }
 }
 
 pub fn install(view: &wry::WebView, enabled: bool) -> anyhow::Result<()> {
@@ -115,43 +77,95 @@ fn finished_game(pgn: &str) -> bool {
         })
 }
 
+fn export_history(
+    context: &mut wry::WebContext,
+    url: &str,
+    game: String,
+    script: &str,
+    window: &mut Window,
+    cx: &mut Context<Desktop>,
+) -> anyhow::Result<Task<()>> {
+    let (sender, receiver) = async_channel::bounded(1);
+    let on_load = format!(
+        "if (window === window.top) window.addEventListener('load', () => {{ {script} }}, {{once: true}})"
+    );
+    let builder = WebViewBuilder::new_with_web_context(context)
+        .with_visible(false)
+        .with_focused(false)
+        .with_initialization_script(include_str!("volume.js"))
+        .with_initialization_script(on_load)
+        .with_navigation_handler(|url| Site::ChessCom.allows(&url))
+        .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
+        .with_permission_handler(|_| PermissionResponse::Deny)
+        .with_download_started_handler(|_, _| false)
+        .with_ipc_handler(move |request| {
+            if game_id(&request.uri().to_string()).as_ref() == Some(&game) {
+                let pgn = request.into_body();
+                let _ = sender.try_send(if pgn.len() <= MAX_PGN {
+                    pgn
+                } else {
+                    String::new()
+                });
+            }
+        });
+    let export = WebView::build(builder, window, cx)?;
+    // Chess.com only creates Share in a rendering document. Keep it outside the window.
+    let size = window.viewport_size();
+    let width = f32::from(size.width);
+    export.set_bounds(wry::Rect {
+        position: wry::dpi::LogicalPosition::new(-width - 1., 0.).into(),
+        size: wry::dpi::LogicalSize::new(width, f32::from(size.height)).into(),
+    })?;
+    export.set_visible(true)?;
+    export.raw().load_url(url)?;
+    let task = cx.spawn_in(window, async move |desktop, cx| {
+        let Ok(pgn) = receiver.recv().await else {
+            return;
+        };
+        drop(export);
+        let _ = desktop.update_in(cx, |this, window, cx| {
+            this.submit_export(pgn, window, cx);
+        });
+    });
+    Ok(task)
+}
+
 impl Desktop {
-    pub fn review_game(
+    pub fn start_review(
         &mut self,
-        game: String,
-        pgn: String,
+        url: &str,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) {
+    ) -> anyhow::Result<()> {
         if self.active != Site::ChessCom
             || !self.settings.review_on_lichess
+            || self.import.is_some()
             || window.has_active_dialog(cx)
         {
-            return;
+            return Ok(());
         }
-        let view = &self.pages[&Site::ChessCom].view;
-        let current = view.read(cx).raw().url().ok().and_then(|url| game_id(&url));
-        if current.as_ref() != Some(&game) {
-            return;
-        }
-        if !finished_game(&pgn) {
-            self.review_error("Could not read a finished game from Chess.com.", cx);
-            return;
-        }
+        let Some(game) = game_id(url) else {
+            return Ok(());
+        };
         if self
             .pages
             .get(&Site::Lichess)
             .is_some_and(|page| page.status.is_some_and(|status| status.playing))
         {
             self.review_error("Finish your Lichess game before starting a review.", cx);
-            return;
+            return Ok(());
         }
-        self.review_progress(cx);
-        if let Err(error) = self.prepare_page(Site::Lichess, Some(IMPORT_URL), window, cx) {
-            eprintln!("Could not open the Lichess import page: {error}");
-            self.review_error("Could not open the Lichess import page.", cx);
-            return;
-        }
+        let page = self.pages.get_mut(&Site::ChessCom).unwrap();
+        let view = page.view.read(cx).raw();
+        let source_url = view.url()?;
+        let script = format!("({})('{}')", include_str!("export.js"), game);
+        let stage = if game_id(&source_url).as_ref() == Some(&game) {
+            view.evaluate_script(&script)?;
+            Stage::Exporting(game)
+        } else {
+            let task = export_history(&mut page.context, url, game, &script, window, cx)?;
+            Stage::ExportingHistory { _task: task }
+        };
         let timeout = cx.spawn(async move |desktop, cx| {
             cx.background_executor().timer(IMPORT_TIMEOUT).await;
             let _ = desktop.update(cx, |this, cx| {
@@ -159,10 +173,57 @@ impl Desktop {
             });
         });
         self.import = Some(Import {
-            stage: Stage::LoadingForm(pgn),
-            source_game: game,
+            stage,
+            source_url,
             _timeout: timeout,
         });
+        self.review_progress(cx);
+        Ok(())
+    }
+
+    pub fn review_game(
+        &mut self,
+        game: &str,
+        pgn: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(import) = &self.import
+            && import.stage.accepts_page_export(game)
+        {
+            self.submit_export(pgn, window, cx);
+        }
+    }
+
+    fn review_source_active(&self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let Some(import) = &self.import else {
+            return false;
+        };
+        let source = self.pages[&Site::ChessCom].view.read(cx).raw().url();
+        source.is_ok_and(|url| url == import.source_url)
+            && self.active == Site::ChessCom
+            && self.settings.review_on_lichess
+            && !self.closing
+            && self.tour.is_none()
+            && !window.has_active_dialog(cx)
+    }
+
+    fn submit_export(&mut self, pgn: String, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.review_source_active(window, cx) {
+            self.import = None;
+            self.clear_review_progress(cx);
+            return;
+        }
+        if !finished_game(&pgn) {
+            self.fail_import("Could not read a finished game from Chess.com.", cx);
+            return;
+        }
+        if let Err(error) = self.prepare_page(Site::Lichess, Some(IMPORT_URL), window, cx) {
+            eprintln!("Could not open the Lichess import page: {error}");
+            self.fail_import("Could not open the Lichess import page.", cx);
+            return;
+        }
+        self.import.as_mut().unwrap().stage = Stage::LoadingForm(pgn);
     }
 
     pub fn fail_import(&mut self, message: &str, cx: &mut Context<Self>) {
@@ -201,6 +262,7 @@ impl Desktop {
             return;
         }
         match &import.stage {
+            Stage::Exporting(_) | Stage::ExportingHistory { .. } => {}
             Stage::LoadingForm(pgn) if url == IMPORT_URL => {
                 let script = format!(
                     "({})({})",
@@ -254,17 +316,7 @@ impl Desktop {
             self.fail_import("Could not load the Lichess review.", cx);
             return;
         }
-        let current = self.pages[&Site::ChessCom]
-            .view
-            .read(cx)
-            .raw()
-            .url()
-            .ok()
-            .and_then(|url| game_id(&url));
-        let show = current.as_ref() == Some(&import.source_game)
-            && !self.closing
-            && self.tour.is_none()
-            && !window.has_active_dialog(cx);
+        let show = self.review_source_active(window, cx);
         self.import = None;
         self.clear_review_progress(cx);
         if show {
@@ -294,16 +346,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_review_click_accepts_one_matching_export() {
-        let mut request = Request {
-            pending: Some(("42".into(), Instant::now())),
-            exporting: false,
-        };
-        assert!(!request.accept("42"));
-        request.exporting = true;
-        assert!(!request.accept("43"));
-        assert!(request.accept("42"));
-        assert!(!request.accept("42"));
+    fn only_the_requested_game_can_supply_a_page_export() {
+        let stage = Stage::Exporting("42".into());
+        assert!(!stage.accepts_page_export("43"));
+        assert!(stage.accepts_page_export("42"));
+        assert!(!Stage::LoadingForm(String::new()).accepts_page_export("42"));
+        assert!(
+            !Stage::ExportingHistory {
+                _task: Task::ready(())
+            }
+            .accepts_page_export("42")
+        );
     }
 
     #[test]
