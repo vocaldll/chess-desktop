@@ -26,7 +26,7 @@ A free, open-source app for Chess.com and Lichess on Windows and Linux.
 
 **Windows** · Run the installer for x64 or ARM64. Setup installs Microsoft Edge WebView2 if needed. Windows SmartScreen may warn you because the installer is unsigned.
 
-**Linux** · Download the AppImage for your processor. It uses WebKitGTK 4.1 and X11 or XWayland. Make the file executable in its properties or run the following in your download folder, substituting `arm64` for `x86_64` on ARM.
+**Linux** · Download the AppImage for your processor. It includes WebKitGTK 4.1 and requires X11 or XWayland. Make the file executable in its properties or run the following in your download folder, substituting `arm64` for `x86_64` on ARM.
 
 ```sh
 chmod +x Chess-Desktop-x86_64.AppImage

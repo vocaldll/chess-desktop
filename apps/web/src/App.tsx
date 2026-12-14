@@ -63,7 +63,7 @@ const questions = [
   {
     question: 'How do I install it?',
     answer:
-      'On Windows, run the installer. It works on both x64 and ARM64. On Linux, download the AppImage for your processor, allow it to run as a program and open it. Linux requires WebKitGTK 4.1 and X11 or XWayland.',
+      'On Windows, run the installer. It works on both x64 and ARM64. On Linux, download the AppImage for your processor, allow it to run as a program and open it. The AppImage includes WebKitGTK and requires X11 or XWayland.',
   },
   {
     question: 'What does the app share?',

@@ -1,0 +1,11 @@
+#!/bin/bash
+set -e
+APPDIR="$(dirname "$(realpath "$0")")"
+export APPDIR
+cd "$APPDIR/usr"
+source "$APPDIR/apprun-hooks/linuxdeploy-plugin-gtk.sh"
+source "$APPDIR/apprun-hooks/linuxdeploy-plugin-gstreamer.sh"
+export LD_LIBRARY_PATH="$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export GIO_MODULE_DIR="$APPDIR/usr/lib/gio/modules"
+export WEBKIT_INJECTED_BUNDLE_PATH="$APPDIR/usr/lib/$(uname -m)-linux-gnu/webkit2gtk-4.1/injected-bundle"
+exec "$APPDIR/usr/bin/chess-desktop" "$@"
