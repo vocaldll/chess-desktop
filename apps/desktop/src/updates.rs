@@ -18,6 +18,7 @@ use gpui_kit::{
         spinner::Spinner,
         tooltip::Tooltip,
     },
+    div,
     prelude::*,
     px, rgb,
 };
@@ -307,9 +308,10 @@ impl Desktop {
                     .rounded(px(12.))
                     .bg(rgb(0x1c1c1c))
                     .text_size(px(12.))
+                    .min_w_0()
                     .text_color(rgb(0x9a9a9a))
-                    .child(Spinner::new().with_size(px(12.)))
-                    .child("Updating…")
+                    .child(div().flex_none().child(Spinner::new().with_size(px(12.))))
+                    .child(div().min_w_0().truncate().child("Updating…"))
                     .tooltip({
                         let tooltip = format!("Downloading version {version}");
                         move |window, cx| Tooltip::new(tooltip.clone()).build(window, cx)
@@ -328,12 +330,14 @@ impl Desktop {
                     .small()
                     .rounded(px(12.))
                     .px(px(10.))
+                    .min_w_0()
                     .child(
                         h_flex()
+                            .min_w_0()
                             .gap(px(6.))
                             .text_size(px(12.))
-                            .child(Icon::new(IconName::RotateCw).with_size(px(12.)))
-                            .child("Restart to update"),
+                            .child(Icon::new(IconName::RotateCw).with_size(px(12.)).flex_none())
+                            .child(div().min_w_0().truncate().child("Restart to update")),
                     )
                     .tooltip(format!("Restart to update to version {version}"))
                     .cursor_pointer()

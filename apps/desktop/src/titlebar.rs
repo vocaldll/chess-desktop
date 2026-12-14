@@ -363,22 +363,41 @@ impl Desktop {
         if self.tour.is_some() {
             return bar;
         }
+        // Both sides grow equally from their resting widths, so the update pill fills spare
+        // space and truncates instead of moving the address field.
         let actions = h_flex()
-            .occlude()
-            .gap_2()
+            .flex_grow(1.)
+            .flex_shrink_0()
+            .flex_basis(px(32.))
+            .min_w_0()
+            .justify_end()
             .pr_2()
-            .children(self.update_pill(cx))
             .child(
-                icon_button("Settings", IconName::Settings)
-                    .cursor_pointer()
-                    .on_click(cx.listener(|this, _, window, cx| this.open_settings(window, cx))),
+                h_flex()
+                    .occlude()
+                    .min_w_0()
+                    .gap_2()
+                    .children(self.update_pill(cx))
+                    .child(
+                        icon_button("Settings", IconName::Settings)
+                            .flex_none()
+                            .cursor_pointer()
+                            .on_click(
+                                cx.listener(|this, _, window, cx| this.open_settings(window, cx)),
+                            ),
+                    ),
             );
         let content = h_flex()
             .size_full()
-            .justify_between()
             .pl_3()
             .cursor_default()
-            .child(div().w(px(124.)).child(self.navigation(cx)))
+            .child(
+                h_flex()
+                    .flex_grow(1.)
+                    .flex_shrink_0()
+                    .flex_basis(px(124.))
+                    .child(self.navigation(cx)),
+            )
             .child(self.address_field(window, cx))
             .child(actions);
         // GPUI renders the window controls outside the draggable content.
