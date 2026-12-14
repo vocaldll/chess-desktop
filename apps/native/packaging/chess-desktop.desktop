@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Chess Desktop
+Comment=Desktop client for Chess.com and Lichess
+Exec=chess-desktop
+Icon=chess-desktop
+Terminal=false
+Categories=Game;BoardGame;
+StartupWMClass=chess-desktop

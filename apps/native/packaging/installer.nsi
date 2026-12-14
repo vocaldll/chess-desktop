@@ -4,7 +4,7 @@ SetCompressor /SOLID lzma
 RequestExecutionLevel user
 
 !ifndef VERSION | VERSION_NUMERIC | X64_EXE | ARM64_EXE | WEBVIEW2_SETUP | OUT_FILE
-  !error "Build with installer/build.mjs, which defines VERSION, VERSION_NUMERIC, X64_EXE, ARM64_EXE, WEBVIEW2_SETUP and OUT_FILE."
+  !error "Build with packaging/build.mjs, which defines VERSION, VERSION_NUMERIC, X64_EXE, ARM64_EXE, WEBVIEW2_SETUP and OUT_FILE."
 !endif
 
 !define PRODUCT_NAME "Chess Desktop"

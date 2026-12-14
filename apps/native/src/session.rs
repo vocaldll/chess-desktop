@@ -59,6 +59,7 @@ impl Session {
         let mut options = WindowOptions {
             window_min_size: Some(minimum_size()),
             window_bounds: Some(WindowBounds::centered(None, size(px(1280.), px(820.)), cx)),
+            app_id: Some("chess-desktop".into()),
             ..TitleBar::window_options()
         };
         if let Some(saved) = self.window
