@@ -11,6 +11,7 @@ mod failure;
 mod instance;
 mod links;
 mod loading;
+mod migration;
 #[cfg(not(target_os = "macos"))]
 mod notice;
 mod notifications;
@@ -711,11 +712,13 @@ fn main() -> Result<ExitCode> {
         std::env::set_var("GPUI_DISABLE_DIRECT_COMPOSITION", "true");
     }
 
-    let Some(instance) = instance::Instance::acquire(&settings::data_dir()?)? else {
+    let data_dir = settings::data_dir()?;
+    let Some(instance) = instance::Instance::acquire(&data_dir)? else {
         return Ok(ExitCode::SUCCESS);
     };
     let activations = instance.activations.clone();
-    let _crash_reports = crash_reports::init(Settings::load().anonymous_error_reporting);
+    let settings = migration::startup_settings(&data_dir);
+    let _crash_reports = crash_reports::init(settings.anonymous_error_reporting);
 
     #[cfg(target_os = "linux")]
     let app = {
@@ -733,7 +736,6 @@ fn main() -> Result<ExitCode> {
     let installer = pending_update.clone();
     app.with_assets(gpui_kit::assets::Assets).run(move |cx| {
         gpui_kit::init(cx);
-        let settings = Settings::load();
         let session = session::Session::load();
         Theme::change(ThemeMode::Dark, None, cx);
         Theme::update(cx, |theme| palette::palette().apply(theme));

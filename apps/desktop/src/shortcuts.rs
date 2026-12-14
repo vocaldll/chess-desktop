@@ -85,7 +85,7 @@ pub struct Binding {
 }
 
 impl Binding {
-    fn new(key: &str, mut modifiers: Modifiers) -> Self {
+    pub(crate) fn new(key: &str, mut modifiers: Modifiers) -> Self {
         modifiers.function = false;
         let key = if modifiers.control && !modifiers.alt && matches!(key, "=" | "+" | "-" | "_") {
             modifiers.shift = false;
@@ -196,7 +196,7 @@ fn default_binding(command: Command) -> Option<Binding> {
         .and_then(|(_, key)| Binding::parse(key))
 }
 
-type Overrides = BTreeMap<Command, Option<Binding>>;
+pub(crate) type Overrides = BTreeMap<Command, Option<Binding>>;
 
 #[derive(Default)]
 pub struct Shortcuts {

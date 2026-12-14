@@ -79,11 +79,6 @@ fn fetch(release: &str) -> Result<Option<Notes>> {
         }))
 }
 
-/// Electron versions kept their data here, so finding it means this launch is an upgrade.
-fn upgraded_from_electron() -> bool {
-    dirs::config_dir().is_some_and(|dir| dir.join("Chess Desktop").join("state.json").exists())
-}
-
 impl Desktop {
     pub fn start_whats_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if cfg!(debug_assertions) {
@@ -92,7 +87,7 @@ impl Desktop {
         match self.session.last_version.as_deref() {
             Some(VERSION) => return,
             Some(_) => {}
-            None if upgraded_from_electron() => {}
+            None if crate::migration::upgraded_from_electron() => {}
             None => return self.mark_whats_new_seen(),
         }
         let notes = cx.background_spawn(async { fetch(&format!("tags/v{VERSION}")) });
