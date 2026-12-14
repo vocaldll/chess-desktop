@@ -31,10 +31,7 @@ impl LoadIndicator {
         }
     }
 
-    fn rotation(&self, now: Instant, reduce_motion: bool) -> Option<f32> {
-        if reduce_motion {
-            return self.is_loading().then_some(0.);
-        }
+    fn rotation(&self, now: Instant) -> Option<f32> {
         let start = match *self {
             Self::Loading(start) => start,
             Self::Finishing(start) if now - start < MIN_VISIBLE => start,
@@ -45,16 +42,13 @@ impl LoadIndicator {
 }
 
 impl Render for LoadIndicator {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let reduce_motion = cx.reduce_motion();
-        let rotation = self.rotation(Instant::now(), reduce_motion);
+    fn render(&mut self, window: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         div()
             .absolute()
             .inset_0()
-            .when_some(rotation, |ring, turn| {
-                if !reduce_motion {
-                    window.request_animation_frame();
-                }
+            .when_some(self.rotation(Instant::now()), |ring, turn| {
+                // This load signal stays animated even when decorative motion is disabled.
+                window.request_animation_frame();
                 ring.child(
                     svg()
                         .data(include_bytes!("loading.svg"))
@@ -78,23 +72,8 @@ mod tests {
         assert!(indicator.is_loading());
         indicator.finish();
         assert!(!indicator.is_loading());
-        assert_eq!(
-            indicator.rotation(start + REVOLUTION / 4, false),
-            Some(0.25)
-        );
-        assert_eq!(indicator.rotation(start + MIN_VISIBLE, false), None);
-    }
-
-    #[test]
-    fn reduced_motion_keeps_the_ring_still_only_while_loading() {
-        let mut indicator = LoadIndicator::default();
-        let start = Instant::now();
-        indicator.start(start);
-        assert_eq!(indicator.rotation(start, true), Some(0.));
-        let end = start + REVOLUTION / 4;
-        assert_eq!(indicator.rotation(end, true), Some(0.));
-        indicator.finish();
-        assert_eq!(indicator.rotation(end, true), None);
+        assert_eq!(indicator.rotation(start + REVOLUTION / 4), Some(0.25));
+        assert_eq!(indicator.rotation(start + MIN_VISIBLE), None);
     }
 
     #[test]
@@ -104,8 +83,8 @@ mod tests {
         indicator.start(start);
         indicator.start(start + REVOLUTION / 2);
         let end = start + REVOLUTION + REVOLUTION / 4;
-        assert_eq!(indicator.rotation(end, false), Some(0.25));
+        assert_eq!(indicator.rotation(end), Some(0.25));
         indicator.finish();
-        assert_eq!(indicator.rotation(end, false), None);
+        assert_eq!(indicator.rotation(end), None);
     }
 }
