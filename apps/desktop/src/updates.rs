@@ -20,7 +20,7 @@ use gpui_kit::{
     },
     div,
     prelude::*,
-    px, rgb,
+    px, rgb, transparent_black,
 };
 use semver::Version;
 use sha2::{Digest, Sha512};
@@ -306,7 +306,6 @@ impl Desktop {
                     .px(px(10.))
                     .gap(px(6.))
                     .rounded(px(12.))
-                    .bg(rgb(0x1c1c1c))
                     .text_size(px(12.))
                     .min_w_0()
                     .text_color(rgb(0x9a9a9a))
@@ -322,10 +321,10 @@ impl Desktop {
                 Button::new("restart-to-update")
                     .custom(
                         ButtonCustomVariant::new(cx)
-                            .color(rgb(0x1c1c1c).into())
+                            .color(transparent_black())
                             .foreground(rgb(0xa6d57f).into())
-                            .hover(rgb(0x252525).into())
-                            .active(rgb(0x202020).into()),
+                            .hover(rgb(0x1c1c1c).into())
+                            .active(rgb(0x181818).into()),
                     )
                     .small()
                     .rounded(px(12.))
