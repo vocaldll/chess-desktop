@@ -79,7 +79,7 @@ pub fn set_permission(view: &wry::WebView, site: Site, enabled: bool) -> anyhow:
 #[cfg(target_os = "linux")]
 pub fn bind(view: &wry::WebView, site: Site, enabled: Rc<Cell<bool>>, cx: &gpui_kit::App) {
     use ashpd::desktop::notification::{Notification, NotificationProxy};
-    use gtk::prelude::Cast;
+    use gtk::glib::ObjectExt;
     use webkit2gtk::{
         NotificationExt, NotificationPermissionRequest, PermissionRequestExt, WebViewExt,
     };
