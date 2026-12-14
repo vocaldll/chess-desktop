@@ -7,13 +7,13 @@ const NSIS_DEFAULT = 'C:\\Program Files (x86)\\NSIS\\makensis.exe'
 
 export const feed = 'latest.yml'
 
-export async function build({ native, output, version }) {
+export async function build({ app, output, version }) {
   const [x64, arm64] = ['x86_64-pc-windows-msvc', 'aarch64-pc-windows-msvc'].map((target) => {
     execFileSync('cargo', ['build', '--release', '--locked', '--target', target], {
-      cwd: native,
+      cwd: app,
       stdio: 'inherit',
     })
-    return join(native, 'target', target, 'release', 'chess-desktop.exe')
+    return join(app, 'target', target, 'release', 'chess-desktop.exe')
   })
   const numericVersion = `${version.match(/^\d+\.\d+\.\d+/)[0]}.0`
 

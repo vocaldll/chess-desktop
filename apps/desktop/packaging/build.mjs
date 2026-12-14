@@ -2,13 +2,13 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 
-const native = resolve(import.meta.dirname, '..')
-const version = readFileSync(join(native, 'Cargo.toml'), 'utf8').match(/^version = "(.+)"$/m)[1]
-const output = join(native, 'target', 'packages')
+const app = resolve(import.meta.dirname, '..')
+const version = readFileSync(join(app, 'Cargo.toml'), 'utf8').match(/^version = "(.+)"$/m)[1]
+const output = join(app, 'target', 'packages')
 mkdirSync(output, { recursive: true })
 
 const platform = await import(process.platform === 'win32' ? './windows.mjs' : './linux.mjs')
-const artifact = await platform.build({ native, output, version })
+const artifact = await platform.build({ app, output, version })
 
 // Electron installs and this app both update from these files, so they keep electron-updater's format.
 const file = basename(artifact)

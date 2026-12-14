@@ -23,7 +23,7 @@ describe('public site links', () => {
   })
 
   it('keeps download URLs aligned with packaged artifact names', () => {
-    const packaging = resolve(import.meta.dirname, '../../native/packaging')
+    const packaging = resolve(import.meta.dirname, '../../desktop/packaging')
     const windows = readFileSync(resolve(packaging, 'windows.mjs'), 'utf8')
     const linux = readFileSync(resolve(packaging, 'linux.mjs'), 'utf8')
 

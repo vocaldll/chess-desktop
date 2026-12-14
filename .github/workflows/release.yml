@@ -25,7 +25,7 @@ jobs:
             exit 1
           fi
 
-          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' apps/native/Cargo.toml | head -n 1)"
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' apps/desktop/Cargo.toml | head -n 1)"
           if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
             echo "Tag $GITHUB_REF_NAME does not match app version $version."
             exit 1

@@ -55,7 +55,7 @@ async function download(url, path, sha256) {
   return path
 }
 
-export async function build({ native, output }) {
+export async function build({ app, output }) {
   const { machine, name } = architecture
   const appimagetool = await download(
     `${APPIMAGETOOL}/appimagetool-${machine}.AppImage`,
@@ -68,20 +68,20 @@ export async function build({ native, output }) {
     architecture.runtime,
   )
 
-  execFileSync('cargo', ['build', '--release', '--locked'], { cwd: native, stdio: 'inherit' })
+  execFileSync('cargo', ['build', '--release', '--locked'], { cwd: app, stdio: 'inherit' })
 
   const appDir = join(output, 'AppDir')
   rmSync(appDir, { recursive: true, force: true })
   mkdirSync(join(appDir, 'usr', 'bin'), { recursive: true })
   copyFileSync(
-    join(native, 'target', 'release', 'chess-desktop'),
+    join(app, 'target', 'release', 'chess-desktop'),
     join(appDir, 'usr', 'bin', 'chess-desktop'),
   )
   copyFileSync(
     join(import.meta.dirname, 'chess-desktop.desktop'),
     join(appDir, 'chess-desktop.desktop'),
   )
-  copyFileSync(join(native, 'resources', 'icon.png'), join(appDir, 'chess-desktop.png'))
+  copyFileSync(join(app, 'resources', 'icon.png'), join(appDir, 'chess-desktop.png'))
   symlinkSync('usr/bin/chess-desktop', join(appDir, 'AppRun'))
   symlinkSync('chess-desktop.png', join(appDir, '.DirIcon'))
 

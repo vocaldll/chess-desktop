@@ -8,11 +8,10 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "node apps/native/dev.mjs",
-    "dev:native": "pnpm dev",
+    "dev": "node apps/desktop/dev.mjs",
     "dev:web": "pnpm --filter @chess-desktop/web dev",
     "build:web": "pnpm --filter @chess-desktop/web build",
-    "package:native": "node apps/native/packaging/build.mjs",
+    "package:desktop": "node apps/desktop/packaging/build.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",

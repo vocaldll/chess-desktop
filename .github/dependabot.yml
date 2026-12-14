@@ -12,7 +12,7 @@ updates:
           - minor
           - patch
   - package-ecosystem: cargo
-    directory: /apps/native
+    directory: /apps/desktop
     schedule:
       interval: weekly
     groups:
