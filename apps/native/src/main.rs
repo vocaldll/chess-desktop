@@ -469,6 +469,7 @@ struct Desktop {
     shortcuts: Rc<shortcuts::Shortcuts>,
     shortcut_editor: shortcuts::Editor,
     update_status: updates::Status,
+    pending_update: updates::Pending,
     notice: Option<notice::Shown>,
     // The window entered full screen because a page asked, so it leaves with the page.
     page_fullscreen: bool,
@@ -676,6 +677,8 @@ fn main() -> Result<ExitCode> {
 
     let restart = Rc::new(Cell::new(false));
     let restart_requested = restart.clone();
+    let pending_update = updates::Pending::default();
+    let installer = pending_update.clone();
     app.with_assets(gpui_kit::assets::Assets).run(move |cx| {
         gpui_kit::init(cx);
         let settings = Settings::load();
@@ -717,6 +720,7 @@ fn main() -> Result<ExitCode> {
                     shortcuts: Rc::new(shortcuts::Shortcuts::load()),
                     shortcut_editor: shortcuts::Editor::default(),
                     update_status: updates::Status::Idle,
+                    pending_update: pending_update.clone(),
                     notice: None,
                     page_fullscreen: false,
                     restart: restart_requested,
@@ -742,6 +746,7 @@ fn main() -> Result<ExitCode> {
                     eprintln!("Could not restore always on top: {error:#}");
                     desktop.error = Some("Could not restore Always on top.".into());
                 }
+                desktop.start_update_checks(cx);
                 desktop
             })
         });
@@ -758,13 +763,18 @@ fn main() -> Result<ExitCode> {
         })
         .detach();
     });
-    if restart.get() {
+    if let Some(installer) = installer.take() {
+        drop(instance);
+        updates::install(&installer, restart.get())?;
+    } else if restart.get() {
         // The watcher owns the temporary executable and removes it on exit.
         if std::env::var_os("CHESS_DESKTOP_WATCH").is_some() {
             return Ok(ExitCode::from(75));
         }
         drop(instance);
-        std::process::Command::new(std::env::current_exe()?).spawn()?;
+        // An AppImage runs from a mount that disappears when it exits.
+        let executable = updates::appimage().map_or_else(std::env::current_exe, Ok)?;
+        std::process::Command::new(executable).spawn()?;
     }
     Ok(ExitCode::SUCCESS)
 }

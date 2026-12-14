@@ -1,122 +1,362 @@
-use std::{io::Read, time::Duration};
+use std::{
+    cell::RefCell,
+    fs,
+    io::{Read, Write},
+    path::{Path, PathBuf},
+    rc::Rc,
+    time::Duration,
+};
 
-use anyhow::Result;
+use anyhow::{Context as _, Result, bail, ensure};
+use base64::{Engine, engine::general_purpose::STANDARD};
 use gpui_kit::{
     App, Context, Entity,
     component::{Disableable, Sizable, button::Button},
     prelude::*,
 };
 use semver::Version;
-use serde::Deserialize;
+use sha2::{Digest, Sha512};
 
 use crate::{Desktop, links::REPOSITORY_URL};
 
-const LATEST_RELEASE: &str = "https://api.github.com/repos/vocaldll/chess-desktop/releases/latest";
+const CHECK_DELAY: Duration = Duration::from_secs(10);
+const CHECK_INTERVAL: Duration = Duration::from_secs(60 * 60);
+const MAX_DOWNLOAD: u64 = 512 * 1024 * 1024;
 
 pub enum Status {
     Idle,
     Checking,
     Current,
+    Downloading(Version),
+    Ready(Version),
     Available(Version),
     Failed,
 }
 
-#[derive(Deserialize)]
+/// A verified Windows installer to run once the app exits.
+pub type Pending = Rc<RefCell<Option<PathBuf>>>;
+
+#[derive(Debug, PartialEq)]
 struct Release {
-    tag_name: String,
+    version: Version,
+    file: String,
+    sha512: String,
 }
 
-fn newer_version(current: &str, tag: &str) -> Result<Option<Version>> {
+fn feed() -> &'static str {
+    if cfg!(target_os = "windows") {
+        "latest.yml"
+    } else if cfg!(target_arch = "aarch64") {
+        "latest-linux-arm64.yml"
+    } else {
+        "latest-linux.yml"
+    }
+}
+
+pub fn appimage() -> Option<PathBuf> {
+    std::env::var_os("APPIMAGE").map(PathBuf::from)
+}
+
+fn installs_automatically() -> bool {
+    !cfg!(debug_assertions)
+        && (cfg!(target_os = "windows") || (cfg!(target_os = "linux") && appimage().is_some()))
+}
+
+fn parse_feed(text: &str) -> Result<Release> {
+    let field = |key: &str| {
+        text.lines()
+            .find_map(|line| line.strip_prefix(key)?.strip_prefix(':'))
+            .map(|value| value.trim().trim_matches(['\'', '"']).to_owned())
+            .with_context(|| format!("The update feed has no {key}"))
+    };
+    let file = field("path")?;
+    ensure!(
+        !file.is_empty() && !file.starts_with('.') && !file.contains(['/', '\\']),
+        "The update feed names an unexpected file"
+    );
+    Ok(Release {
+        version: Version::parse(&field("version")?)?,
+        file,
+        sha512: field("sha512")?,
+    })
+}
+
+fn is_newer(current: &str, release: &Version) -> Result<bool> {
     let installed = Version::parse(current)?;
-    let latest = Version::parse(tag.strip_prefix('v').unwrap_or(tag))?;
-    Ok((latest.pre.is_empty() && latest.cmp_precedence(&installed).is_gt()).then_some(latest))
+    Ok(release.pre.is_empty() && release.cmp_precedence(&installed).is_gt())
 }
 
-fn check() -> Result<Option<Version>> {
-    let response = reqwest::blocking::Client::builder()
+fn client(timeout: Duration) -> Result<reqwest::blocking::Client> {
+    Ok(reqwest::blocking::Client::builder()
         .user_agent(concat!("chess-desktop/", env!("CARGO_PKG_VERSION")))
-        .timeout(Duration::from_secs(10))
+        .connect_timeout(Duration::from_secs(10))
+        .timeout(timeout)
         .https_only(true)
-        .build()?
-        .get(LATEST_RELEASE)
-        .header("Accept", "application/vnd.github+json")
+        .build()?)
+}
+
+fn latest() -> Result<Option<Release>> {
+    let url = format!("{REPOSITORY_URL}/releases/latest/download/{}", feed());
+    let response = client(Duration::from_secs(15))?
+        .get(url)
         .send()?
         .error_for_status()?;
-    let mut body = Vec::new();
-    response.take(1024 * 1024).read_to_end(&mut body)?;
-    let release: Release = serde_json::from_slice(&body)?;
-    newer_version(env!("CARGO_PKG_VERSION"), &release.tag_name)
+    let mut text = String::new();
+    response.take(64 * 1024).read_to_string(&mut text)?;
+    let release = parse_feed(&text)?;
+    Ok(is_newer(env!("CARGO_PKG_VERSION"), &release.version)?.then_some(release))
+}
+
+/// Downloads and verifies the release. On Windows this returns the installer.
+/// On Linux the running AppImage is replaced, which takes effect on the next launch.
+fn download(release: &Release) -> Result<PathBuf> {
+    let (partial, target) = match appimage() {
+        Some(appimage) if cfg!(target_os = "linux") => {
+            let name = appimage.file_name().context("The AppImage has no name")?;
+            let mut partial = name.to_owned();
+            partial.push(".update");
+            let dir = appimage.parent().context("The AppImage has no folder")?;
+            (
+                dir.join(format!(".{}", partial.to_string_lossy())),
+                appimage,
+            )
+        }
+        _ => {
+            let dir = std::env::temp_dir().join("chess-desktop-update");
+            fs::create_dir_all(&dir)?;
+            (
+                dir.join(format!("{}.partial", release.file)),
+                dir.join(&release.file),
+            )
+        }
+    };
+    let url = format!(
+        "{REPOSITORY_URL}/releases/download/v{}/{}",
+        release.version, release.file
+    );
+    let mut response = client(Duration::from_secs(15 * 60))?
+        .get(url)
+        .send()?
+        .error_for_status()?;
+    let result = (|| {
+        let mut file = fs::File::create(&partial)?;
+        let mut hasher = Sha512::new();
+        let mut buffer = vec![0; 64 * 1024];
+        let mut total = 0;
+        loop {
+            let read = response.read(&mut buffer)?;
+            if read == 0 {
+                break;
+            }
+            total += read as u64;
+            ensure!(total <= MAX_DOWNLOAD, "The update is unexpectedly large");
+            hasher.update(&buffer[..read]);
+            file.write_all(&buffer[..read])?;
+        }
+        file.sync_all()?;
+        if STANDARD.encode(hasher.finalize()) != release.sha512 {
+            bail!("The update does not match its checksum");
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&partial, fs::Permissions::from_mode(0o755))?;
+        }
+        fs::rename(&partial, &target)?;
+        Ok(target)
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(&partial);
+    }
+    result
+}
+
+pub fn install(installer: &Path, restart: bool) -> Result<()> {
+    let mut command = std::process::Command::new(installer);
+    command.args(["/S", "--updated"]);
+    if restart {
+        command.arg("--force-run");
+    }
+    command.spawn()?;
+    Ok(())
 }
 
 impl Desktop {
-    fn check_for_updates(&mut self, cx: &mut Context<Self>) {
+    pub fn start_update_checks(&self, cx: &mut Context<Self>) {
+        if !installs_automatically() {
+            return;
+        }
+        cx.spawn(async move |desktop, cx| {
+            cx.background_executor().timer(CHECK_DELAY).await;
+            while desktop
+                .update(cx, |this, cx| this.check_for_updates(false, cx))
+                .is_ok()
+            {
+                cx.background_executor().timer(CHECK_INTERVAL).await;
+            }
+        })
+        .detach();
+    }
+
+    fn check_for_updates(&mut self, manual: bool, cx: &mut Context<Self>) {
         match self.update_status {
-            Status::Checking => return,
-            Status::Available(_) => {
+            Status::Checking | Status::Downloading(_) | Status::Ready(_) => return,
+            Status::Available(_) if manual => {
                 cx.open_url(&format!("{REPOSITORY_URL}/releases/latest"));
                 return;
             }
             _ => {}
         }
-        self.update_status = Status::Checking;
-        cx.notify();
-        let result = cx.background_spawn(async { check() });
+        if manual {
+            self.update_status = Status::Checking;
+            cx.notify();
+        }
+        let check = cx.background_spawn(async { latest() });
+        let pending = self.pending_update.clone();
         cx.spawn(async move |desktop, cx| {
-            let status = match result.await {
-                Ok(Some(version)) => Status::Available(version),
-                Ok(None) => Status::Current,
+            let set = |status: Status, cx: &mut gpui_kit::AsyncApp| {
+                desktop.update(cx, |this, cx| {
+                    this.update_status = status;
+                    cx.notify();
+                })
+            };
+            let release = match check.await {
+                Ok(Some(release)) => release,
+                Ok(None) => {
+                    if manual {
+                        let _ = set(Status::Current, cx);
+                    }
+                    return;
+                }
                 Err(error) => {
                     eprintln!("Could not check for updates: {error:#}");
+                    if manual {
+                        let _ = set(Status::Failed, cx);
+                    }
+                    return;
+                }
+            };
+            let version = release.version.clone();
+            if !installs_automatically() {
+                let _ = set(Status::Available(version), cx);
+                return;
+            }
+            if set(Status::Downloading(version.clone()), cx).is_err() {
+                return;
+            }
+            let status = match cx.background_spawn(async move { download(&release) }).await {
+                Ok(path) => {
+                    if cfg!(target_os = "windows") {
+                        pending.replace(Some(path));
+                    }
+                    Status::Ready(version)
+                }
+                Err(error) => {
+                    eprintln!("Could not download the update: {error:#}");
                     Status::Failed
                 }
             };
-            let _ = desktop.update(cx, |this, cx| {
-                this.update_status = status;
-                cx.notify();
-            });
+            let _ = set(status, cx);
         })
         .detach();
+    }
+
+    pub fn update_ready(&self) -> Option<&Version> {
+        match &self.update_status {
+            Status::Ready(version) => Some(version),
+            _ => None,
+        }
     }
 }
 
 pub fn button(desktop: &Entity<Desktop>, cx: &App) -> Button {
     let status = &desktop.read(cx).update_status;
     let (label, tooltip) = match status {
-        Status::Idle => ("Check for updates".into(), "Check GitHub for a new release"),
-        Status::Checking => ("Checking…".into(), "Checking for updates"),
-        Status::Current => ("Up to date".into(), "Check again"),
+        Status::Idle => (
+            "Check for updates".into(),
+            "Check GitHub for a new release".into(),
+        ),
+        Status::Checking => ("Checking…".into(), "Checking for updates".into()),
+        Status::Current => ("Up to date".into(), "Check again".into()),
+        Status::Downloading(version) => (
+            "Downloading…".into(),
+            format!("Downloading version {version}"),
+        ),
+        Status::Ready(version) => (
+            "Restart to update".into(),
+            format!("Restart to update to version {version}"),
+        ),
         Status::Available(version) => (
             format!("View v{version}"),
-            "Open the latest release on GitHub",
+            "Open the latest release on GitHub".into(),
         ),
-        Status::Failed => ("Try again".into(), "Couldn’t check for updates"),
+        Status::Failed => ("Try again".into(), "Couldn’t update".into()),
     };
+    let busy = matches!(status, Status::Checking | Status::Downloading(_));
+    let ready = matches!(status, Status::Ready(_));
     let desktop = desktop.clone();
     Button::new("check-for-updates")
         .outline()
         .small()
         .label(label)
         .tooltip(tooltip)
-        .disabled(matches!(status, Status::Checking))
-        .when(!matches!(status, Status::Checking), |button| {
-            button.cursor_pointer()
+        .disabled(busy)
+        .when(!busy, |button| button.cursor_pointer())
+        .on_click(move |_, window, cx| {
+            desktop.update(cx, |this, cx| {
+                if ready {
+                    this.request_exit(true, window, cx);
+                } else {
+                    this.check_for_updates(true, cx);
+                }
+            })
         })
-        .on_click(move |_, _, cx| desktop.update(cx, |this, cx| this.check_for_updates(cx)))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    const FEED: &str = "version: 1.2.0
+files:
+  - url: Chess-Desktop-Setup.exe
+    sha512: c2hhNTEy
+    size: 12
+path: Chess-Desktop-Setup.exe
+sha512: c2hhNTEy
+releaseDate: '2026-12-14T00:00:00.000Z'
+";
+
+    #[test]
+    fn reads_the_electron_builder_feed() {
+        assert_eq!(
+            parse_feed(FEED).unwrap(),
+            Release {
+                version: Version::new(1, 2, 0),
+                file: "Chess-Desktop-Setup.exe".into(),
+                sha512: "c2hhNTEy".into(),
+            }
+        );
+        for file in ["../evil.exe", "dir/setup.exe", ".hidden"] {
+            assert!(
+                parse_feed(
+                    &FEED.replace("path: Chess-Desktop-Setup.exe", &format!("path: {file}"))
+                )
+                .is_err(),
+                "{file}"
+            );
+        }
+        assert!(parse_feed("version: 1.2.0").is_err());
+    }
+
     #[test]
     fn only_newer_stable_releases_are_offered() {
-        for tag in ["v0.8.4", "v1.0.0", "1.0.0+build.2", "v2.0.0-beta.1"] {
-            assert_eq!(newer_version("1.0.0", tag).unwrap(), None, "{tag}");
+        for version in ["0.8.4", "1.0.0", "1.0.0+build.2", "2.0.0-beta.1"] {
+            assert!(
+                !is_newer("1.0.0", &Version::parse(version).unwrap()).unwrap(),
+                "{version}"
+            );
         }
-        assert_eq!(
-            newer_version("1.9.0", "v1.10.0").unwrap(),
-            Some(Version::new(1, 10, 0))
-        );
-        assert!(newer_version("1.0.0", "invalid").is_err());
+        assert!(is_newer("1.9.0", &Version::new(1, 10, 0)).unwrap());
     }
 }

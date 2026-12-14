@@ -363,11 +363,28 @@ impl Desktop {
         if self.tour.is_some() {
             return bar;
         }
-        let actions = h_flex().occlude().pr_2().child(
-            icon_button("Settings", IconName::Settings)
-                .cursor_pointer()
-                .on_click(cx.listener(|this, _, window, cx| this.open_settings(window, cx))),
-        );
+        let actions = h_flex()
+            .occlude()
+            .gap_2()
+            .pr_2()
+            .when_some(self.update_ready(), |actions, version| {
+                actions.child(
+                    Button::new("restart-to-update")
+                        .small()
+                        .primary()
+                        .cursor_pointer()
+                        .label("Restart to update")
+                        .tooltip(format!("Restart to update to version {version}"))
+                        .on_click(
+                            cx.listener(|this, _, window, cx| this.request_exit(true, window, cx)),
+                        ),
+                )
+            })
+            .child(
+                icon_button("Settings", IconName::Settings)
+                    .cursor_pointer()
+                    .on_click(cx.listener(|this, _, window, cx| this.open_settings(window, cx))),
+            );
         let content = h_flex()
             .size_full()
             .justify_between()
