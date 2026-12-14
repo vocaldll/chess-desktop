@@ -4,7 +4,13 @@ use anyhow::Result;
 use gpui_kit::{
     Context, SharedString, StyleRefinement, Window,
     base::{TextView, TextViewStyle, Theme},
-    component::{ActiveTheme, WindowExt, button::ButtonVariant, link::Link},
+    component::{
+        ActiveTheme, WindowExt,
+        button::{Button, ButtonVariants},
+        dialog::DialogFooter,
+        link::Link,
+        scroll::ScrollableElement,
+    },
     div,
     prelude::*,
     px,
@@ -124,7 +130,8 @@ impl Desktop {
             view.update(cx, |view, _| view.hide());
         }
         let desktop = cx.entity();
-        window.open_alert_dialog(cx, move |alert, _, cx| {
+        window.open_alert_dialog(cx, move |alert, window, cx| {
+            let closing = desktop.clone();
             let desktop = desktop.clone();
             let border = cx.theme().border;
             // Like GitHub, top-level sections are underlined.
@@ -154,8 +161,8 @@ impl Desktop {
                 .child(
                     div()
                         .id("whats-new")
-                        .max_h(px(420.))
-                        .overflow_y_scroll()
+                        .max_h(window.viewport_size().height * 0.6)
+                        .overflow_y_scrollbar()
                         .child(
                             TextView::markdown("whats-new-notes", notes.markdown.clone())
                                 .style(style),
@@ -168,8 +175,18 @@ impl Desktop {
                             .child("View on GitHub"),
                     ),
                 )
-                .ok_text("Got it")
-                .ok_variant(ButtonVariant::Secondary)
+                .footer(
+                    DialogFooter::new().child(
+                        Button::new("whats-new-close")
+                            .secondary()
+                            .cursor_pointer()
+                            .label("Got it")
+                            .on_click(move |_, window, cx| {
+                                window.close_dialog(cx);
+                                closing.update(cx, |this, cx| this.show_current_page(cx));
+                            }),
+                    ),
+                )
                 .on_close(move |_, _, cx| desktop.update(cx, |this, cx| this.show_current_page(cx)))
         });
     }
