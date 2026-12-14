@@ -10,7 +10,7 @@ use std::{
 use anyhow::{Context as _, Result, bail, ensure};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use gpui_kit::{
-    AnyElement, App, Context, Entity,
+    AnyElement, App, AssetSource, Context, Entity, assets,
     component::{
         Disableable, Icon, IconName, Sizable,
         button::{Button, ButtonCustomVariant, ButtonVariants},
@@ -27,6 +27,8 @@ use sha2::{Digest, Sha512};
 
 use crate::{Desktop, links::REPOSITORY_URL};
 
+assets::icon_assets!(UpdateIcons, [Download]);
+
 const CHECK_DELAY: Duration = Duration::from_secs(10);
 const CHECK_INTERVAL: Duration = Duration::from_secs(60 * 60);
 const MAX_DOWNLOAD: u64 = 512 * 1024 * 1024;
@@ -37,6 +39,8 @@ pub enum Status {
     Current,
     Downloading(Version),
     Ready(Version),
+    /// Waiting for the user to start the download because automatic updates are off.
+    Found(Release),
     Available(Version),
     Failed,
 }
@@ -45,7 +49,7 @@ pub enum Status {
 pub type Pending = Rc<RefCell<Option<PathBuf>>>;
 
 #[derive(Debug, PartialEq)]
-struct Release {
+pub struct Release {
     version: Version,
     file: String,
     sha512: String,
@@ -65,9 +69,12 @@ pub fn appimage() -> Option<PathBuf> {
     std::env::var_os("APPIMAGE").map(PathBuf::from)
 }
 
+pub fn can_install() -> bool {
+    cfg!(target_os = "windows") || (cfg!(target_os = "linux") && appimage().is_some())
+}
+
 fn installs_automatically() -> bool {
-    !cfg!(debug_assertions)
-        && (cfg!(target_os = "windows") || (cfg!(target_os = "linux") && appimage().is_some()))
+    !cfg!(debug_assertions) && can_install()
 }
 
 fn parse_feed(text: &str) -> Result<Release> {
@@ -208,7 +215,9 @@ impl Desktop {
 
     fn check_for_updates(&mut self, manual: bool, cx: &mut Context<Self>) {
         match self.update_status {
-            Status::Checking | Status::Downloading(_) | Status::Ready(_) => return,
+            Status::Checking | Status::Downloading(_) | Status::Ready(_) | Status::Found(_) => {
+                return;
+            }
             Status::Available(_) if manual => {
                 cx.open_url(&format!("{REPOSITORY_URL}/releases/latest"));
                 return;
@@ -220,36 +229,63 @@ impl Desktop {
             cx.notify();
         }
         let check = cx.background_spawn(async { latest() });
-        let pending = self.pending_update.clone();
         cx.spawn(async move |desktop, cx| {
-            let set = |status: Status, cx: &mut gpui_kit::AsyncApp| {
-                desktop.update(cx, |this, cx| {
-                    this.update_status = status;
+            let result = check.await;
+            let _ = desktop.update(cx, |this, cx| {
+                let status = match result {
+                    Ok(Some(release)) if installs_automatically() => {
+                        return this.offer_update(release, cx);
+                    }
+                    Ok(Some(release)) => Status::Available(release.version),
+                    Ok(None) if manual => Status::Current,
+                    Err(error) => {
+                        eprintln!("Could not check for updates: {error:#}");
+                        if !manual {
+                            return;
+                        }
+                        Status::Failed
+                    }
+                    Ok(None) => return,
+                };
+                this.update_status = status;
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn offer_update(&mut self, release: Release, cx: &mut Context<Self>) {
+        if self.settings.automatic_updates {
+            self.download_update(release, cx);
+        } else {
+            self.update_status = Status::Found(release);
+            cx.notify();
+        }
+    }
+
+    pub fn start_update_download(&mut self, cx: &mut Context<Self>) {
+        if let Status::Found(_) = self.update_status
+            && let Status::Found(release) = std::mem::replace(&mut self.update_status, Status::Idle)
+        {
+            self.download_update(release, cx);
+        }
+    }
+
+    fn download_update(&mut self, release: Release, cx: &mut Context<Self>) {
+        let version = release.version.clone();
+        self.update_status = Status::Downloading(version.clone());
+        cx.notify();
+        let pending = self.pending_update.clone();
+        #[cfg(debug_assertions)]
+        let simulating = self.simulating_update;
+        self.update_download = Some(cx.spawn(async move |desktop, cx| {
+            #[cfg(debug_assertions)]
+            if simulating {
+                cx.background_executor().timer(Duration::from_secs(3)).await;
+                let _ = desktop.update(cx, |this, cx| {
+                    this.update_status = Status::Ready(version);
                     cx.notify();
-                })
-            };
-            let release = match check.await {
-                Ok(Some(release)) => release,
-                Ok(None) => {
-                    if manual {
-                        let _ = set(Status::Current, cx);
-                    }
-                    return;
-                }
-                Err(error) => {
-                    eprintln!("Could not check for updates: {error:#}");
-                    if manual {
-                        let _ = set(Status::Failed, cx);
-                    }
-                    return;
-                }
-            };
-            let version = release.version.clone();
-            if !installs_automatically() {
-                let _ = set(Status::Available(version), cx);
-                return;
-            }
-            if set(Status::Downloading(version.clone()), cx).is_err() {
+                });
                 return;
             }
             let status = match cx.background_spawn(async move { download(&release) }).await {
@@ -264,36 +300,35 @@ impl Desktop {
                     Status::Failed
                 }
             };
-            let _ = set(status, cx);
-        })
-        .detach();
+            let _ = desktop.update(cx, |this, cx| {
+                this.update_status = status;
+                cx.notify();
+            });
+        }));
     }
 
     #[cfg(debug_assertions)]
     pub fn simulating_update(&self) -> bool {
-        self.simulated_update.is_some()
+        self.simulating_update
     }
 
     #[cfg(debug_assertions)]
     pub fn simulate_update(&mut self, enabled: bool, cx: &mut Context<Self>) {
+        self.simulating_update = enabled;
+        self.update_download = None;
         self.update_status = Status::Idle;
-        self.simulated_update = enabled.then(|| {
+        if enabled {
             let mut version =
                 Version::parse(env!("CARGO_PKG_VERSION")).expect("Cargo versions are semver");
             version.minor += 1;
             version.patch = 0;
-            cx.spawn(async move |desktop, cx| {
-                let _ = desktop.update(cx, |this, cx| {
-                    this.update_status = Status::Downloading(version.clone());
-                    cx.notify();
-                });
-                cx.background_executor().timer(Duration::from_secs(3)).await;
-                let _ = desktop.update(cx, |this, cx| {
-                    this.update_status = Status::Ready(version);
-                    cx.notify();
-                });
-            })
-        });
+            let release = Release {
+                version,
+                file: String::new(),
+                sha512: String::new(),
+            };
+            self.offer_update(release, cx);
+        }
         cx.notify();
     }
 
@@ -317,37 +352,57 @@ impl Desktop {
                     })
                     .into_any_element(),
             ),
+            Status::Found(release) => {
+                let icon = UpdateIcons
+                    .load(&assets::IconName::Download.path())
+                    .ok()
+                    .flatten()
+                    .map_or_else(Icon::default, |data| Icon::default().data(&data));
+                Some(
+                    pill_button("download-update", icon, "Download update", cx)
+                        .tooltip(format!("Download version {}", release.version))
+                        .on_click(cx.listener(|this, _, _, cx| this.start_update_download(cx)))
+                        .into_any_element(),
+                )
+            }
             Status::Ready(version) => Some(
-                Button::new("restart-to-update")
-                    .custom(
-                        ButtonCustomVariant::new(cx)
-                            .color(transparent_black())
-                            .foreground(rgb(0xa6d57f).into())
-                            .hover(rgb(0x1c1c1c).into())
-                            .active(rgb(0x181818).into()),
-                    )
-                    .small()
-                    .rounded(px(12.))
-                    .px(px(10.))
-                    .min_w_0()
-                    .child(
-                        h_flex()
-                            .min_w_0()
-                            .gap(px(6.))
-                            .text_size(px(12.))
-                            .child(Icon::new(IconName::RotateCw).with_size(px(12.)).flex_none())
-                            .child(div().min_w_0().truncate().child("Restart to update")),
-                    )
-                    .tooltip(format!("Restart to update to version {version}"))
-                    .cursor_pointer()
-                    .on_click(
-                        cx.listener(|this, _, window, cx| this.request_exit(true, window, cx)),
-                    )
-                    .into_any_element(),
+                pill_button(
+                    "restart-to-update",
+                    Icon::new(IconName::RotateCw),
+                    "Restart to update",
+                    cx,
+                )
+                .tooltip(format!("Restart to update to version {version}"))
+                .on_click(cx.listener(|this, _, window, cx| this.request_exit(true, window, cx)))
+                .into_any_element(),
             ),
             _ => None,
         }
     }
+}
+
+fn pill_button(id: &'static str, icon: Icon, label: &'static str, cx: &App) -> Button {
+    Button::new(id)
+        .custom(
+            ButtonCustomVariant::new(cx)
+                .color(transparent_black())
+                .foreground(rgb(0xa6d57f).into())
+                .hover(rgb(0x1c1c1c).into())
+                .active(rgb(0x181818).into()),
+        )
+        .small()
+        .rounded(px(12.))
+        .px(px(10.))
+        .min_w_0()
+        .cursor_pointer()
+        .child(
+            h_flex()
+                .min_w_0()
+                .gap(px(6.))
+                .text_size(px(12.))
+                .child(icon.with_size(px(12.)).flex_none())
+                .child(div().min_w_0().truncate().child(label)),
+        )
 }
 
 pub fn button(desktop: &Entity<Desktop>, cx: &App) -> Button {
@@ -367,6 +422,10 @@ pub fn button(desktop: &Entity<Desktop>, cx: &App) -> Button {
             "Restart to update".into(),
             format!("Restart to update to version {version}"),
         ),
+        Status::Found(release) => (
+            format!("Download v{}", release.version),
+            format!("Download and install version {}", release.version),
+        ),
         Status::Available(version) => (
             format!("View v{version}"),
             "Open the latest release on GitHub".into(),
@@ -375,6 +434,7 @@ pub fn button(desktop: &Entity<Desktop>, cx: &App) -> Button {
     };
     let busy = matches!(status, Status::Checking | Status::Downloading(_));
     let ready = matches!(status, Status::Ready(_));
+    let found = matches!(status, Status::Found(_));
     let desktop = desktop.clone();
     Button::new("check-for-updates")
         .outline()
@@ -387,6 +447,8 @@ pub fn button(desktop: &Entity<Desktop>, cx: &App) -> Button {
             desktop.update(cx, |this, cx| {
                 if ready {
                     this.request_exit(true, window, cx);
+                } else if found {
+                    this.start_update_download(cx);
                 } else {
                     this.check_for_updates(true, cx);
                 }

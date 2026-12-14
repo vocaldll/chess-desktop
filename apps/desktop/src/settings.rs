@@ -37,6 +37,7 @@ pub struct Settings {
     pub keep_sites_loaded: bool,
     pub shortcut_messages: bool,
     pub anonymous_error_reporting: bool,
+    pub automatic_updates: bool,
     hide_chat: bool,
     hide_opponent: bool,
     hide_ratings: bool,
@@ -58,6 +59,7 @@ impl Default for Settings {
             keep_sites_loaded: true,
             shortcut_messages: true,
             anonymous_error_reporting: true,
+            automatic_updates: true,
             hide_chat: false,
             hide_opponent: false,
             hide_ratings: false,
@@ -206,6 +208,9 @@ impl Desktop {
             self.clear_notice(cx);
         }
         crate::crash_reports::set_enabled(settings.anonymous_error_reporting);
+        if settings.automatic_updates && !previous.automatic_updates {
+            self.start_update_download(cx);
+        }
         if previous.hide_chat != settings.hide_chat
             || previous.hide_opponent != settings.hide_opponent
             || previous.hide_ratings != settings.hide_ratings
@@ -280,6 +285,14 @@ impl Desktop {
                         "Allow Chess.com and Lichess to send notifications.",
                         current.notifications_enabled,
                         |s, v| s.notifications_enabled = v,
+                    ))
+                })
+                .when(crate::updates::can_install(), |rows| {
+                    rows.child(divider()).child(toggle(
+                        "Automatic updates",
+                        "Download and install new versions in the background.",
+                        current.automatic_updates,
+                        |s, v| s.automatic_updates = v,
                     ))
                 });
             let performance = v_flex()
@@ -414,21 +427,19 @@ impl Desktop {
                 let right = {
                     let simulate = {
                         let desktop = desktop.clone();
-                        setting_row(
-                            "Simulate update",
-                            "Pretend a new version downloaded in the background.",
-                            cx,
-                        )
-                        .child(
-                            Switch::new("simulate-update")
-                                .cursor_pointer()
-                                .checked(desktop.read(cx).simulating_update())
-                                .accessibility_label("Simulate update")
-                                .color(rgb(0x639f40))
-                                .on_change(move |value, _, cx| {
-                                    desktop.update(cx, |this, cx| this.simulate_update(*value, cx));
-                                }),
-                        )
+                        setting_row("Simulate update", "Pretend a new version was released.", cx)
+                            .child(
+                                Switch::new("simulate-update")
+                                    .cursor_pointer()
+                                    .checked(desktop.read(cx).simulating_update())
+                                    .accessibility_label("Simulate update")
+                                    .color(rgb(0x639f40))
+                                    .on_change(move |value, _, cx| {
+                                        desktop.update(cx, |this, cx| {
+                                            this.simulate_update(*value, cx)
+                                        });
+                                    }),
+                            )
                     };
                     let desktop = desktop.clone();
                     let replay = Button::new("replay-introduction")
@@ -596,6 +607,16 @@ mod tests {
             Settings::parse(&serde_json::to_vec(&settings).unwrap()),
             settings
         );
+    }
+
+    #[test]
+    fn automatic_updates_default_on_and_can_be_turned_off() {
+        let mut settings = Settings::parse(br#"{"hideChat":true}"#);
+        assert!(settings.automatic_updates);
+        settings.automatic_updates = false;
+        let saved = serde_json::to_value(settings).unwrap();
+        assert_eq!(saved["automaticUpdates"], false);
+        assert!(!Settings::parse(saved.to_string().as_bytes()).automatic_updates);
     }
 
     #[test]
