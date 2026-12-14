@@ -443,12 +443,19 @@ impl Desktop {
                                     }),
                             )
                     };
-                    let preview = {
-                        let desktop = desktop.clone();
-                        Button::new("show-whats-new")
-                            .ghost()
+                    let action = |id: &'static str| {
+                        Button::new(id)
+                            .custom(
+                                gpui_kit::component::button::ButtonCustomVariant::new(cx)
+                                    .hover(rgb(palette().control_hover).into())
+                                    .active(rgb(palette().control_active).into()),
+                            )
                             .w_full()
                             .cursor_pointer()
+                    };
+                    let preview = {
+                        let desktop = desktop.clone();
+                        action("show-whats-new")
                             .icon(IconName::Info)
                             .label("Show what's new")
                             .tooltip("Show the notes of the latest release.")
@@ -458,10 +465,7 @@ impl Desktop {
                             })
                     };
                     let desktop = desktop.clone();
-                    let replay = Button::new("replay-introduction")
-                        .ghost()
-                        .w_full()
-                        .cursor_pointer()
+                    let replay = action("replay-introduction")
                         .icon(IconName::RotateCw)
                         .label("Replay introduction")
                         .tooltip("Return to this page afterward without saving any changes.")
