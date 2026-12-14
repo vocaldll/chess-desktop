@@ -200,6 +200,8 @@ em {
 }
 
 .stage {
+  --glow: #65884c55;
+  --checker: #c0e0a20b;
   position: relative;
   max-width: 1000px;
   margin-top: clamp(42px, 4.7vw, 72px);
@@ -210,6 +212,10 @@ em {
   position: relative;
   padding-bottom: clamp(64px, 8vw, 116px);
 }
+.stage:has([data-active-shot="Lichess"]) {
+  --glow: #b5886355;
+  --checker: #f0d9b50b;
+}
 .stage::before,
 .stage::after {
   content: "";
@@ -219,11 +225,19 @@ em {
   pointer-events: none;
 }
 .stage::before {
-  background: radial-gradient(ellipse at 50% 50%, #65884c55, transparent 71%);
+  color: var(--glow);
+  background: radial-gradient(ellipse at 50% 50%, currentColor, transparent 71%);
 }
 .stage::after {
-  background: repeating-conic-gradient(#c0e0a20b 0 25%, transparent 0 50%) center / 148px 148px;
+  color: var(--checker);
+  background: repeating-conic-gradient(currentColor 0 25%, transparent 0 50%) center / 148px 148px;
   mask-image: radial-gradient(ellipse, #000 22%, transparent 74%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage::before,
+  .stage::after {
+    transition: color 350ms ease;
+  }
 }
 .shot-selector {
   display: flex;
@@ -410,9 +424,6 @@ summary:hover {
   }
   .site-header nav {
     gap: 20px;
-  }
-  em {
-    display: block;
   }
   h1 {
     font-size: clamp(46px, 10.5vw, 78px);

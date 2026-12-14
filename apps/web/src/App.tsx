@@ -14,17 +14,17 @@ import { issues, repository, site } from './site'
 const features = [
   {
     icon: EyeOff,
-    title: 'Choose what you see',
+    title: 'Privacy during games',
     description: 'Hide chat, player ratings or your opponent’s identity while you play.',
   },
   {
     icon: ListOrdered,
-    title: 'Trace a line',
+    title: 'Numbered arrows',
     description: 'Number arrows in the order you draw them to follow a sequence of moves.',
   },
   {
     icon: SlidersHorizontal,
-    title: 'Set up your shortcuts',
+    title: 'Custom keyboard shortcuts',
     description:
       'Pick your own keys for switching sites, muting sound or keeping the window on top.',
   },
@@ -129,7 +129,7 @@ export default function App() {
           aria-labelledby="features-title"
         >
           <div>
-            <h2 id="features-title">Your board, your way.</h2>
+            <h2 id="features-title">Features</h2>
             {features.map(({ icon: Icon, title, description }) => (
               <article key={title}>
                 <Icon className="feature-icon" size={20} strokeWidth={1.7} aria-hidden="true" />

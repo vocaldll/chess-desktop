@@ -11,7 +11,7 @@ export default function Hero() {
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-copy shell" id="download" tabIndex={-1}>
         <h1 id="hero-title">
-          Your chess, <em>in one place.</em>
+          Chess <em>Desktop</em>
         </h1>
         <p className="intro">
           Play on Chess.com and Lichess in one free, open-source app for Windows and Linux.

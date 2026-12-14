@@ -1,4 +1,4 @@
-import { ChartNoAxesColumn, Expand, X } from 'lucide-react'
+import { Expand, X } from 'lucide-react'
 import { type ComponentType, useRef, useState } from 'react'
 import ChessComMark from './ChessComMark'
 import LichessMark from './LichessMark'
@@ -43,12 +43,6 @@ const heroShots: readonly [Screenshot, ...Screenshot[]] = [
     ChessComMark,
   ),
   windowShot('lichess-home', 'Lichess', 'Lichess quick pairing in Chess Desktop', LichessMark),
-  windowShot(
-    'lichess-analysis',
-    'Analysis',
-    'Greco’s Gambit on the Lichess analysis board in Chess Desktop',
-    ChartNoAxesColumn,
-  ),
 ]
 
 export default function Showcase({ shots = heroShots, loading = 'eager' }: ShowcaseProps) {
@@ -73,7 +67,7 @@ export default function Showcase({ shots = heroShots, loading = 'eager' }: Showc
   )
   return (
     <>
-      <figure>
+      <figure data-active-shot={shot.label}>
         {selector}
         <button
           type="button"
