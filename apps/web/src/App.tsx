@@ -1,25 +1,24 @@
 import {
   ArrowDown,
   ArrowUpRight,
-  Bell,
-  ChartNoAxesColumn,
   ChevronDown,
   EyeOff,
   Keyboard,
   ListOrdered,
   PanelTop,
 } from 'lucide-react'
+import DiscordMark from './components/DiscordMark'
 import Footer from './components/Footer'
 import Hero from './components/Hero'
+import LichessMark from './components/LichessMark'
 import Showcase from './components/Showcase'
 import { issues, repository, site } from './site'
 
 const features = [
   {
-    icon: ChartNoAxesColumn,
+    icon: LichessMark,
     title: 'Review on Lichess',
-    description:
-      'Request computer analysis of a finished Chess.com game. The app asks before posting the game publicly on Lichess with both players’ names and ratings.',
+    description: 'Import a finished Chess.com game into Lichess and request computer analysis.',
   },
   {
     icon: EyeOff,
@@ -33,19 +32,20 @@ const features = [
   },
   {
     icon: PanelTop,
-    title: 'Title bar controls',
-    description: 'Switch between Chess.com and Lichess or adjust the volume from the title bar.',
+    title: 'Site switching',
+    description:
+      'Switch between Chess.com and Lichess from the title bar while staying signed in to both.',
   },
   {
     icon: Keyboard,
     title: 'Custom keyboard shortcuts',
-    description: 'Choose keys to mute sound, go full screen or keep the window on top.',
+    description: 'Customize every keyboard shortcut in the app.',
   },
   {
-    icon: Bell,
-    title: 'Notifications and Discord',
+    icon: DiscordMark,
+    title: 'Discord Rich Presence',
     description:
-      'Get desktop notifications from both sites and optionally share your activity with Discord Rich Presence.',
+      'Show friends on Discord where you’re playing and whether you’re in a game, solving puzzles or reviewing a position.',
   },
 ]
 
@@ -146,7 +146,7 @@ export default function App() {
             <h2 id="features-title">Features</h2>
             {features.map(({ icon: Icon, title, description }) => (
               <article key={title}>
-                <Icon className="feature-icon" size={20} strokeWidth={1.7} aria-hidden="true" />
+                <Icon size={20} strokeWidth={1.7} aria-hidden="true" />
                 <div>
                   <h3>{title}</h3>
                   <p>{description}</p>
