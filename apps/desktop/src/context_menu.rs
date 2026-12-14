@@ -16,6 +16,7 @@ enum Entry {
     SaveImage,
     OpenPage,
     CopyPage,
+    Inspect,
 }
 
 #[derive(Default)]
@@ -27,7 +28,7 @@ struct Target<'a> {
     page: Option<&'a str>,
 }
 
-fn entries(target: &Target) -> Vec<Entry> {
+fn entries(target: &Target, inspect: bool) -> Vec<Entry> {
     use Entry::*;
     let mut groups = Vec::new();
     if target.editable {
@@ -50,6 +51,9 @@ fn entries(target: &Target) -> Vec<Entry> {
         if target.page.and_then(web_url).is_some() {
             groups.push(vec![OpenPage, CopyPage]);
         }
+    }
+    if inspect {
+        groups.push(vec![Inspect]);
     }
     groups.join(&Separator)
 }
@@ -125,13 +129,16 @@ pub fn bind(view: &wry::WebView, sender: async_channel::Sender<PageEvent>) -> an
             }
 
             let mut menu = Vec::new();
-            let entries = entries(&Target {
-                editable: editable.as_bool(),
-                selection: selection.as_bool(),
-                image: kind == COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_IMAGE,
-                link: link.as_deref(),
-                page: Some(&page),
-            });
+            let entries = entries(
+                &Target {
+                    editable: editable.as_bool(),
+                    selection: selection.as_bool(),
+                    image: kind == COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_IMAGE,
+                    link: link.as_deref(),
+                    page: Some(&page),
+                },
+                cfg!(debug_assertions),
+            );
             for entry in entries {
                 let item = match entry {
                     Entry::Separator => Some(environment.CreateContextMenuItem(
@@ -162,6 +169,7 @@ pub fn bind(view: &wry::WebView, sender: async_channel::Sender<PageEvent>) -> an
                     Entry::CopyLink => defaults.remove("copyLinkLocation"),
                     Entry::CopyImage => defaults.remove("copyImage"),
                     Entry::SaveImage => defaults.remove("saveImageAs"),
+                    Entry::Inspect => defaults.remove("inspectElement"),
                 };
                 let separator = entry == Entry::Separator;
                 // A missing default item could leave two separators next to each other.
@@ -220,13 +228,16 @@ pub fn bind(view: &wry::WebView, sender: async_channel::Sender<PageEvent>) {
                 });
                 ContextMenuItem::from_gaction(&action, label, None)
             };
-            let entries = entries(&Target {
-                editable: hit.context_is_editable(),
-                selection: hit.context_is_selection(),
-                image: hit.context_is_image(),
-                link: link.as_deref(),
-                page: page.as_deref(),
-            });
+            let entries = entries(
+                &Target {
+                    editable: hit.context_is_editable(),
+                    selection: hit.context_is_selection(),
+                    image: hit.context_is_image(),
+                    link: link.as_deref(),
+                    page: page.as_deref(),
+                },
+                cfg!(debug_assertions),
+            );
             for entry in entries {
                 let item = match entry {
                     Entry::Separator => ContextMenuItem::new_separator(),
@@ -259,6 +270,9 @@ pub fn bind(view: &wry::WebView, sender: async_channel::Sender<PageEvent>) {
                     Entry::SaveImage => {
                         ContextMenuItem::from_stock_action(ContextMenuAction::DownloadImageToDisk)
                     }
+                    Entry::Inspect => {
+                        ContextMenuItem::from_stock_action(ContextMenuAction::InspectElement)
+                    }
                     Entry::Cut => ContextMenuItem::from_stock_action(ContextMenuAction::Cut),
                     Entry::Copy => ContextMenuItem::from_stock_action(ContextMenuAction::Copy),
                     Entry::Paste => ContextMenuItem::from_stock_action(ContextMenuAction::Paste),
@@ -283,16 +297,19 @@ mod tests {
     fn menus_match_what_was_clicked() {
         let page = Some("https://www.chess.com/game/live/1");
         let link = Some("https://lichess.org/@/someone");
-        let menu = |target: Target| entries(&Target { page, ..target });
+        let menu = |target: Target| entries(&Target { page, ..target }, false);
         assert_eq!(
             menu(Target::default()),
             [Back, Forward, Reload, Separator, OpenPage, CopyPage]
         );
         assert_eq!(
-            entries(&Target {
-                page: Some("about:blank"),
-                ..Target::default()
-            }),
+            entries(
+                &Target {
+                    page: Some("about:blank"),
+                    ..Target::default()
+                },
+                false
+            ),
             [Back, Forward, Reload]
         );
         assert_eq!(
@@ -332,6 +349,16 @@ mod tests {
                 ..Target::default()
             }),
             [OpenLink, CopyLink, Separator, CopyImage, SaveImage]
+        );
+        assert_eq!(
+            entries(
+                &Target {
+                    selection: true,
+                    ..Target::default()
+                },
+                true
+            ),
+            [Copy, Separator, Inspect]
         );
     }
 }

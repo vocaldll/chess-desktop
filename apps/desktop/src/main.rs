@@ -244,7 +244,7 @@ impl Page {
             .with_download_completed_handler(move |_, path, success| {
                 let _ = download_sender.try_send(PageEvent::Downloaded { path, success });
             })
-            .with_devtools(false)
+            .with_devtools(cfg!(debug_assertions))
             .with_background_color((0, 0, 0, 255));
         let builder = builder.with_ipc_handler(move |request| {
             let origin = request.uri().to_string();
