@@ -147,7 +147,9 @@
 </script>
 
 <div class="workspace" inert={settingsOpen}>
-  <Titlebar onOpenSettings={() => (settingsOpen = true)} />
+  {#if resolved && !onboarding.pickingSite}
+    <Titlebar onOpenSettings={() => (settingsOpen = true)} />
+  {/if}
 
   {#if resolved && (!onboarding.pickingSite || onboarding.replaying)}
     <SiteWebview />

@@ -26,12 +26,13 @@ describe('Chess Desktop', () => {
     const welcome = $('[role="dialog"][aria-label="Welcome"]')
     await expect(welcome).toBeDisplayed()
     await expect($('h2=Where do you play?')).toBeDisplayed()
-    await expect($('aria/Settings')).toBeDisplayed()
-    await expect($('aria/Back')).toBeDisabled()
+    await expect($('.titlebar')).not.toExist()
     await expect($('.crash-consent input')).toBeSelected()
 
     await $('.welcome .choice:nth-child(2)').click()
     await expect($('h2=Switch sites anytime')).toBeDisplayed()
+    await expect($('aria/Settings')).toBeDisplayed()
+    await expect($('aria/Back')).toBeDisabled()
     await $('.card .skip').click()
     await welcome.waitForExist({ reverse: true })
 
@@ -121,6 +122,7 @@ describe('Chess Desktop', () => {
 
     await settingsDialog.$('button=Replay introduction').click()
     await expect(welcome).toBeDisplayed()
+    await expect($('.titlebar')).not.toExist()
     await expect($('.workspace > .content')).not.toBeDisplayed()
     await $('.welcome .choice:first-child').click()
     await $('.card .skip').click()

@@ -116,11 +116,8 @@
 
 {#if onboarding.active}
   <div class="onboarding" role="dialog" aria-label="Welcome">
-    <div class="blocker content"></div>
-    <div class="blocker chrome" style="width: {controlStripLeft}px"></div>
-
     {#if onboarding.pickingSite}
-      <div class="scrim"></div>
+      <div class="welcome-backdrop"></div>
 
       <div class="welcome">
         <h2>{onboarding.step.title}</h2>
@@ -157,6 +154,8 @@
       </div>
     {:else if geometry}
       {@const step = onboarding.step}
+      <div class="blocker content"></div>
+      <div class="blocker chrome" style="width: {controlStripLeft}px"></div>
       <div
         class="spotlight"
         style="left: {geometry.spot.left}px; top: {geometry.spot.top}px; width: {geometry.spot
@@ -237,12 +236,12 @@
     -webkit-app-region: drag;
   }
 
-  .scrim {
+  .welcome-backdrop {
     position: absolute;
     inset: 0;
-    background: rgba(0, 0, 0, 0.62);
-    pointer-events: none;
-    animation: fade 140ms ease;
+    background: var(--cd-backdrop);
+    -webkit-app-region: drag;
+    pointer-events: auto;
   }
 
   .spotlight {
@@ -501,12 +500,6 @@
     outline-offset: 2px;
   }
 
-  @keyframes fade {
-    from {
-      opacity: 0;
-    }
-  }
-
   @keyframes rise {
     from {
       opacity: 0;
@@ -529,8 +522,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .welcome,
-    .card,
-    .scrim {
+    .card {
       animation: none;
     }
 
