@@ -138,13 +138,16 @@ em {
   color: var(--color-ink-muted);
 }
 .download-trigger {
-  background: var(--color-ink);
-  color: var(--color-canvas);
+  background: var(--color-control);
+  color: var(--color-ink);
   border-color: transparent;
   border-radius: 10px;
 }
 .download-trigger:hover {
-  background: #dedfe2;
+  background: var(--color-control-hover);
+}
+.download-trigger:active {
+  background: var(--color-control-active);
 }
 
 .download-menu {

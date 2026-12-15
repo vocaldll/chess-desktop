@@ -66,7 +66,12 @@ export default function DownloadButton() {
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
       >
-        <Download className="justify-self-start" aria-hidden="true" size={17} strokeWidth={2} />
+        <Download
+          className="justify-self-start text-brand"
+          aria-hidden="true"
+          size={17}
+          strokeWidth={2}
+        />
         <span className="min-w-0 text-center">Download Chess Desktop</span>
         <span className="justify-self-end">
           <ChevronDown open={open} />
