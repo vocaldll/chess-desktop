@@ -358,7 +358,7 @@
   }
 
   .choice:focus-visible {
-    outline: 2px solid var(--cd-accent);
+    outline: 2px solid var(--cd-focus-ring);
     outline-offset: 2px;
   }
 
@@ -423,7 +423,7 @@
   }
 
   .crash-consent:has(input:focus-visible) {
-    outline: 2px solid var(--cd-accent);
+    outline: 2px solid var(--cd-focus-ring);
     outline-offset: 2px;
   }
 

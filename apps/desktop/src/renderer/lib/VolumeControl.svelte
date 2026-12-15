@@ -196,7 +196,7 @@
   }
 
   .btn:focus-visible {
-    outline: 2px solid var(--cd-accent);
+    outline: 2px solid var(--cd-focus-ring);
     outline-offset: -2px;
   }
 
@@ -251,7 +251,7 @@
   }
 
   .mute:focus-visible {
-    outline: 2px solid var(--cd-accent);
+    outline: 2px solid var(--cd-focus-ring);
     outline-offset: -2px;
   }
 
@@ -286,7 +286,7 @@
   }
 
   .slider:focus-visible {
-    outline: 2px solid var(--cd-accent);
+    outline: 2px solid var(--cd-focus-ring);
     outline-offset: 4px;
   }
 
@@ -310,7 +310,7 @@
   }
 
   .value:focus-within {
-    outline: 1px solid var(--cd-accent);
+    outline: 1px solid var(--cd-focus-ring);
   }
 
   .value input {

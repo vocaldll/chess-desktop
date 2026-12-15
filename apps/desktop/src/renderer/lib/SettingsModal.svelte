@@ -559,7 +559,7 @@
   }
 
   .reset-all:focus-visible {
-    outline: 2px solid var(--cd-accent);
+    outline: 2px solid var(--cd-focus-ring);
     outline-offset: 2px;
   }
 
@@ -728,7 +728,7 @@
   }
 
   .shortcut-key:focus-visible {
-    outline: 2px solid var(--cd-accent);
+    outline: 2px solid var(--cd-focus-ring);
     outline-offset: 1px;
   }
 

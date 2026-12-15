@@ -19,6 +19,7 @@ export interface ThemeColors {
   accent: string
   accentContrast: string
   accentSoft: string
+  focusRing: string
   brand: string
   brandHover: string
   switch: string
@@ -76,6 +77,7 @@ export const slateTheme: Theme = {
     accent: '#e6e6e6',
     accentContrast: '#111111',
     accentSoft: 'rgba(255, 255, 255, 0.09)',
+    focusRing: '#7a7e87',
     brand: '#a6d57f',
     brandHover: '#85b860',
     switch: '#639f40',
