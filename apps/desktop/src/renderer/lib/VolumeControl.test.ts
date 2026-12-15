@@ -28,7 +28,7 @@ describe('VolumeControl', () => {
 
     expect(setVolume).toHaveBeenCalledWith(25)
     expect(set).toHaveBeenCalledWith('volume', 25)
-    expect(screen.getByText('25%')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Volume percentage' })).toHaveValue('25')
   })
 
   it.each(['chesscom', 'lichess'] as const)(
@@ -43,12 +43,41 @@ describe('VolumeControl', () => {
       const play = vi.mocked(HTMLMediaElement.prototype.play)
       expect(play).toHaveBeenCalledOnce()
       expect(play.mock.contexts[0]).toMatchObject({
-        src: expect.stringContaining(activeSite + '-move.mp3'),
+        src: expect.stringContaining(`${activeSite}-move.mp3`),
         volume: 0.38,
       })
       expect(setVolume).toHaveBeenLastCalledWith(40)
     },
   )
+
+  it('sets an exact percentage with Enter or blur and syncs the slider', async () => {
+    const user = userEvent.setup()
+    const set = vi.spyOn(settings, 'set').mockResolvedValue(undefined)
+    render(VolumeControl)
+    await user.click(screen.getByRole('button', { name: 'Volume' }))
+    const field = screen.getByRole('textbox', { name: 'Volume percentage' })
+    await user.click(field)
+    await user.keyboard('37{Enter}')
+    expect(set).toHaveBeenCalledWith('volume', 37)
+    expect(screen.getByRole('slider')).toHaveValue('37')
+    await user.click(field)
+    await user.keyboard('0{Tab}')
+    expect(set).toHaveBeenLastCalledWith('volume', 0)
+  })
+
+  it('restores the percentage on Escape or invalid input', async () => {
+    const user = userEvent.setup()
+    const set = vi.spyOn(settings, 'set').mockResolvedValue(undefined)
+    render(VolumeControl)
+    await user.click(screen.getByRole('button', { name: 'Volume' }))
+    const field = screen.getByRole('textbox', { name: 'Volume percentage' })
+    for (const keys of ['50{Escape}', '101{Enter}', '2.5{Tab}', '{Backspace}{Tab}']) {
+      await user.click(field)
+      await user.keyboard(keys)
+      expect(field).toHaveValue('100')
+    }
+    expect(set).not.toHaveBeenCalled()
+  })
 
   it('unmutes when a positive volume is committed', async () => {
     settings.current = { ...settings.current, soundMuted: true }

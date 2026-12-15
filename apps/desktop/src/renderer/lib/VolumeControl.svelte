@@ -2,7 +2,7 @@
   import Volume1 from '@lucide/svelte/icons/volume-1'
   import Volume2 from '@lucide/svelte/icons/volume-2'
   import VolumeX from '@lucide/svelte/icons/volume-x'
-  import { MAX_VOLUME, MIN_VOLUME } from '$shared/volume'
+  import { isVolumePercent, MAX_VOLUME, MIN_VOLUME } from '$shared/volume'
   import chesscom from './chesscom-move.mp3?no-inline'
   import lichess from './lichess-move.mp3?no-inline'
   import { anchor } from './onboarding.svelte'
@@ -82,6 +82,15 @@
     }
   }
 
+  function applyPercentage(input: HTMLInputElement): void {
+    const percent = Number(input.value)
+    if (/^\d+$/.test(input.value) && isVolumePercent(percent) && percent !== level) {
+      level = percent
+      commit(level)
+    }
+    input.value = String(level)
+  }
+
   function toggleMute(): void {
     playMove(muted ? level : 0)
     settings.set('soundMuted', !muted)
@@ -135,7 +144,24 @@
         onchange={(event) => commit(Number(event.currentTarget.value))}
       />
 
-      <span class="value">{level}%</span>
+      <label class="value">
+        <input
+          type="text"
+          inputmode="numeric"
+          aria-label="Volume percentage"
+          title="Enter a volume from 0 to 100"
+          value={level}
+          onfocus={(event) => event.currentTarget.select()}
+          onblur={(event) => applyPercentage(event.currentTarget)}
+          onkeydown={(event) => {
+            if (event.key === 'Escape') {
+              event.stopPropagation()
+              event.currentTarget.value = String(level)
+            }
+            if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur()
+          }}
+        />%
+      </label>
     </div>
   {/if}
 </div>
@@ -266,9 +292,35 @@
 
   .value {
     flex: none;
-    width: 34px;
+    display: flex;
+    align-items: center;
+    cursor: text;
+    padding: 3px 4px;
+    border-radius: var(--cd-radius-sm);
     color: var(--cd-text-muted);
     font-size: var(--cd-font-size-sm);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .value:hover,
+  .value:focus-within {
+    color: var(--cd-text);
+    background: var(--cd-surface-hover);
+  }
+
+  .value:focus-within {
+    outline: 1px solid var(--cd-accent);
+  }
+
+  .value input {
+    width: 3.5ch;
+    padding: 0;
+    border: 0;
+    outline: none;
+    color: inherit;
+    background: transparent;
+    font: inherit;
     font-variant-numeric: tabular-nums;
     text-align: right;
   }
