@@ -1,4 +1,5 @@
 import type { Action } from 'svelte/action'
+import type { SiteId } from '$shared/sites'
 import { settings } from './settings.svelte'
 
 export type AnchorId = 'switcher' | 'address' | 'volume' | 'settings' | 'controlStrip'
@@ -45,8 +46,14 @@ export const STEPS: readonly OnboardingStep[] = [
 class Onboarding {
   active = $state(false)
   replaying = $state(false)
+  previewSite = $state<SiteId | null>(null)
+  errorReporting = $state(false)
   index = $state(0)
   anchors = $state<Partial<Record<AnchorId, HTMLElement>>>({})
+
+  get displayedSite(): SiteId {
+    return this.previewSite ?? settings.current.activeSite
+  }
 
   get step(): OnboardingStep {
     return STEPS[this.index]
@@ -62,6 +69,7 @@ class Onboarding {
 
   start(replaying = false): void {
     this.replaying = replaying
+    this.errorReporting = settings.current.anonymousErrorReporting
     this.index = 0
     this.active = true
   }
@@ -82,6 +90,7 @@ class Onboarding {
   finish(): void {
     this.active = false
     if (!this.replaying) void settings.set('onboardingCompleted', true)
+    this.previewSite = null
     this.replaying = false
   }
 }

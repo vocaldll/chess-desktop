@@ -1,5 +1,6 @@
 import type { WebContents } from 'electron'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { SITES } from '../shared/sites'
 
 const mocks = vi.hoisted(() => ({
   appOn: vi.fn(),
@@ -267,6 +268,13 @@ describe('webview event scoping', () => {
     params.src = 'https://www.chess.com/puzzles'
     host.emit('will-attach-webview', {}, preferences, params)
     expect(params.src).toBe('https://www.chess.com/puzzles')
+
+    preferences.partition = SITES.lichess.partition
+    host.emit('will-attach-webview', {}, preferences, params)
+    expect(params.src).toBe(SITES.lichess.startUrl)
+    params.src = 'https://lichess.org/training'
+    host.emit('will-attach-webview', {}, preferences, params)
+    expect(params.src).toBe('https://lichess.org/training')
   })
 
   it('keeps same-site popups internal and sends external URLs to the browser', async () => {

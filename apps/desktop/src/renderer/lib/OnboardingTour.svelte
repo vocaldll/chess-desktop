@@ -83,12 +83,14 @@
   })
 
   async function pick(id: SiteId): Promise<void> {
-    if (!onboarding.replaying) await settings.set('activeSite', id)
+    if (onboarding.replaying) onboarding.previewSite = id
+    else await settings.set('activeSite', id)
     onboarding.next()
   }
 
   function setErrorReporting(event: Event): void {
     const input = event.currentTarget as HTMLInputElement
+    onboarding.errorReporting = input.checked
     if (!onboarding.replaying) void settings.set('anonymousErrorReporting', input.checked)
   }
 
@@ -121,7 +123,7 @@
 
       <div class="welcome">
         <h2>{onboarding.step.title}</h2>
-        <p>{onboarding.replaying ? 'Preview the tour without changing your site or preferences.' : onboarding.step.body}</p>
+        <p>{onboarding.step.body}</p>
 
         <div class="choices">
           {#each SITE_ORDER as id (id)}
@@ -136,7 +138,7 @@
         <label class="crash-consent">
           <input
             type="checkbox"
-            checked={settings.current.anonymousErrorReporting}
+            checked={onboarding.errorReporting}
             onchange={setErrorReporting}
           />
           <span>

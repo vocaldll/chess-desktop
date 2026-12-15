@@ -6,7 +6,7 @@
   import { normalizeSiteInput, SITES } from '$shared/sites'
   import { DEFAULT_ZOOM } from '$shared/zoom'
   import { browser } from './browser.svelte'
-  import { anchor } from './onboarding.svelte'
+  import { anchor, onboarding } from './onboarding.svelte'
   import SiteSwitcher from './SiteSwitcher.svelte'
   import { settings } from './settings.svelte'
 
@@ -26,8 +26,8 @@
 
   let copiedTimer: ReturnType<typeof setTimeout> | undefined
 
-  const site = $derived(SITES[settings.current.activeSite])
-  const zoom = $derived(settings.current.zoom[settings.current.activeSite])
+  const site = $derived(SITES[onboarding.displayedSite])
+  const zoom = $derived(settings.current.zoom[site.id])
 
   $effect(() => {
     if (!editing) {

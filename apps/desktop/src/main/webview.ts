@@ -248,8 +248,11 @@ export function hardenWebviewAttachment(host: WebContents): void {
     webPreferences.nodeIntegration = false
     webPreferences.contextIsolation = true
 
-    if (typeof params.src !== 'string' || !isSiteURL(getSettings().activeSite, params.src)) {
-      params.src = SITES[getSettings().activeSite].startUrl
+    const partition = webPreferences.partition ?? params.partition
+    const site =
+      SITE_ORDER.find((id) => SITES[id].partition === partition) ?? getSettings().activeSite
+    if (typeof params.src !== 'string' || !isSiteURL(site, params.src)) {
+      params.src = SITES[site].startUrl
     }
   })
 }

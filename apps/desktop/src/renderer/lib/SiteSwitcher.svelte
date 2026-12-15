@@ -4,7 +4,7 @@
   import { browser } from './browser.svelte'
   import ChessComMark from './marks/ChessComMark.svelte'
   import LichessMark from './marks/LichessMark.svelte'
-  import { anchor } from './onboarding.svelte'
+  import { anchor, onboarding } from './onboarding.svelte'
   import { settings } from './settings.svelte'
 
   const marks = {
@@ -23,7 +23,7 @@
 <div class="switcher" role="group" aria-label="Chess site" use:anchor={'switcher'}>
   {#each SITE_ORDER as id (id)}
     {@const Mark = marks[id]}
-    {@const active = settings.current.activeSite === id}
+    {@const active = onboarding.displayedSite === id}
     <button
       type="button"
       class="site"

@@ -2,6 +2,7 @@ import { $, browser, expect } from '@wdio/globals'
 
 interface TestSettings {
   activeSite: string
+  anonymousErrorReporting: boolean
   onboardingCompleted: boolean
   shortcutOverrides: Record<
     string,
@@ -27,6 +28,7 @@ describe('Chess Desktop', () => {
     await expect(welcome).toBeDisplayed()
     await expect($('h2=Where do you play?')).toBeDisplayed()
     await expect($('.titlebar')).not.toExist()
+    const welcomeText = await $('.welcome p').getText()
     await expect($('.crash-consent input')).toBeSelected()
 
     await $('.welcome .choice:nth-child(2)').click()
@@ -141,10 +143,21 @@ describe('Chess Desktop', () => {
     await expect(welcome).toBeDisplayed()
     await expect($('.titlebar')).not.toExist()
     await expect($('.workspace > .content')).not.toBeDisplayed()
+    await expect($('.welcome p')).toHaveText(welcomeText)
+    await $('.crash-consent input').click()
+    await $('.welcome .choice:first-child').click()
+    await expect($('.titlebar [aria-label="Chess.com"]')).toHaveAttribute('aria-pressed', 'true')
+    await expect($('.titlebar [aria-label="Address"]')).toHaveValue('https://www.chess.com/')
+    await $('.card .back').click()
+    await expect($('.crash-consent input')).not.toBeSelected()
     await $('.welcome .choice:first-child').click()
     await $('.card .skip').click()
     await expect(settingsDialog).toBeDisplayed()
-    expect((await readSettings()).activeSite).toBe('lichess')
+    expect(await readSettings()).toMatchObject({
+      activeSite: 'lichess',
+      anonymousErrorReporting: true,
+    })
+    await expect($('.titlebar [aria-label="Lichess"]')).toHaveAttribute('aria-pressed', 'true')
     await expect($('.workspace > .content')).toBeDisplayed()
 
     await settingsDialog.$('aria/Keyboard shortcuts').click()

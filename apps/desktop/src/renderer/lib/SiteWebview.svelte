@@ -7,14 +7,16 @@
   import SiteFrame from './SiteFrame.svelte'
   import { settings } from './settings.svelte'
 
-  const activeSite = $derived(settings.current.activeSite)
+  const activeSite = $derived(onboarding.displayedSite)
   const site = $derived(SITES[activeSite])
   const mountedSites = $derived(
-    SITE_ORDER.filter((siteId) => siteId === activeSite || activeGame.retainedSites.includes(siteId))
+    SITE_ORDER.filter((siteId) =>
+      siteId === activeSite || siteId === settings.current.activeSite || activeGame.retainedSites.includes(siteId)
+    )
   )
 
   $effect(() => {
-    if (settings.current.keepSitesLoaded) return
+    if (onboarding.replaying || settings.current.keepSitesLoaded) return
     const site = activeGame.retainedSites.find((id) => id !== activeSite)
     if (!site) return
 
@@ -40,7 +42,7 @@
       }),
       window.api.webview.onLoadStop(() => {
         browser.isLoading = false
-        browser.syncHistory(settings.current.activeSite)
+        browser.syncHistory(activeSite)
       }),
       window.api.webview.onLoadError((error) => {
         browser.isLoading = false
