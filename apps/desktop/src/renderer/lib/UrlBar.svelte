@@ -113,59 +113,60 @@
   <SiteSwitcher />
   <span class="divider"></span>
 
-  <input
-    bind:this={field}
-    bind:value={draft}
-    use:anchor={'address'}
-    type="text"
-    aria-label="Address"
-    aria-invalid={rejected}
-    spellcheck="false"
-    autocomplete="off"
-    autocorrect="off"
-    placeholder={`Enter a ${site.name} address`}
-    onfocus={onFocus}
-    onblur={onBlur}
-    oninput={() => (rejected = false)}
-    onkeydown={onKeydown}
-  />
+  <div class="address" use:anchor={'address'}>
+    <input
+      bind:this={field}
+      bind:value={draft}
+      type="text"
+      aria-label="Address"
+      aria-invalid={rejected}
+      spellcheck="false"
+      autocomplete="off"
+      autocorrect="off"
+      placeholder={`Enter a ${site.name} address`}
+      onfocus={onFocus}
+      onblur={onBlur}
+      oninput={() => (rejected = false)}
+      onkeydown={onKeydown}
+    />
 
-  {#if rejected}
-    <span role="alert">Use a {site.name} address</span>
-  {/if}
+    {#if rejected}
+      <span role="alert">Use a {site.name} address</span>
+    {/if}
 
-  {#if zoom !== DEFAULT_ZOOM}
+    {#if zoom !== DEFAULT_ZOOM}
+      <button
+        type="button"
+        class="zoom"
+        title={`Zoom is ${zoom}%, click to reset`}
+        aria-label={`Zoom is ${zoom} percent, click to reset`}
+        onclick={resetZoom}
+      >
+        {#if zoom > DEFAULT_ZOOM}
+          <ZoomIn size={12} strokeWidth={1.8} />
+        {:else}
+          <ZoomOut size={12} strokeWidth={1.8} />
+        {/if}
+        {zoom}%
+      </button>
+    {/if}
+
     <button
       type="button"
-      class="zoom"
-      title={`Zoom is ${zoom}%, click to reset`}
-      aria-label={`Zoom is ${zoom} percent, click to reset`}
-      onclick={resetZoom}
+      class="copy"
+      class:copied
+      title={copied ? 'Copied' : 'Copy address'}
+      aria-label={copied ? 'Copied' : 'Copy address'}
+      onclick={copyUrl}
     >
-      {#if zoom > DEFAULT_ZOOM}
-        <ZoomIn size={12} strokeWidth={1.8} />
-      {:else}
-        <ZoomOut size={12} strokeWidth={1.8} />
-      {/if}
-      {zoom}%
+      <span class="icon idle" aria-hidden="true">
+        <Copy size={13} strokeWidth={1.8} />
+      </span>
+      <span class="icon done" aria-hidden="true">
+        <Check size={13} strokeWidth={2} />
+      </span>
     </button>
-  {/if}
-
-  <button
-    type="button"
-    class="copy"
-    class:copied
-    title={copied ? 'Copied' : 'Copy address'}
-    aria-label={copied ? 'Copied' : 'Copy address'}
-    onclick={copyUrl}
-  >
-    <span class="icon idle" aria-hidden="true">
-      <Copy size={13} strokeWidth={1.8} />
-    </span>
-    <span class="icon done" aria-hidden="true">
-      <Check size={13} strokeWidth={2} />
-    </span>
-  </button>
+  </div>
 </div>
 
 <style>
@@ -175,7 +176,7 @@
     flex: 1;
     min-width: 0;
     height: 30px;
-    padding: 0 var(--cd-space-1);
+    padding-left: var(--cd-space-1);
     background: var(--cd-field);
     border: 1px solid transparent;
     border-radius: 6px;
@@ -204,6 +205,15 @@
     height: 16px;
     margin-left: 6px;
     background: #45484f;
+  }
+
+  .address {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding-right: var(--cd-space-1);
   }
 
   [role="alert"] {

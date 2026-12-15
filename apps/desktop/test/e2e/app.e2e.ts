@@ -33,6 +33,23 @@ describe('Chess Desktop', () => {
     await expect($('h2=Switch sites anytime')).toBeDisplayed()
     await expect($('aria/Settings')).toBeDisplayed()
     await expect($('.titlebar [aria-label="Back"]')).toBeDisabled()
+    await $('.card .next').click()
+    await expect($('h2=Jump straight to a page')).toBeDisplayed()
+    await browser.waitUntil(
+      () =>
+        browser.execute(() => {
+          const spot = document.querySelector('.spotlight')?.getBoundingClientRect()
+          const bar = document.querySelector('.urlbar')?.getBoundingClientRect()
+          const switcher = document.querySelector('.switcher')?.getBoundingClientRect()
+          return (
+            !!spot && !!bar && !!switcher && spot.left >= switcher.right && spot.right >= bar.right
+          )
+        }),
+      {
+        timeoutMsg:
+          'Address spotlight should span the URL and its actions, excluding the site switcher',
+      },
+    )
     await $('.card .skip').click()
     await welcome.waitForExist({ reverse: true })
 
