@@ -17,8 +17,6 @@
     "skipLibCheck": true,
     "baseUrl": ".",
     "paths": {
-      "@chess-desktop/tokens": ["../../packages/tokens/src/index.ts"],
-      "@chess-desktop/tokens/tokens.css": ["../../packages/tokens/src/tokens.css"],
       "$lib/*": ["./src/renderer/lib/*"],
       "$shared/*": ["./src/shared/*"]
     }

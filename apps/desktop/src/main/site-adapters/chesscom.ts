@@ -1,10 +1,11 @@
+import { slateTheme } from '../../shared/theme'
 import { OPPONENT_LINK_MARKER, type OpponentRule, type SiteAdapter } from './types'
 
 const PLACEHOLDER_AVATAR = 'https://www.chess.com/bundles/web/images/black_400.png'
 const USERNAME = '[data-test-element="user-tagline-username"]'
 
 const PLACEHOLDER_AVATAR_BODY = [
-  'background-color: rgba(128, 128, 128, 0.25);',
+  `background-color: ${slateTheme.colors.placeholder};`,
   `background-image: url("${PLACEHOLDER_AVATAR}");`,
   'background-size: cover;',
   'background-position: center;',

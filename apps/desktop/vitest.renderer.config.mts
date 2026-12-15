@@ -7,11 +7,6 @@ export default defineProject({
   resolve: {
     conditions: ['browser'],
     alias: {
-      '@chess-desktop/tokens': resolve(import.meta.dirname, '../../packages/tokens/src/index.ts'),
-      '@chess-desktop/tokens/tokens.css': resolve(
-        import.meta.dirname,
-        '../../packages/tokens/src/tokens.css',
-      ),
       $lib: resolve(import.meta.dirname, 'src/renderer/lib'),
       $shared: resolve(import.meta.dirname, 'src/shared'),
     },

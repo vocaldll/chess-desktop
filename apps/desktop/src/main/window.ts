@@ -1,5 +1,4 @@
 import { join } from 'node:path'
-import { windowBackground } from '@chess-desktop/tokens'
 import {
   app,
   BrowserWindow,
@@ -10,6 +9,7 @@ import {
   screen,
 } from 'electron'
 import { IPC } from '../shared/ipc-channels'
+import { slateTheme } from '../shared/theme'
 import { isAppRenderer } from './ipc/renderer'
 import { getSettings, getWindowBounds, minimumWindowSize, setWindowBounds } from './store'
 import { hasOngoingGame } from './webview'
@@ -50,7 +50,7 @@ function resolveBounds(): Rectangle {
 export function createMainWindow(): BrowserWindow {
   const bounds = resolveBounds()
   const wasMaximized = getWindowBounds().isMaximized
-  nativeTheme.themeSource = 'dark'
+  nativeTheme.themeSource = slateTheme.colorScheme
 
   const window = new BrowserWindow({
     ...bounds,
@@ -59,7 +59,7 @@ export function createMainWindow(): BrowserWindow {
     show: false,
     frame: false,
     titleBarStyle: 'hidden',
-    backgroundColor: windowBackground,
+    backgroundColor: slateTheme.colors.background,
     icon: developmentIcon(),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

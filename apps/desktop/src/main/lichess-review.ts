@@ -1,7 +1,10 @@
 import type { WebContents } from 'electron'
 import type { SiteId } from '../shared/sites'
+import { slateTheme } from '../shared/theme'
 import { InsertedCss } from './inserted-css'
 import { getSiteAdapter } from './site-adapters'
+
+const { colors, radii, fontSizes, fontWeights } = slateTheme
 
 const REVIEW_BUTTON_CSS = `
   button[data-chess-desktop-review-on-lichess] {
@@ -14,9 +17,9 @@ const REVIEW_BUTTON_CSS = `
     max-width: 100%;
     margin: 8px 0 0;
     padding: 0;
-    border: 1px solid #34363c;
-    background: #25272c;
-    color: #e6e6e6;
+    border: 1px solid ${colors.borderStrong};
+    background: ${colors.control};
+    color: ${colors.text};
     white-space: nowrap;
     cursor: pointer;
     transition: background-color 120ms;
@@ -35,16 +38,16 @@ const REVIEW_BUTTON_CSS = `
     min-height: 28px;
     margin: 3px 0;
     padding: 4px 9px;
-    border-radius: 4px;
-    font: 600 12px/1.3 system-ui, sans-serif;
+    border-radius: ${radii.sm};
+    font: ${fontWeights.semibold} ${fontSizes.sm}/1.3 system-ui, sans-serif;
   }
 
   button[data-chess-desktop-review-on-lichess]:hover {
-    background: #2e3036;
+    background: ${colors.controlHover};
   }
 
   button[data-chess-desktop-review-on-lichess]:active {
-    background: #202226;
+    background: ${colors.controlActive};
   }
 
   button[data-chess-desktop-review-on-lichess]:focus-visible {
