@@ -88,16 +88,7 @@ describe('guest webview preload', () => {
     })
   })
 
-  it('reports an unreadable PGN after navigating from game history', async () => {
-    document.body.innerHTML = `<button aria-label="Share"></button>
-      <div id="share-modal"><dialog open><div pgn="invalid"></div></dialog></div>`
-    ipcHandlers.get('review-on-lichess-continue')?.()
-    await vi.waitFor(() => {
-      expect(electron.sendToHost).toHaveBeenCalledWith('review-on-lichess-failed')
-    })
-  })
-
-  it('requests an internal navigation for a different Chess.com game', () => {
+  it('requests a history export without navigating the current page', () => {
     history.replaceState({}, '', '/analysis/game/live/123')
     document.body.innerHTML = `
       <button data-chess-desktop-review-on-lichess
@@ -107,7 +98,7 @@ describe('guest webview preload', () => {
     document.querySelector<HTMLButtonElement>('[data-chess-desktop-review-on-lichess]')?.click()
 
     expect(electron.sendToHost).toHaveBeenCalledWith(
-      'review-on-lichess-navigate',
+      'review-on-lichess',
       'https://www.chess.com/game/live/456',
     )
   })
@@ -117,7 +108,7 @@ describe('guest webview preload', () => {
     const pgn = '[Event "Live Chess"]\n[Result "1-0"]\n\n1. e4 e5 1-0'
     document.body.innerHTML = `
       <button data-chess-desktop-review-on-lichess
-        data-chess-desktop-game-url="http://localhost:3000/game/live/123">Review on Lichess</button>
+        data-chess-desktop-game-url="https://www.chess.com/game/live/123">Review on Lichess</button>
       <button aria-label="Share">Share</button>
     `
     document

@@ -9,6 +9,8 @@ const electron = vi.hoisted(() => {
   class FakeContents {
     readonly handlers = new Map<string, Handler[]>()
     readonly setWindowOpenHandler = vi.fn()
+    readonly setAudioMuted = vi.fn()
+    readonly executeJavaScriptInIsolatedWorld = vi.fn()
     readonly executeJavaScript = vi.fn().mockResolvedValue(true)
     url = ''
 
@@ -67,7 +69,7 @@ const electron = vi.hoisted(() => {
 
 vi.mock('electron', () => ({ BrowserWindow: electron.BrowserWindow }))
 
-import { importGameOnLichess, submitLichessImport } from './lichess-import'
+import { exportHistoryGame, importGameOnLichess, submitLichessImport } from './lichess-import'
 
 function latestWindow(): InstanceType<typeof electron.BrowserWindow> {
   const window = electron.BrowserWindow.instances.at(-1)
@@ -121,6 +123,41 @@ describe('Lichess import form', () => {
     expect(submit).toHaveBeenCalledOnce()
 
     submit.mockRestore()
+  })
+})
+
+describe('Chess.com history export', () => {
+  const url = 'https://www.chess.com/game/live/123'
+
+  it('exports the requested game in a muted window and closes it', async () => {
+    const pgn = '[Event "Live Chess"]\n[Result "1-0"]\n\n1. e4 e5 1-0'
+    const result = exportHistoryGame(url)
+    const window = latestWindow()
+    window.webContents.url = url
+    window.webContents.executeJavaScriptInIsolatedWorld.mockResolvedValue(pgn)
+
+    await expect(result).resolves.toBe(pgn)
+    expect(window.loadURL).toHaveBeenCalledWith(url)
+    expect(window.webContents.setAudioMuted).toHaveBeenCalledWith(true)
+    expect(window.destroyed).toBe(true)
+  })
+
+  it('rejects links outside Chess.com before opening a window', async () => {
+    const count = electron.BrowserWindow.instances.length
+    await expect(exportHistoryGame('https://example.com/game/live/123')).rejects.toThrow(
+      'Invalid Chess.com game',
+    )
+    expect(electron.BrowserWindow.instances).toHaveLength(count)
+  })
+
+  it('closes the window without exporting a different game after a redirect', async () => {
+    const result = exportHistoryGame(url)
+    const window = latestWindow()
+    window.webContents.url = 'https://www.chess.com/game/live/456'
+
+    await expect(result).rejects.toThrow('Chess.com game unavailable')
+    expect(window.webContents.executeJavaScriptInIsolatedWorld).not.toHaveBeenCalled()
+    expect(window.destroyed).toBe(true)
   })
 })
 

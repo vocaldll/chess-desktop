@@ -1,17 +1,16 @@
 import { ipcRenderer } from 'electron'
+import { readCurrentGamePgn } from '../shared/chesscom-export'
 import {
   chesscomGameKey,
+  isHistoryGame,
   isReviewPgn,
   REVIEW_ON_LICHESS_CHANNEL,
-  REVIEW_ON_LICHESS_CONTINUE_CHANNEL,
   REVIEW_ON_LICHESS_FAILED_CHANNEL,
+  REVIEW_ON_LICHESS_FINISHED_CHANNEL,
   REVIEW_ON_LICHESS_MARKER,
-  REVIEW_ON_LICHESS_NAVIGATE_CHANNEL,
 } from '../shared/lichess-review'
 
-const ELEMENT_TIMEOUT = 8_000
-
-function restorePendingReviewButton(): void {
+function restorePendingReviewButton(failed: boolean): void {
   const button = document.querySelector<HTMLButtonElement>(
     `[${REVIEW_ON_LICHESS_MARKER}][aria-busy="true"]`,
   )
@@ -22,84 +21,31 @@ function restorePendingReviewButton(): void {
   button.disabled = false
   button.removeAttribute('aria-busy')
   button.textContent = button.dataset.chessDesktopReviewLabel ?? 'Review on Lichess'
-  button.title = 'Lichess could not import this game. Try again.'
+  button.title = failed
+    ? 'Lichess could not import this game. Try again.'
+    : 'Import this game to Lichess and request a computer analysis'
   delete button.dataset.chessDesktopReviewLabel
 }
 
-function waitForElement<T extends Element>(selector: string): Promise<T | null> {
-  const existing = document.querySelector<T>(selector)
-  if (existing) {
-    return Promise.resolve(existing)
-  }
+async function startReview(button: HTMLButtonElement, game: string): Promise<void> {
+  if (document.querySelector(`[${REVIEW_ON_LICHESS_MARKER}][aria-busy="true"]`)) return
 
-  return new Promise((resolve) => {
-    const observer = new MutationObserver(() => {
-      const element = document.querySelector<T>(selector)
-      if (!element) {
-        return
-      }
+  button.dataset.chessDesktopReviewLabel = button.textContent ?? ''
+  button.disabled = true
+  button.setAttribute('aria-busy', 'true')
+  button.textContent = 'Opening Lichess…'
 
-      clearTimeout(timeout)
-      observer.disconnect()
-      resolve(element)
-    })
-    const timeout = setTimeout(() => {
-      observer.disconnect()
-      resolve(null)
-    }, ELEMENT_TIMEOUT)
-
-    observer.observe(document.documentElement, { childList: true, subtree: true })
-  })
-}
-
-async function readCurrentGamePgn(): Promise<string | null> {
-  const existingModal = document.querySelector('#share-modal dialog[open]')
-  const shareButton = await waitForElement<HTMLButtonElement>('button[aria-label="Share"]')
-  if (!shareButton) {
-    return null
-  }
-
-  if (!existingModal) {
-    shareButton.click()
-  }
-
-  const pgnElement = await waitForElement<HTMLElement>('#share-modal [pgn]')
-  const pgn = pgnElement?.getAttribute('pgn') ?? null
-
-  if (!existingModal) {
-    document.querySelector<HTMLButtonElement>('#share-modal button[aria-label="Close"]')?.click()
-  }
-
-  return isReviewPgn(pgn) ? pgn : null
-}
-
-async function sendCurrentGameToLichess(button?: HTMLButtonElement): Promise<void> {
-  if (document.querySelector(`[${REVIEW_ON_LICHESS_MARKER}][aria-busy="true"]`)) {
+  if (chesscomGameKey(location.href) !== chesscomGameKey(game)) {
+    ipcRenderer.sendToHost(REVIEW_ON_LICHESS_CHANNEL, game)
     return
-  }
-
-  const label = button?.textContent ?? ''
-
-  if (button) {
-    button.dataset.chessDesktopReviewLabel = label
-    button.disabled = true
-    button.setAttribute('aria-busy', 'true')
-    button.textContent = 'Opening Lichess…'
   }
 
   const pgn = await readCurrentGamePgn()
-
-  if (pgn) {
+  if (isReviewPgn(pgn)) {
     ipcRenderer.sendToHost(REVIEW_ON_LICHESS_CHANNEL, pgn)
-    return
-  }
-
-  ipcRenderer.sendToHost(REVIEW_ON_LICHESS_FAILED_CHANNEL)
-  if (button?.isConnected) {
-    button.disabled = false
-    button.removeAttribute('aria-busy')
-    button.textContent = label
-    button.title = "Couldn't read this game's PGN"
+  } else {
+    ipcRenderer.sendToHost(REVIEW_ON_LICHESS_FAILED_CHANNEL)
+    restorePendingReviewButton(true)
   }
 }
 
@@ -114,23 +60,11 @@ function onReviewClick(event: MouseEvent): void {
   event.stopImmediatePropagation()
 
   const gameUrl = button.getAttribute('data-chess-desktop-game-url')
-  const requestedGame = gameUrl ? chesscomGameKey(gameUrl) : null
-  if (!gameUrl || !requestedGame) {
-    return
-  }
-
-  if (chesscomGameKey(location.href) === requestedGame) {
-    void sendCurrentGameToLichess(button)
-    return
-  }
-
-  ipcRenderer.sendToHost(REVIEW_ON_LICHESS_NAVIGATE_CHANNEL, gameUrl)
+  if (isHistoryGame(gameUrl)) void startReview(button, gameUrl)
 }
 
 export function installLichessReviewBridge(): void {
   document.addEventListener('click', onReviewClick, true)
-  ipcRenderer.on(REVIEW_ON_LICHESS_CONTINUE_CHANNEL, () => {
-    void sendCurrentGameToLichess()
-  })
-  ipcRenderer.on(REVIEW_ON_LICHESS_FAILED_CHANNEL, restorePendingReviewButton)
+  ipcRenderer.on(REVIEW_ON_LICHESS_FINISHED_CHANNEL, () => restorePendingReviewButton(false))
+  ipcRenderer.on(REVIEW_ON_LICHESS_FAILED_CHANNEL, () => restorePendingReviewButton(true))
 }

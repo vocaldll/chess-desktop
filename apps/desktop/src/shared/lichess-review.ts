@@ -1,7 +1,6 @@
 export const REVIEW_ON_LICHESS_CHANNEL = 'review-on-lichess'
-export const REVIEW_ON_LICHESS_CONTINUE_CHANNEL = 'review-on-lichess-continue'
+export const REVIEW_ON_LICHESS_FINISHED_CHANNEL = 'review-on-lichess-finished'
 export const REVIEW_ON_LICHESS_FAILED_CHANNEL = 'review-on-lichess-failed'
-export const REVIEW_ON_LICHESS_NAVIGATE_CHANNEL = 'review-on-lichess-navigate'
 export const REVIEW_ON_LICHESS_MARKER = 'data-chess-desktop-review-on-lichess'
 export const LICHESS_IMPORT_URL = 'https://lichess.org/paste'
 
@@ -14,6 +13,12 @@ export function isReviewPgn(value: unknown): value is string {
     value.length <= MAX_PGN_LENGTH &&
     /^\s*\[Event\s+"[^"]*"\]/.test(value) &&
     /\[Result\s+"(?:1-0|0-1|1\/2-1\/2|\*)"\]/.test(value)
+  )
+}
+
+export function isHistoryGame(value: unknown): value is string {
+  return (
+    typeof value === 'string' && /^https:\/\/(?:www\.)?chess\.com\/game\/[a-z-]+\/\d+$/.test(value)
   )
 }
 

@@ -1,6 +1,13 @@
 import { BrowserWindow } from 'electron'
-import { LICHESS_IMPORT_URL, lichessGameKey } from '../shared/lichess-review'
-import { isSiteURL, SITES } from '../shared/sites'
+import { readCurrentGamePgn } from '../shared/chesscom-export'
+import {
+  chesscomGameKey,
+  isHistoryGame,
+  isReviewPgn,
+  LICHESS_IMPORT_URL,
+  lichessGameKey,
+} from '../shared/lichess-review'
+import { isSiteURL, SITES, type SiteId } from '../shared/sites'
 
 const IMPORT_TIMEOUT = 20_000
 const ABORTED_BY_USER = -3
@@ -25,17 +32,58 @@ export function submitLichessImport(pgn: string): boolean {
   return true
 }
 
+function reviewWindow(site: SiteId): BrowserWindow {
+  return new BrowserWindow({
+    show: false,
+    webPreferences: {
+      partition: SITES[site].partition,
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  })
+}
+
+export async function exportHistoryGame(url: string): Promise<string> {
+  if (!isHistoryGame(url)) throw new Error('Invalid Chess.com game')
+  const window = reviewWindow('chesscom')
+  const contents = window.webContents
+  const key = chesscomGameKey(url)
+  const matches = (target: string) =>
+    isSiteURL('chesscom', target) && chesscomGameKey(target) === key
+  contents.setAudioMuted(true)
+  contents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  contents.on('will-navigate', (event, target) => {
+    if (!matches(target)) event.preventDefault()
+  })
+  contents.on('will-redirect', (event) => {
+    if (event.isMainFrame && !matches(event.url)) event.preventDefault()
+  })
+
+  let timer: NodeJS.Timeout | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Chess.com export timed out')), IMPORT_TIMEOUT)
+  })
+  try {
+    await Promise.race([window.loadURL(url), timeout])
+    if (!matches(contents.getURL())) throw new Error('Chess.com game unavailable')
+    const pgn: unknown = await Promise.race([
+      contents.executeJavaScriptInIsolatedWorld(1, [
+        { code: `(${readCurrentGamePgn.toString()})()` },
+      ]),
+      timeout,
+    ])
+    if (!matches(contents.getURL()) || !isReviewPgn(pgn)) throw new Error('Chess.com export failed')
+    return pgn
+  } finally {
+    clearTimeout(timer)
+    if (!window.isDestroyed()) window.destroy()
+  }
+}
+
 export function importGameOnLichess(pgn: string): Promise<string> {
   return new Promise((resolve, reject) => {
-    const window = new BrowserWindow({
-      show: false,
-      webPreferences: {
-        partition: SITES.lichess.partition,
-        contextIsolation: true,
-        nodeIntegration: false,
-        sandbox: true,
-      },
-    })
+    const window = reviewWindow('lichess')
     const contents = window.webContents
     let settled = false
     let submitted = false

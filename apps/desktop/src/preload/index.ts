@@ -76,7 +76,8 @@ const api = {
       subscribe(IPC.webview.loadError, listener),
   },
   reviewOnLichess: {
-    start: (pgn: string): Promise<string> => ipcRenderer.invoke(IPC.reviewOnLichess.start, pgn),
+    start: (source: string): Promise<string> =>
+      ipcRenderer.invoke(IPC.reviewOnLichess.start, source),
   },
   updates: {
     notes: (): Promise<ReleaseNotes | null> => ipcRenderer.invoke(IPC.updates.notes),

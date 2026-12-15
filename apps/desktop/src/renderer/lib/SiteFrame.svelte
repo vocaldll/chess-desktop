@@ -1,14 +1,13 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte'
   import {
-    chesscomGameKey,
+    isHistoryGame,
     isReviewPgn,
     REVIEW_ON_LICHESS_CHANNEL,
-    REVIEW_ON_LICHESS_CONTINUE_CHANNEL,
     REVIEW_ON_LICHESS_FAILED_CHANNEL,
-    REVIEW_ON_LICHESS_NAVIGATE_CHANNEL
+    REVIEW_ON_LICHESS_FINISHED_CHANNEL,
   } from '$shared/lichess-review'
-  import { isSiteURL, SITES, type SiteId } from '$shared/sites'
+  import { SITES, type SiteId } from '$shared/sites'
   import { activeGame } from './active-game.svelte'
   import { browser } from './browser.svelte'
   import { notices } from './notices.svelte'
@@ -35,7 +34,6 @@
     }
 
     const webview = element as unknown as SiteWebviewElement
-    let pendingReviewGame = ''
     browser.enterSite(siteId)
     browser.attach(webview)
 
@@ -47,21 +45,6 @@
 
     const reviewError = (title: string) => {
       notices.show({ source: 'review-error', icon: 'review-error', title, keys: [], action: '' })
-    }
-    const onDomReady = () => {
-      sync()
-
-      const currentGame = chesscomGameKey(webview.getURL())
-      if (!pendingReviewGame || !currentGame) {
-        return
-      }
-
-      if (currentGame === pendingReviewGame) {
-        pendingReviewGame = ''
-        webview.send(REVIEW_ON_LICHESS_CONTINUE_CHANNEL)
-      } else {
-        pendingReviewGame = ''
-      }
     }
     const onGuestMessage = (event: Event) => {
       const message = event as GuestIpcMessageEvent
@@ -76,30 +59,16 @@
         return
       }
 
-      if (message.channel === REVIEW_ON_LICHESS_NAVIGATE_CHANNEL) {
-        const game = typeof payload === 'string' ? chesscomGameKey(payload) : null
-        if (!game || typeof payload !== 'string' || !isSiteURL('chesscom', payload)) {
-          return
-        }
-
-        pendingReviewGame = game
-        void webview.loadURL(payload).catch(() => {
-          pendingReviewGame = ''
-          if (webview.isConnected) {
-            reviewError("Couldn't open this game on Chess.com. Try again.")
-            webview.send(REVIEW_ON_LICHESS_FAILED_CHANNEL)
-          }
-        })
-        return
-      }
-
-      if (message.channel !== REVIEW_ON_LICHESS_CHANNEL || !isReviewPgn(payload)) {
+      if (message.channel !== REVIEW_ON_LICHESS_CHANNEL || (!isReviewPgn(payload) && !isHistoryGame(payload))) {
         return
       }
 
       void (async () => {
         try {
           const url = await window.api.reviewOnLichess.start(payload)
+          if (!webview.isConnected) return
+          webview.send(REVIEW_ON_LICHESS_FINISHED_CHANNEL)
+          if (!active) return
           const loaded = activeGame.retainedSites.includes('lichess')
           browser.setRememberedUrl('lichess', url)
           await activeGame.switchTo('lichess')
@@ -119,15 +88,13 @@
     }
 
     const events = ['dom-ready', 'did-navigate', 'did-navigate-in-page']
-    webview.addEventListener('dom-ready', onDomReady)
-    for (const event of events.slice(1)) {
+    for (const event of events) {
       webview.addEventListener(event, sync)
     }
     webview.addEventListener('ipc-message', onGuestMessage)
 
     return () => {
-      webview.removeEventListener('dom-ready', onDomReady)
-      for (const event of events.slice(1)) {
+      for (const event of events) {
         webview.removeEventListener(event, sync)
       }
       webview.removeEventListener('ipc-message', onGuestMessage)
