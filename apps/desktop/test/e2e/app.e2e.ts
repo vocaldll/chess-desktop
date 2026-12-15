@@ -23,6 +23,13 @@ async function readSettings(): Promise<TestSettings> {
 }
 
 describe('Chess Desktop', () => {
+  it('asks sites not to sell or share personal data', async () => {
+    const enabled = await browser.execute(
+      () => (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl,
+    )
+    expect(enabled).toBe(true)
+  })
+
   it('completes onboarding and restores the selected site after a reload', async () => {
     const welcome = $('[role="dialog"][aria-label="Welcome"]')
     await expect(welcome).toBeDisplayed()

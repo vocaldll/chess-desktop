@@ -28,6 +28,7 @@ vi.mock('electron', () => ({
   app: {
     isPackaged: false,
     on: mocks.appOn,
+    commandLine: { appendSwitch: vi.fn() },
     disableHardwareAcceleration: mocks.disableHardwareAcceleration,
     quit: mocks.quit,
     requestSingleInstanceLock: vi.fn().mockReturnValue(true),

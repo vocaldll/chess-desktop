@@ -47,6 +47,7 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.setAppUserModelId('app.chessdesktop.client')
   app.userAgentFallback = browserUserAgent()
+  app.commandLine.appendSwitch('enable-features', 'GlobalPrivacyControlForce')
 
   app.on('second-instance', () => {
     const window = getWindow()

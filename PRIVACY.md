@@ -3,6 +3,8 @@
 Chess Desktop loads Chess.com and Lichess in isolated embedded browser sessions. Their own
 privacy policies apply when you use those services.
 
+Chess Desktop sends both sites the [Global Privacy Control](https://globalprivacycontrol.org) signal, which asks them not to sell or share your personal data.
+
 ## Review on Lichess
 
 Choosing **Review on Lichess** or the **Lichess** button in Chess.com game history sends that game to Lichess for public import. The game record includes the moves, both players’ names and ratings, and the result. Hiding names or ratings on screen does not remove them from the game record.
