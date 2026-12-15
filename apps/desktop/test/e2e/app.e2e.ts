@@ -32,7 +32,7 @@ describe('Chess Desktop', () => {
     await $('.welcome .choice:nth-child(2)').click()
     await expect($('h2=Switch sites anytime')).toBeDisplayed()
     await expect($('aria/Settings')).toBeDisplayed()
-    await expect($('aria/Back')).toBeDisabled()
+    await expect($('.titlebar [aria-label="Back"]')).toBeDisabled()
     await $('.card .skip').click()
     await welcome.waitForExist({ reverse: true })
 
