@@ -58,13 +58,32 @@ const features = [
 
 const questions = [
   {
-    question: 'Can I use my existing accounts?',
+    question: 'Is Chess Desktop an official app?',
     answer:
-      'Yes. Stay signed in to Chess.com and Lichess at the same time and switch between them from the title bar.',
+      'No. Chess Desktop is a free, open-source project and isn’t affiliated with Chess.com or Lichess.',
   },
   {
-    question: 'Is Chess Desktop free?',
-    answer: 'Yes. Chess Desktop is free and open source under the MIT license.',
+    question: 'Can using it get me banned?',
+    answer:
+      'It shouldn’t. Chess Desktop opens the real Chess.com and Lichess websites, just like a browser. It has no chess engine, never suggests moves and never plays for you. Neither site has officially approved it, and their fair play rules still apply to you.',
+  },
+  {
+    question: 'Can I use my existing accounts?',
+    answer:
+      'Yes. Your games, ratings and any Chess.com membership are all there when you sign in, and you can stay signed in to both sites at the same time.',
+  },
+  {
+    question: 'Can I sign in to Chess.com with Google, Facebook or Apple?',
+    answer: (
+      <>
+        Those sign-ins don’t work reliably inside the app. In your browser, add a password to your
+        Chess.com account, then use it to sign in to Chess Desktop.{' '}
+        <a href="https://support.chess.com/en/articles/15905869-i-signed-up-with-google-facebook-or-apple-how-do-i-log-in">
+          Read the Chess.com guide
+        </a>
+        .
+      </>
+    ),
   },
   {
     question: 'How do I install it?',
@@ -78,11 +97,26 @@ const questions = [
     ),
   },
   {
+    question: 'Why does Windows warn me about the installer?',
+    answer: (
+      <>
+        Windows SmartScreen can warn you because the installer isn’t signed. If you downloaded it
+        from this website or GitHub, choose <strong>More info</strong>, then{' '}
+        <strong>Run anyway</strong>.
+      </>
+    ),
+  },
+  {
+    question: 'Is there a Mac version?',
+    answer: 'No. Chess Desktop is only available for Windows and Linux.',
+  },
+  {
     question: 'What data does Chess Desktop share?',
     answer: (
       <>
-        You play directly on each site. Discord Rich Presence is optional and off by default. You
-        can turn off anonymous crash reports during setup or in Settings under Privacy.{' '}
+        There’s no usage tracking. Chess Desktop contacts GitHub to check for updates and sends
+        anonymous crash reports, which you can turn off during setup or in Settings under Privacy.
+        Discord Rich Presence is off by default.{' '}
         <a href={`${repository}/blob/master/PRIVACY.md`}>Read the privacy details</a>.
       </>
     ),
@@ -90,7 +124,7 @@ const questions = [
   {
     question: 'How do updates work?',
     answer:
-      'Chess Desktop checks for updates automatically. You can turn off automatic updates or check manually in Settings.',
+      'Chess Desktop downloads new versions in the background and installs them when you close or restart it. You can turn off automatic updates or check manually in Settings.',
   },
 ]
 
