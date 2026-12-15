@@ -58,7 +58,7 @@ describe('Chess Desktop', () => {
     await browser.electron.execute((electron) => {
       const window = electron.BrowserWindow.getAllWindows()[0]
       window?.unmaximize()
-      window?.setSize(800, 600)
+      window?.setSize(1024, 720)
     })
 
     const titlebarLayout = await browser.execute(() => {
@@ -128,14 +128,11 @@ describe('Chess Desktop', () => {
 
       const styles = getComputedStyle(body)
       return {
-        hasOverflow: body.scrollHeight > body.clientHeight,
-        scrollbarColor: styles.scrollbarColor,
-        scrollbarWidth: styles.scrollbarWidth,
+        hasOverflow: body.scrollHeight > body.clientHeight || body.scrollWidth > body.clientWidth,
+        columns: styles.gridTemplateColumns.split(' ').length,
       }
     })
-    expect(shortcutLayout.hasOverflow).toBe(true)
-    expect(shortcutLayout.scrollbarColor).not.toBe('auto')
-    expect(shortcutLayout.scrollbarWidth).toBe('thin')
+    expect(shortcutLayout).toEqual({ hasOverflow: false, columns: 2 })
 
     await shortcutsDialog.$('aria/Edit reload the page shortcut 1').click()
     const recordingHintLayout = await browser.execute(() => {
@@ -166,8 +163,8 @@ describe('Chess Desktop', () => {
       return reload?.['0']?.key === 'k' && reload?.['1']?.key === 'j'
     })
 
-    await settingsDialog.$('aria/Close').click()
-    await settingsDialog.waitForExist({ reverse: true })
+    await shortcutsDialog.$('aria/Close').click()
+    await shortcutsDialog.waitForExist({ reverse: true })
 
     await browser.refresh()
     await expect($('aria/Address')).toHaveValue('https://lichess.org/')

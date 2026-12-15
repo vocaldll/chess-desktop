@@ -201,7 +201,7 @@
 
             <div class="actions">
               <button type="button" class="skip" onclick={() => onboarding.finish()}>Skip</button>
-              <button type="button" class="skip" onclick={() => onboarding.back()}>Back</button>
+              <button type="button" class="back" onclick={() => onboarding.back()}>Back</button>
               <button type="button" class="next" onclick={() => onboarding.next()}>
                 {onboarding.isLast ? 'Done' : 'Next'}
               </button>
@@ -460,6 +460,7 @@
     gap: var(--cd-space-2);
   }
 
+  .back,
   .skip {
     padding: 6px 10px;
     border: 0;
@@ -472,6 +473,7 @@
     transition: color var(--cd-transition);
   }
 
+  .back:hover,
   .skip:hover {
     color: var(--cd-text);
   }

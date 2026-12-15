@@ -49,6 +49,9 @@
     index: number
   }
 
+  const split = Math.ceil(SHORTCUTS.length / 2)
+  const shortcutColumns = [SHORTCUTS.slice(0, split), SHORTCUTS.slice(split)]
+
   let showShortcuts = $state(false)
   let editingShortcut = $state<EditingShortcut | null>(null)
   let recordingError = $state('')
@@ -396,60 +399,64 @@
       </header>
 
       {#if showShortcuts}
-        <div class="body">
-          <section>
-            {#each SHORTCUTS as shortcut (shortcut.command)}
-              <div
-                class="row shortcut-row"
-                class:editing={editingShortcut?.command === shortcut.command}
-              >
-                <div class="info">
-                  <div class="label">{shortcut.description}</div>
-                </div>
+        <div class="body settings-body">
+          {#each shortcutColumns as column}
+            <div class="card">
+              {#each column as shortcut (shortcut.command)}
+                <div
+                  class="row shortcut-row"
+                  class:editing={editingShortcut?.command === shortcut.command}
+                >
+                  <div class="info">
+                    <div class="label">{shortcut.description}</div>
+                    {#if editingShortcut?.command === shortcut.command}
+                      <div class="recording-hint">Esc cancel · Del remove</div>
+                    {/if}
+                  </div>
 
-                <div class="shortcut-controls">
-                  <div class="keys">
-                    {#each shortcut.chords as _, index}
-                      {@const chord = chordFor(shortcut, index)}
-                      {#if index > 0}<span class="or">or</span>{/if}
+                  <div class="shortcut-controls">
+                    <div class="keys">
+                      {#each shortcut.chords as _, index}
+                        {@const chord = chordFor(shortcut, index)}
+                        {#if index > 0}<span class="or">or</span>{/if}
 
-                      {#if shortcut.customizable === false}
-                        <span title="This shortcut is fixed">
-                          <Key label={chord?.label ?? 'None'} />
-                        </span>
-                      {:else}
-                        <button
-                          type="button"
-                          class="shortcut-key"
-                          class:editing-slot={isEditing(shortcut.command, index)}
-                          title={`Edit ${shortcut.description.toLowerCase()} shortcut`}
-                          aria-label={`Edit ${shortcut.description.toLowerCase()} shortcut ${index + 1}`}
-                          onclick={() => beginEditing(shortcut.command, index)}
-                        >
-                          {#if isEditing(shortcut.command, index)}
-                            <span class="recorder" aria-live="polite">
-                              {#if recordingError}
-                                <span class="error">{recordingError}</span>
-                              {:else}
-                                <span>
-                                  Press keys<span class="waiting-dots" aria-hidden="true">
-                                    <span>.</span><span>.</span><span>.</span>
-                                  </span>
-                                </span>
-                              {/if}
-                              <span class="recording-hint">Esc cancel · Del remove</span>
-                            </span>
-                          {:else}
+                        {#if shortcut.customizable === false}
+                          <span title="This shortcut is fixed">
                             <Key label={chord?.label ?? 'None'} />
-                          {/if}
-                        </button>
-                      {/if}
-                    {/each}
+                          </span>
+                        {:else}
+                          <button
+                            type="button"
+                            class="shortcut-key"
+                            class:editing-slot={isEditing(shortcut.command, index)}
+                            title={`Edit ${shortcut.description.toLowerCase()} shortcut`}
+                            aria-label={`Edit ${shortcut.description.toLowerCase()} shortcut ${index + 1}`}
+                            onclick={() => beginEditing(shortcut.command, index)}
+                          >
+                            {#if isEditing(shortcut.command, index)}
+                              <span class="recorder" aria-live="polite">
+                                {#if recordingError}
+                                  <span class="error">{recordingError}</span>
+                                {:else}
+                                  <span>
+                                    Press keys<span class="waiting-dots" aria-hidden="true">
+                                      <span>.</span><span>.</span><span>.</span>
+                                    </span>
+                                  </span>
+                                {/if}
+                              </span>
+                            {:else}
+                              <Key label={chord?.label ?? 'None'} />
+                            {/if}
+                          </button>
+                        {/if}
+                      {/each}
+                    </div>
                   </div>
                 </div>
-              </div>
-            {/each}
-          </section>
+              {/each}
+            </div>
+          {/each}
         </div>
       {:else}
         <div class="body settings-body">
@@ -735,10 +742,9 @@
 
   .shortcut-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 240px;
+    grid-template-columns: minmax(0, 1fr) auto;
     width: 100%;
-    min-height: 45px;
-    border-bottom: 1px solid var(--cd-border);
+    min-height: 49px;
     background: transparent;
     color: var(--cd-text);
     transition: background var(--cd-transition);
@@ -775,15 +781,15 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    flex: none;
-    gap: var(--cd-space-2);
+    flex-wrap: wrap;
+    gap: var(--cd-space-1);
   }
 
   .shortcut-controls {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    width: 240px;
+    max-width: 220px;
   }
 
   .shortcut-key {
@@ -815,8 +821,8 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    width: 160px;
-    max-width: 160px;
+    min-height: 26px;
+    max-width: 112px;
     min-width: 0;
     padding: 4px 8px;
     border: 1px solid var(--cd-accent);
@@ -860,13 +866,12 @@
     animation-delay: 300ms;
   }
 
-  .recorder > .recording-hint {
+  .recording-hint {
     margin-top: 2px;
     color: var(--cd-text-subtle);
     font-size: 11px;
     font-weight: 400;
-    white-space: nowrap;
-    word-break: normal;
+    line-height: 16px;
   }
 
   .or {

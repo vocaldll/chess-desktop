@@ -11,7 +11,7 @@ import {
 } from 'electron'
 import { IPC } from '../shared/ipc-channels'
 import { isAppRenderer } from './ipc/renderer'
-import { getSettings, getWindowBounds, setWindowBounds } from './store'
+import { getSettings, getWindowBounds, minimumWindowSize, setWindowBounds } from './store'
 import { hasOngoingGame } from './webview'
 
 function developmentIcon(): string | undefined {
@@ -54,8 +54,8 @@ export function createMainWindow(): BrowserWindow {
 
   const window = new BrowserWindow({
     ...bounds,
-    minWidth: 800,
-    minHeight: 600,
+    minWidth: Math.min(minimumWindowSize.width, bounds.width),
+    minHeight: Math.min(minimumWindowSize.height, bounds.height),
     show: false,
     frame: false,
     titleBarStyle: 'hidden',

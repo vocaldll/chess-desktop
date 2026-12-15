@@ -42,6 +42,7 @@
   }
 
   .track {
+    pointer-events: none;
     display: block;
     width: 36px;
     height: 20px;

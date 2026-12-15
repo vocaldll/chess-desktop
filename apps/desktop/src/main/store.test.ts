@@ -71,8 +71,8 @@ describe('state store', () => {
       soundMuted: true,
     })
     expect(store.getWindowBounds()).toEqual({
-      width: 800,
-      height: 600,
+      width: 1024,
+      height: 720,
       x: undefined,
       y: 20,
       isMaximized: true,

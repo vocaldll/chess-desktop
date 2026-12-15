@@ -25,6 +25,8 @@ interface PersistedState {
   lastSiteUrls: LastSiteUrls
 }
 
+export const minimumWindowSize = { width: 1024, height: 720 }
+
 const defaultWindowBounds: WindowBounds = {
   width: 1280,
   height: 820,
@@ -52,8 +54,8 @@ function coerceWindowBounds(raw: unknown): WindowBounds {
     typeof value === 'number' && Number.isFinite(value) ? value : fallback
 
   return {
-    width: Math.max(800, numberOr(source.width, defaultWindowBounds.width)),
-    height: Math.max(600, numberOr(source.height, defaultWindowBounds.height)),
+    width: Math.max(minimumWindowSize.width, numberOr(source.width, defaultWindowBounds.width)),
+    height: Math.max(minimumWindowSize.height, numberOr(source.height, defaultWindowBounds.height)),
     x: typeof source.x === 'number' && Number.isFinite(source.x) ? source.x : undefined,
     y: typeof source.y === 'number' && Number.isFinite(source.y) ? source.y : undefined,
     isMaximized: source.isMaximized === true,

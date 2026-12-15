@@ -53,7 +53,8 @@ vi.mock('electron', () => ({
     getPrimaryDisplay: mocks.getPrimaryDisplay,
   },
 }))
-vi.mock('./store', () => ({
+vi.mock('./store', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./store')>()),
   getSettings: mocks.getSettings,
   getWindowBounds: mocks.getWindowBounds,
   setWindowBounds: mocks.setWindowBounds,
@@ -115,6 +116,8 @@ describe('main window', () => {
       expect.objectContaining({
         width: 1000,
         height: 700,
+        minWidth: 1000,
+        minHeight: 700,
         x: 0,
         y: 0,
         frame: false,
@@ -134,8 +137,8 @@ describe('main window', () => {
 
   it('restores a fitting saved position and maximized state', () => {
     mocks.getWindowBounds.mockReturnValue({
-      width: 900,
-      height: 600,
+      width: 1100,
+      height: 760,
       x: 100,
       y: 50,
       isMaximized: true,
@@ -147,7 +150,14 @@ describe('main window', () => {
     const window = createMainWindow() as unknown as ReturnType<typeof fakeWindow>
 
     expect(mocks.constructWindow).toHaveBeenCalledWith(
-      expect.objectContaining({ width: 900, height: 600, x: 100, y: 50 }),
+      expect.objectContaining({
+        width: 1100,
+        height: 760,
+        minWidth: 1024,
+        minHeight: 720,
+        x: 100,
+        y: 50,
+      }),
     )
     expect(window.maximize).toHaveBeenCalledOnce()
   })
