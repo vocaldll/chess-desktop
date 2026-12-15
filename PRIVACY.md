@@ -3,6 +3,18 @@
 Chess Desktop loads Chess.com and Lichess in isolated embedded browser sessions. Their own
 privacy policies apply when you use those services.
 
+## Review on Lichess
+
+Choosing **Review on Lichess** or the **Lichess** button in Chess.com game history sends that game to Lichess for public import. The game record includes the moves, both players’ names and ratings, and the result. Hiding names or ratings on screen does not remove them from the game record.
+
+Chess Desktop requests computer analysis when available. You can hide both buttons in **Settings → Integrations → Review on Lichess**.
+
+## Discord Rich Presence
+
+Discord Rich Presence is off by default. If you enable it in **Settings → Integrations**, Chess Desktop sends the active site's name, your activity (such as playing a game or solving puzzles), and a start time to the Discord desktop app. Discord can show this information on your profile according to your activity sharing settings.
+
+Chess Desktop does not send Discord your chess username, opponent, moves, or game link.
+
 ## Anonymous crash reports
 
 Anonymous crash reporting is enabled by default and can be changed during the introduction or
