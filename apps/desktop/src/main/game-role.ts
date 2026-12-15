@@ -45,6 +45,10 @@ const PROBES: Record<SiteId, string> = {
   lichess: buildProbe('lichess'),
 }
 
+function ownTurnScript(siteId: SiteId): string {
+  return `(() => {${getSiteAdapter(siteId).ownTurn}})()`
+}
+
 function toRole(result: ProbeResult): GameRole {
   if (result.player) {
     return 'playing'
@@ -71,9 +75,29 @@ export async function probeGameRole(contents: WebContents, siteId: SiteId): Prom
 
 export async function probeOwnTurn(contents: WebContents, siteId: SiteId): Promise<boolean> {
   try {
-    return await contents.executeJavaScript(`(() => {${getSiteAdapter(siteId).ownTurn}})()`)
+    return await contents.executeJavaScript(ownTurnScript(siteId))
   } catch {
     return false
+  }
+}
+
+export async function probeGame(
+  contents: WebContents,
+  siteId: SiteId,
+): Promise<{ role: GameRole; ownTurn: boolean }> {
+  const script = `(() => {
+  let ownTurn = false
+  try {
+    ownTurn = ${ownTurnScript(siteId)}
+  } catch {}
+  return { ...${PROBES[siteId]}, ownTurn }
+})()`
+
+  try {
+    const result: ProbeResult & { ownTurn: boolean } = await contents.executeJavaScript(script)
+    return { role: toRole(result), ownTurn: result.ownTurn }
+  } catch {
+    return { role: 'unknown', ownTurn: false }
   }
 }
 
