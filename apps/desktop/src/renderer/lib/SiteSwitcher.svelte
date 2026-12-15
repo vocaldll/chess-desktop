@@ -75,12 +75,7 @@
     border-top-color: currentColor;
     border-right-color: currentColor;
     border-radius: 50%;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .loading {
-      animation: spin 850ms linear infinite;
-    }
+    animation: spin 850ms linear infinite;
   }
 
   @keyframes spin {
