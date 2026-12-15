@@ -108,7 +108,12 @@
     </div>
 
     <div class="group trailing">
-      {#if updates.downloadedVersion !== null}
+      {#if updates.checkResult?.status === 'available' && !updates.downloadedVersion}
+        <span class="update installing" title="Downloading version {updates.checkResult.version}">
+          <span class="update-dot"></span>
+          <span class="update-label">Updating…</span>
+        </span>
+      {:else if updates.downloadedVersion !== null}
         <button
           type="button"
           class="update"
@@ -286,6 +291,8 @@
       background var(--cd-transition),
       color var(--cd-transition);
   }
+
+  span.update { cursor: default; }
 
   .update:hover:where(:enabled) {
     background: var(--cd-surface-hover);

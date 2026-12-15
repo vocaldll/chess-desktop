@@ -1,5 +1,6 @@
 <script lang="ts">
   import ArrowLeft from '@lucide/svelte/icons/arrow-left'
+  import Info from '@lucide/svelte/icons/info'
   import Keyboard from '@lucide/svelte/icons/keyboard'
   import RotateCw from '@lucide/svelte/icons/rotate-cw'
   import X from '@lucide/svelte/icons/x'
@@ -16,6 +17,7 @@
   import ConfirmationDialog from './ConfirmationDialog.svelte'
   import Key from './Key.svelte'
   import GitHubMark from './marks/GitHubMark.svelte'
+  import { onboarding } from './onboarding.svelte'
   import { settings } from './settings.svelte'
   import Toggle from './Toggle.svelte'
   import { updates } from './updates.svelte'
@@ -500,6 +502,30 @@
                 {@render preference('discordRpcEnabled', 'Discord Rich Presence', 'Share your activity and site on Discord.', discordBetaNotice)}
               </div>
             </section>
+            {#if updates.info?.development}
+              <section>
+                <h3>Developer</h3>
+                <div class="card">
+                  <div class="row">
+                    <div class="info">
+                      <div class="label">Simulate update</div>
+                      <div class="description">Preview an update without installing it.</div>
+                    </div>
+                    <Toggle label="Simulate update" checked={updates.simulating} onchange={(enabled) => updates.simulate(enabled)} />
+                  </div>
+                  <button type="button" class="developer" disabled={updates.loadingNotes}
+                    onclick={async () => {
+                      await updates.showNotes()
+                      onClose()
+                    }}>
+                    <Info size={15} />{updates.loadingNotes ? 'Loading…' : "Show what's new"}
+                  </button>
+                  <button type="button" class="developer" onclick={() => onboarding.start(true)}>
+                    <RotateCw size={15} />Replay introduction
+                  </button>
+                </div>
+              </section>
+            {/if}
           </div>
         </div>
       {/if}
@@ -736,6 +762,24 @@
     section + section {
       margin-top: 8px;
     }
+  }
+
+  .developer {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 8px;
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--cd-border);
+    color: var(--cd-text);
+    cursor: pointer;
+    padding: 10px 0;
+    font: inherit;
+  }
+
+  .developer:hover {
+    color: var(--cd-brand);
   }
 
   .info {

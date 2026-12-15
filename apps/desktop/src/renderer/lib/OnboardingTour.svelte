@@ -83,13 +83,13 @@
   })
 
   async function pick(id: SiteId): Promise<void> {
-    await settings.set('activeSite', id)
+    if (!onboarding.replaying) await settings.set('activeSite', id)
     onboarding.next()
   }
 
   function setErrorReporting(event: Event): void {
     const input = event.currentTarget as HTMLInputElement
-    void settings.set('anonymousErrorReporting', input.checked)
+    if (!onboarding.replaying) void settings.set('anonymousErrorReporting', input.checked)
   }
 
   function onKeydown(event: KeyboardEvent): void {
@@ -124,7 +124,7 @@
 
       <div class="welcome">
         <h2>{onboarding.step.title}</h2>
-        <p>{onboarding.step.body}</p>
+        <p>{onboarding.replaying ? 'Preview the tour without changing your site or preferences.' : onboarding.step.body}</p>
 
         <div class="choices">
           {#each SITE_ORDER as id (id)}

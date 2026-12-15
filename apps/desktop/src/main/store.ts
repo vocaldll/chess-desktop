@@ -20,6 +20,7 @@ export interface WindowBounds {
 }
 
 interface PersistedState {
+  lastVersion?: string
   settings: Settings
   window: WindowBounds
   lastSiteUrls: LastSiteUrls
@@ -70,6 +71,7 @@ function read(): PersistedState {
   try {
     const raw = JSON.parse(readFileSync(statePath(), 'utf8')) as Record<string, unknown>
     cached = {
+      lastVersion: typeof raw.lastVersion === 'string' ? raw.lastVersion : undefined,
       settings: coerceSettings(raw.settings),
       window: coerceWindowBounds(raw.window),
       lastSiteUrls: coerceLastSiteUrls(raw.lastSiteUrls),
@@ -137,6 +139,15 @@ export function flushState(): Promise<void> {
   }
 
   return flushPromise
+}
+
+export function lastVersion(): string | undefined {
+  return read().lastVersion
+}
+
+export function recordVersion(version: string): void {
+  read().lastVersion = version
+  scheduleWrite()
 }
 
 export function getSettings(): Settings {

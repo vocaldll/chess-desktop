@@ -3,6 +3,8 @@ import { IPC } from '../shared/ipc-channels'
 
 const mocks = vi.hoisted(() => ({
   getSettings: vi.fn(),
+  lastVersion: vi.fn(),
+  recordVersion: vi.fn(),
   app: {
     isPackaged: false,
     getVersion: vi.fn(),
@@ -15,7 +17,11 @@ const mocks = vi.hoisted(() => ({
   quitAndInstall: vi.fn(),
 }))
 
-vi.mock('./store', () => ({ getSettings: mocks.getSettings }))
+vi.mock('./store', () => ({
+  getSettings: mocks.getSettings,
+  lastVersion: mocks.lastVersion,
+  recordVersion: mocks.recordVersion,
+}))
 vi.mock('electron', () => ({
   app: mocks.app,
   ipcMain: { handle: mocks.ipcHandle, on: mocks.ipcOn },
@@ -65,12 +71,14 @@ describe('automatic updates', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
   })
 
   it('reports unsupported update checks for development builds', async () => {
     await start(false)
 
     expect(registration(mocks.ipcHandle, IPC.updates.info)()).toEqual({
+      development: true,
       version: '1.2.3',
       canCheck: false,
       downloadedVersion: null,
@@ -79,6 +87,39 @@ describe('automatic updates', () => {
       status: 'unsupported',
     })
     expect(mocks.updaterOn).not.toHaveBeenCalled()
+  })
+
+  it('skips release notes during onboarding and for the current version', async () => {
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    await start(true)
+    const notes = registration(mocks.ipcHandle, IPC.updates.notes)
+    expect(await notes()).toBeNull()
+    expect(mocks.recordVersion).toHaveBeenCalledWith('1.2.3')
+    mocks.getSettings.mockReturnValue({ onboardingCompleted: true })
+    mocks.lastVersion.mockReturnValue('1.2.3')
+    expect(await notes()).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('loads the installed release after an upgrade and retries after a network failure', async () => {
+    mocks.getSettings.mockReturnValue({ onboardingCompleted: true })
+    mocks.lastVersion.mockReturnValue('1.2.2')
+    const fetch = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue(Response.json({ tag_name: 'v1.2.3', body: '## Changes' }))
+    vi.stubGlobal('fetch', fetch)
+    await start(true)
+    const notes = registration(mocks.ipcHandle, IPC.updates.notes)
+    await expect(notes()).rejects.toThrow('offline')
+    expect(mocks.recordVersion).not.toHaveBeenCalled()
+    expect(await notes()).toEqual({ version: '1.2.3', body: '## Changes' })
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/releases/tags/v1.2.3'),
+      expect.anything(),
+    )
+    expect(mocks.recordVersion).toHaveBeenCalledWith('1.2.3')
   })
 
   it('reports current, available, and failed update checks without console logging', async () => {

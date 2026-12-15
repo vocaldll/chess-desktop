@@ -45,6 +45,24 @@ describe('update store', () => {
     expect(updates.infoFailed).toBe(false)
   })
 
+  it('simulates a download in development without invoking the installer', async () => {
+    api.getInfo.mockResolvedValue({ development: true, version: '1.2.3', canCheck: false })
+    const updates = await freshUpdates()
+    await vi.waitFor(() => expect(updates.info).not.toBeNull())
+    vi.useFakeTimers()
+    try {
+      updates.simulate(true)
+      expect(updates.checkResult).toEqual({ status: 'available', version: '1.3.0' })
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(updates.downloadedVersion).toBe('1.3.0')
+      updates.install()
+      expect(api.install).not.toHaveBeenCalled()
+      expect(updates.downloadedVersion).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('records update information failures', async () => {
     api.getInfo.mockRejectedValue(new Error('IPC unavailable'))
 

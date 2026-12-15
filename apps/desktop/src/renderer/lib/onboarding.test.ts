@@ -40,6 +40,16 @@ describe('onboarding store', () => {
     expect(set).not.toHaveBeenCalled()
   })
 
+  it('finishes a replay without saving preferences', async () => {
+    const { onboarding, settings } = await freshOnboarding()
+    const set = vi.spyOn(settings, 'set')
+    onboarding.start(true)
+    onboarding.finish()
+    expect(onboarding.active).toBe(false)
+    expect(onboarding.replaying).toBe(false)
+    expect(set).not.toHaveBeenCalled()
+  })
+
   it('registers and removes anchor elements', async () => {
     const { anchor, onboarding } = await freshOnboarding()
     const node = document.createElement('button')

@@ -43,6 +43,8 @@ export const IPC = {
   },
   updates: {
     info: 'updates:info',
+    notes: 'updates:notes',
+    openRelease: 'updates:open-release',
     check: 'updates:check',
     available: 'updates:available',
     failed: 'updates:failed',
@@ -58,7 +60,13 @@ export interface WebviewLoadError {
   validatedURL: string
 }
 
+export interface ReleaseNotes {
+  version: string
+  body: string
+}
+
 export interface AppUpdateInfo {
+  development: boolean
   version: string
   canCheck: boolean
   downloadedVersion: string | null

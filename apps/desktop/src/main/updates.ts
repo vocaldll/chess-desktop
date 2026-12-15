@@ -1,8 +1,14 @@
 import { app, type BrowserWindow } from 'electron'
 import { autoUpdater } from 'electron-updater'
-import { type AppUpdateCheckResult, type AppUpdateInfo, IPC } from '../shared/ipc-channels'
+import {
+  type AppUpdateCheckResult,
+  type AppUpdateInfo,
+  IPC,
+  type ReleaseNotes,
+} from '../shared/ipc-channels'
+import { openExternalUrl } from './external-links'
 import { rendererIpc } from './ipc/renderer'
-import { getSettings } from './store'
+import { getSettings, lastVersion, recordVersion } from './store'
 
 const CHECK_INTERVAL = 1000 * 60 * 60
 let downloadedVersion: string | null = null
@@ -13,6 +19,7 @@ function canCheckForUpdates(): boolean {
 
 function updateInfo(): AppUpdateInfo {
   return {
+    development: !app.isPackaged,
     version: app.getVersion(),
     canCheck: canCheckForUpdates(),
     downloadedVersion,
@@ -39,9 +46,48 @@ async function checkForUpdates(): Promise<AppUpdateCheckResult> {
   }
 }
 
+async function releaseNotes(): Promise<ReleaseNotes | null> {
+  const version = app.getVersion()
+  if (app.isPackaged) {
+    if (lastVersion() === version) return null
+    if (!getSettings().onboardingCompleted) {
+      recordVersion(version)
+      return null
+    }
+  }
+
+  const path = app.isPackaged ? `tags/v${version}` : 'latest'
+  const response = await fetch(
+    `https://api.github.com/repos/vocaldll/chess-desktop/releases/${path}`,
+    {
+      signal: AbortSignal.timeout(15_000),
+    },
+  )
+  if (!response.ok && response.status !== 404) throw new Error('Release notes unavailable')
+  const release: unknown = response.ok ? await response.json() : null
+  if (app.isPackaged) recordVersion(version)
+  if (
+    !release ||
+    typeof release !== 'object' ||
+    !('body' in release) ||
+    typeof release.body !== 'string' ||
+    !release.body.trim() ||
+    !('tag_name' in release) ||
+    typeof release.tag_name !== 'string'
+  )
+    return null
+
+  return { version: release.tag_name.replace(/^v/, ''), body: release.body.trim() }
+}
+
 export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
   const ipc = rendererIpc(getWindow)
   ipc.handle(IPC.updates.info, updateInfo)
+  ipc.handle(IPC.updates.notes, releaseNotes)
+  ipc.on(IPC.updates.openRelease, () => {
+    const path = app.isPackaged ? `tag/v${app.getVersion()}` : 'latest'
+    openExternalUrl(`https://github.com/vocaldll/chess-desktop/releases/${path}`)
+  })
   ipc.handle(IPC.updates.check, checkForUpdates)
 
   if (!canCheckForUpdates()) {

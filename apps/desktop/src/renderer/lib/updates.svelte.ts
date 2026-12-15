@@ -1,4 +1,4 @@
-import type { AppUpdateCheckResult, AppUpdateInfo } from '$shared/ipc-channels'
+import type { AppUpdateCheckResult, AppUpdateInfo, ReleaseNotes } from '$shared/ipc-channels'
 
 class UpdateStore {
   info = $state<AppUpdateInfo | null>(null)
@@ -7,6 +7,10 @@ class UpdateStore {
   checking = $state(false)
   downloadedVersion = $state<string | null>(null)
   installing = $state(false)
+  notes = $state<ReleaseNotes | null>(null)
+  loadingNotes = $state(false)
+  simulating = $state(false)
+  private simulation?: ReturnType<typeof setTimeout>
 
   constructor() {
     window.api.updates.onAvailable((version) => {
@@ -27,7 +31,9 @@ class UpdateStore {
       this.installing = false
     })
 
-    void this.loadInfo()
+    void this.loadInfo().then(() => {
+      if (this.info?.development === false) void this.showNotes()
+    })
   }
 
   async loadInfo(): Promise<void> {
@@ -42,6 +48,36 @@ class UpdateStore {
     } catch {
       this.infoFailed = true
     }
+  }
+
+  async showNotes(): Promise<void> {
+    this.loadingNotes = true
+    try {
+      this.notes = await window.api.updates.notes()
+      if (!this.notes && this.info?.development) {
+        this.notes = { version: '', body: 'The latest release has no notes.' }
+      }
+    } catch {
+      if (this.info?.development)
+        this.notes = { version: '', body: 'Could not load the release notes.' }
+    } finally {
+      this.loadingNotes = false
+    }
+  }
+
+  simulate(enabled: boolean): void {
+    if (!this.info?.development) return
+    clearTimeout(this.simulation)
+    this.simulating = enabled
+    this.downloadedVersion = null
+    this.checkResult = null
+    if (!enabled) return
+    const [major, minor] = this.info.version.split('.')
+    const version = `${major}.${Number(minor) + 1}.0`
+    this.checkResult = { status: 'available', version }
+    this.simulation = setTimeout(() => {
+      this.downloadedVersion = version
+    }, 3000)
   }
 
   async check(): Promise<void> {
@@ -63,6 +99,11 @@ class UpdateStore {
 
   install(): void {
     if (!this.downloadedVersion || this.installing) {
+      return
+    }
+
+    if (this.simulating) {
+      this.simulate(false)
       return
     }
 

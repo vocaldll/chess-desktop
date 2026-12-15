@@ -4,6 +4,7 @@ import {
   type AppUpdateCheckResult,
   type AppUpdateInfo,
   IPC,
+  type ReleaseNotes,
   type WebviewLoadError,
 } from '../shared/ipc-channels'
 import type { SettingKey, Settings } from '../shared/settings'
@@ -77,6 +78,8 @@ const api = {
     start: (pgn: string): Promise<string> => ipcRenderer.invoke(IPC.reviewOnLichess.start, pgn),
   },
   updates: {
+    notes: (): Promise<ReleaseNotes | null> => ipcRenderer.invoke(IPC.updates.notes),
+    openRelease: (): void => ipcRenderer.send(IPC.updates.openRelease),
     getInfo: (): Promise<AppUpdateInfo> => ipcRenderer.invoke(IPC.updates.info),
     check: (): Promise<AppUpdateCheckResult> => ipcRenderer.invoke(IPC.updates.check),
     install: (): void => ipcRenderer.send(IPC.updates.install),

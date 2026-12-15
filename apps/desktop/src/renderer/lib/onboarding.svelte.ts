@@ -44,6 +44,7 @@ export const STEPS: readonly OnboardingStep[] = [
 
 class Onboarding {
   active = $state(false)
+  replaying = $state(false)
   index = $state(0)
   anchors = $state<Partial<Record<AnchorId, HTMLElement>>>({})
 
@@ -59,7 +60,8 @@ class Onboarding {
     return this.active && !this.step.anchor
   }
 
-  start(): void {
+  start(replaying = false): void {
+    this.replaying = replaying
     this.index = 0
     this.active = true
   }
@@ -79,7 +81,8 @@ class Onboarding {
 
   finish(): void {
     this.active = false
-    settings.set('onboardingCompleted', true)
+    if (!this.replaying) void settings.set('onboardingCompleted', true)
+    this.replaying = false
   }
 }
 
