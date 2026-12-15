@@ -97,10 +97,10 @@ describe('guest webview preload', () => {
 
     document.querySelector<HTMLButtonElement>('[data-chess-desktop-review-on-lichess]')?.click()
 
-    expect(electron.sendToHost).toHaveBeenCalledWith(
-      'review-on-lichess',
-      'https://www.chess.com/game/live/456',
-    )
+    expect(electron.sendToHost.mock.calls).toEqual([
+      ['review-on-lichess-started'],
+      ['review-on-lichess', 'https://www.chess.com/game/live/456'],
+    ])
   })
 
   it('restores the review button when the hidden import fails', async () => {
@@ -126,12 +126,12 @@ describe('guest webview preload', () => {
     button.click()
 
     await vi.waitFor(() => expect(button.disabled).toBe(true))
+    expect(button.textContent).toBe('Review on Lichess')
     const failureHandler = ipcHandlers.get('review-on-lichess-failed')
     expect(failureHandler).toBeTypeOf('function')
     failureHandler?.()
 
     expect(button.disabled).toBe(false)
-    expect(button.textContent).toBe('Review on Lichess')
-    expect(button.title).toBe('Lichess could not import this game. Try again.')
+    expect(button.hasAttribute('aria-busy')).toBe(false)
   })
 })

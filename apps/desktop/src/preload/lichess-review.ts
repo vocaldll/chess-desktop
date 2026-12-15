@@ -8,9 +8,10 @@ import {
   REVIEW_ON_LICHESS_FAILED_CHANNEL,
   REVIEW_ON_LICHESS_FINISHED_CHANNEL,
   REVIEW_ON_LICHESS_MARKER,
+  REVIEW_ON_LICHESS_STARTED_CHANNEL,
 } from '../shared/lichess-review'
 
-function restorePendingReviewButton(failed: boolean): void {
+function restorePendingReviewButton(): void {
   const button = document.querySelector<HTMLButtonElement>(
     `[${REVIEW_ON_LICHESS_MARKER}][aria-busy="true"]`,
   )
@@ -20,20 +21,14 @@ function restorePendingReviewButton(failed: boolean): void {
 
   button.disabled = false
   button.removeAttribute('aria-busy')
-  button.textContent = button.dataset.chessDesktopReviewLabel ?? 'Review on Lichess'
-  button.title = failed
-    ? 'Lichess could not import this game. Try again.'
-    : 'Import this game to Lichess and request a computer analysis'
-  delete button.dataset.chessDesktopReviewLabel
 }
 
 async function startReview(button: HTMLButtonElement, game: string): Promise<void> {
   if (document.querySelector(`[${REVIEW_ON_LICHESS_MARKER}][aria-busy="true"]`)) return
 
-  button.dataset.chessDesktopReviewLabel = button.textContent ?? ''
   button.disabled = true
   button.setAttribute('aria-busy', 'true')
-  button.textContent = 'Opening Lichess…'
+  ipcRenderer.sendToHost(REVIEW_ON_LICHESS_STARTED_CHANNEL)
 
   if (chesscomGameKey(location.href) !== chesscomGameKey(game)) {
     ipcRenderer.sendToHost(REVIEW_ON_LICHESS_CHANNEL, game)
@@ -45,7 +40,7 @@ async function startReview(button: HTMLButtonElement, game: string): Promise<voi
     ipcRenderer.sendToHost(REVIEW_ON_LICHESS_CHANNEL, pgn)
   } else {
     ipcRenderer.sendToHost(REVIEW_ON_LICHESS_FAILED_CHANNEL)
-    restorePendingReviewButton(true)
+    restorePendingReviewButton()
   }
 }
 
@@ -65,6 +60,6 @@ function onReviewClick(event: MouseEvent): void {
 
 export function installLichessReviewBridge(): void {
   document.addEventListener('click', onReviewClick, true)
-  ipcRenderer.on(REVIEW_ON_LICHESS_FINISHED_CHANNEL, () => restorePendingReviewButton(false))
-  ipcRenderer.on(REVIEW_ON_LICHESS_FAILED_CHANNEL, () => restorePendingReviewButton(true))
+  ipcRenderer.on(REVIEW_ON_LICHESS_FINISHED_CHANNEL, restorePendingReviewButton)
+  ipcRenderer.on(REVIEW_ON_LICHESS_FAILED_CHANNEL, restorePendingReviewButton)
 }

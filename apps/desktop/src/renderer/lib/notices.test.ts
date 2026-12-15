@@ -20,7 +20,7 @@ describe('notice store', () => {
     settings.current.shortcutMessages = false
     notices.show(notice)
     expect(notices.current).toBeNull()
-    notices.show({ ...notice, source: 'review-error', title: 'Review failed' })
+    notices.show({ ...notice, source: 'review', title: 'Review failed' })
     expect(notices.current?.title).toBe('Review failed')
   })
 

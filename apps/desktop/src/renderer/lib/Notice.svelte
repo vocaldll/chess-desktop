@@ -1,9 +1,10 @@
 <script lang="ts">
   import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right'
-  import CircleAlert from '@lucide/svelte/icons/circle-alert'
+  import LoaderCircle from '@lucide/svelte/icons/loader-circle'
   import Maximize from '@lucide/svelte/icons/maximize'
   import Pin from '@lucide/svelte/icons/pin'
   import PinOff from '@lucide/svelte/icons/pin-off'
+  import TriangleAlert from '@lucide/svelte/icons/triangle-alert'
   import Volume2 from '@lucide/svelte/icons/volume-2'
   import VolumeOff from '@lucide/svelte/icons/volume-off'
   import { fullscreen } from './fullscreen.svelte'
@@ -15,7 +16,8 @@
   const STROKE = 1.8
 
   const icons = {
-    'review-error': CircleAlert,
+    review: LoaderCircle,
+    'review-error': TriangleAlert,
     fullscreen: Maximize,
     pin: Pin,
     'pin-off': PinOff,
@@ -37,6 +39,7 @@
 
     shown = current
     visible = true
+    if (current.icon === 'review') return
 
     const timer = setTimeout(() => {
       visible = false
@@ -59,7 +62,9 @@
       onclick={() => (visible = false)}
     >
       <span class="lead">
-        <Icon size={ICON} strokeWidth={STROKE} />
+        <span class="icon" class:spin={shown.icon === 'review'}>
+          <Icon size={ICON} strokeWidth={STROKE} />
+        </span>
         <span class="title">{shown.title}</span>
       </span>
 
@@ -116,6 +121,22 @@
     align-items: center;
     gap: var(--cd-space-2);
     color: var(--cd-text);
+  }
+
+  .icon {
+    display: flex;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .spin {
+      animation: spin 900ms linear infinite;
+    }
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
 
   .title {

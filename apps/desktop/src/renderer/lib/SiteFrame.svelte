@@ -6,6 +6,7 @@
     REVIEW_ON_LICHESS_CHANNEL,
     REVIEW_ON_LICHESS_FAILED_CHANNEL,
     REVIEW_ON_LICHESS_FINISHED_CHANNEL,
+    REVIEW_ON_LICHESS_STARTED_CHANNEL,
   } from '$shared/lichess-review'
   import { SITES, type SiteId } from '$shared/sites'
   import { activeGame } from './active-game.svelte'
@@ -43,14 +44,20 @@
       browser.isLoading = webview.isLoading()
     }
 
-    const reviewError = (title: string) => {
-      notices.show({ source: 'review-error', icon: 'review-error', title, keys: [], action: '' })
+    const reviewNotice = (icon: 'review' | 'review-error', title: string) => {
+      notices.show({ source: 'review', icon, title, keys: [], action: '' })
     }
+    const reviewError = (title: string) => reviewNotice('review-error', title)
     const onGuestMessage = (event: Event) => {
       const message = event as GuestIpcMessageEvent
       const payload = message.args[0]
 
       if (siteId !== 'chesscom') {
+        return
+      }
+
+      if (message.channel === REVIEW_ON_LICHESS_STARTED_CHANNEL) {
+        reviewNotice('review', 'Preparing Lichess review…')
         return
       }
 
@@ -66,6 +73,7 @@
       void (async () => {
         try {
           const url = await window.api.reviewOnLichess.start(payload)
+          notices.clear('review')
           if (!webview.isConnected) return
           webview.send(REVIEW_ON_LICHESS_FINISHED_CHANNEL)
           if (!active) return
@@ -77,6 +85,7 @@
             browser.navigate(url)
           }
         } catch (error) {
+          notices.clear('review')
           if (webview.isConnected) {
             reviewError(error instanceof Error && error.message.endsWith('Lichess import timed out')
               ? 'Lichess import timed out. Try again.'
