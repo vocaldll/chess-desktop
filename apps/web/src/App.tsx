@@ -39,7 +39,7 @@ const features = [
   {
     icon: Keyboard,
     title: 'Custom keyboard shortcuts',
-    description: 'Set your own keyboard shortcuts for navigation, sound, zoom and more.',
+    description: 'Customize every keyboard shortcut in the app.',
   },
   {
     icon: DiscordMark,
