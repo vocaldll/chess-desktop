@@ -316,6 +316,7 @@ export function registerAppCommands(window: BrowserWindow): void {
 }
 
 export function browserUserAgent(): string {
+  const [majorVersion] = process.versions.chrome.split('.')
   const platform =
     process.platform === 'linux'
       ? 'X11; Linux x86_64'
@@ -323,7 +324,7 @@ export function browserUserAgent(): string {
         ? 'Macintosh; Intel Mac OS X 10_15_7'
         : 'Windows NT 10.0; Win64; x64'
 
-  return `Mozilla/5.0 (${platform}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${process.versions.chrome} Safari/537.36`
+  return `Mozilla/5.0 (${platform}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${majorVersion}.0.0.0 Safari/537.36`
 }
 
 export function hardenWebviewAttachment(host: WebContents): void {

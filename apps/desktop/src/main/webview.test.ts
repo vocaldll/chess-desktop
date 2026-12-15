@@ -115,6 +115,8 @@ async function configure(contents: FakeContents, send = vi.fn()) {
   return { send, webview, window }
 }
 
+Object.defineProperty(process.versions, 'chrome', { value: '156.0.8078.129' })
+
 describe('webview event scoping', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -134,6 +136,15 @@ describe('webview event scoping', () => {
     mocks.probeGameRole.mockResolvedValue('unknown')
     mocks.probeOwnTurn.mockResolvedValue(false)
     mocks.probeGameMode.mockResolvedValue('Blitz 5+5')
+  })
+
+  it('reports only the major browser version, like Chrome', async () => {
+    const contents = new FakeContents()
+    await configure(contents)
+
+    expect(contents.setUserAgent).toHaveBeenCalledWith(
+      expect.stringMatching(/ Chrome\/156\.0\.0\.0 Safari\/537\.36$/),
+    )
   })
 
   it('forwards only current main-frame load failures', async () => {
