@@ -142,6 +142,19 @@ describe('Chess.com history export', () => {
     expect(window.destroyed).toBe(true)
   })
 
+  it('follows Chess.com to a newer address for the same game', async () => {
+    const pgn = '[Event "Live Chess"]\n[Result "1-0"]\n\n1. e4 e5 1-0'
+    const result = exportHistoryGame(url)
+    const window = latestWindow()
+    const redirect = { url: 'https://www.chess.com/game/123', isMainFrame: true, preventDefault: vi.fn() }
+    window.webContents.emit('will-redirect', redirect)
+    window.webContents.url = 'https://www.chess.com/live/game/123'
+    window.webContents.executeJavaScriptInIsolatedWorld.mockResolvedValue(pgn)
+
+    await expect(result).resolves.toBe(pgn)
+    expect(redirect.preventDefault).not.toHaveBeenCalled()
+  })
+
   it('rejects links outside Chess.com before opening a window', async () => {
     const count = electron.BrowserWindow.instances.length
     await expect(exportHistoryGame('https://example.com/game/live/123')).rejects.toThrow(

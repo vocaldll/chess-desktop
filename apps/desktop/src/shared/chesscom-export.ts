@@ -26,7 +26,7 @@ export async function readCurrentGamePgn(): Promise<string | null> {
   }
 
   const existingModal = document.querySelector('#share-modal dialog[open]')
-  const shareButton = await waitForElement<HTMLButtonElement>('button[aria-label="Share"]')
+  const shareButton = await waitForElement<HTMLButtonElement>('button[aria-label="Share"]:enabled')
   if (!shareButton) {
     return null
   }
@@ -35,7 +35,7 @@ export async function readCurrentGamePgn(): Promise<string | null> {
     shareButton.click()
   }
 
-  const pgnElement = await waitForElement<HTMLElement>('#share-modal [pgn]')
+  const pgnElement = await waitForElement<HTMLElement>('#share-modal [pgn]:not([pgn=""])')
   const pgn = pgnElement?.getAttribute('pgn') ?? null
 
   if (!existingModal) {
