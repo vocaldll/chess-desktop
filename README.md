@@ -39,7 +39,7 @@ Free, open source, for Windows and Linux.
 
 **Windows**: download the installer and run it. It supports x64 and ARM64.
 
-**Linux**: download the x64 or ARM64 AppImage, make it executable (`chmod +x Chess-Desktop-*.AppImage`, or right click, Properties, allow executing), and start it.
+**Linux**: download the x64 or ARM64 AppImage, make it executable (`chmod +x Chess-Desktop-*.AppImage`, or right click, Properties, allow executing), and start it. If it reports a FUSE error, install `fuse3` with your package manager.
 
 > [!NOTE]
 > If Windows SmartScreen warns you, choose "More info", then "Run anyway". The warning appears because the app is unsigned.
