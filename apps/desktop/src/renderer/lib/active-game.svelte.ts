@@ -28,15 +28,9 @@ class ActiveGame {
     }
 
     const previousRetained = this.retainedSites
-    const retained = new Set(previousRetained)
-
-    if (settings.current.keepSitesLoaded || this.playing) {
-      retained.add(current)
-    } else {
-      retained.delete(current)
-    }
-
-    this.retainedSites = [...retained]
+    this.retainedSites = settings.current.keepSitesLoaded
+      ? [...new Set([...previousRetained, current])]
+      : []
 
     try {
       await settings.set('activeSite', siteId)

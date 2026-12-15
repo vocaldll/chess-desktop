@@ -406,7 +406,7 @@
             <section>
               <h3>Performance</h3>
               <div class="card">
-                {@render preference('keepSitesLoaded', 'Keep both sites loaded', 'Switch sites instantly. Turn off to save memory.')}
+                {@render preference('keepSitesLoaded', 'Keep both sites loaded', 'Switch instantly. When off, the site you leave closes.')}
                 {@render preference('hardwareAcceleration', 'Hardware acceleration', 'Use the GPU for graphics. Requires a restart.')}
               </div>
             </section>
