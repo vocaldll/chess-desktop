@@ -111,6 +111,7 @@
 
 <div class="urlbar" class:editing class:rejected bind:this={root}>
   <SiteSwitcher />
+  <span class="divider"></span>
 
   <input
     bind:this={field}
@@ -195,6 +196,14 @@
 
   .urlbar.rejected {
     border-color: var(--cd-danger);
+  }
+
+  .divider {
+    flex: none;
+    width: 1px;
+    height: 16px;
+    margin-left: 6px;
+    background: #45484f;
   }
 
   [role="alert"] {
