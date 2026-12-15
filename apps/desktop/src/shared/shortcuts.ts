@@ -61,6 +61,8 @@ export function formatShortcutBinding(binding: ShortcutBinding): string {
 
   const keyLabels: Record<string, string> = {
     ' ': 'Space',
+    '+': 'Plus',
+    '-': 'Minus',
     ArrowDown: '↓',
     ArrowLeft: '←',
     ArrowRight: '→',
@@ -295,12 +297,12 @@ export const SHORTCUTS: readonly Shortcut[] = [
   {
     command: 'zoom-in',
     description: 'Zoom in',
-    chords: [{ keys: ['+', '='], control: true, alt: false, label: 'Ctrl++' }],
+    chords: [{ keys: ['+', '='], control: true, alt: false, label: 'Ctrl+Plus' }],
   },
   {
     command: 'zoom-out',
     description: 'Zoom out',
-    chords: [{ keys: ['-', '_'], control: true, alt: false, label: 'Ctrl+-' }],
+    chords: [{ keys: ['-', '_'], control: true, alt: false, label: 'Ctrl+Minus' }],
   },
   {
     command: 'zoom-reset',
