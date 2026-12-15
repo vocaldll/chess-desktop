@@ -61,11 +61,11 @@ class UpdateStore {
     try {
       this.notes = await window.api.updates.notes()
       if (!this.notes && this.info?.development) {
-        this.notes = { version: '', body: 'The latest release has no notes.' }
+        this.notes = { version: '', html: 'The latest release has no notes.' }
       }
     } catch {
       if (this.info?.development)
-        this.notes = { version: '', body: 'Could not load the release notes.' }
+        this.notes = { version: '', html: 'Could not load the release notes.' }
     } finally {
       this.loadingNotes = false
     }

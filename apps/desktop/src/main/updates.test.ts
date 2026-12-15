@@ -117,13 +117,13 @@ describe('automatic updates', () => {
     const fetch = vi
       .fn()
       .mockRejectedValueOnce(new Error('offline'))
-      .mockResolvedValue(Response.json({ tag_name: 'v1.2.3', body: '## Changes' }))
+      .mockResolvedValue(Response.json({ tag_name: 'v1.2.3', body_html: '<h2>Changes</h2>' }))
     vi.stubGlobal('fetch', fetch)
     await start(true)
     const notes = registration(mocks.ipcHandle, IPC.updates.notes)
     await expect(notes()).rejects.toThrow('offline')
     expect(mocks.recordVersion).not.toHaveBeenCalled()
-    expect(await notes()).toEqual({ version: '1.2.3', body: '## Changes' })
+    expect(await notes()).toEqual({ version: '1.2.3', html: '<h2>Changes</h2>' })
     expect(fetch).toHaveBeenCalledWith(
       expect.stringContaining('/releases/tags/v1.2.3'),
       expect.anything(),
@@ -131,14 +131,16 @@ describe('automatic updates', () => {
     expect(mocks.recordVersion).toHaveBeenCalledWith('1.2.3')
   })
 
-  it('only opens comparison links for this repository', async () => {
+  it('opens web links from the release notes in the browser', async () => {
     await start(false)
     mocks.openExternal.mockResolvedValue(undefined)
-    const open = registration(mocks.ipcOn, IPC.updates.openRelease)
-    open({}, 'https://example.com')
-    open({}, '../settings')
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const open = registration(mocks.ipcOn, IPC.updates.openLink)
+    open({}, 'file:///C:/Windows/System32/calc.exe')
+    open({}, undefined)
     expect(mocks.openExternal).not.toHaveBeenCalled()
-    open({}, 'v0.8.2...v0.8.3')
+
+    open({}, 'https://github.com/vocaldll/chess-desktop/compare/v0.8.2...v0.8.3')
     expect(mocks.openExternal).toHaveBeenCalledWith(
       'https://github.com/vocaldll/chess-desktop/compare/v0.8.2...v0.8.3',
     )

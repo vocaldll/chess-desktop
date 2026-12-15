@@ -66,6 +66,7 @@ async function releaseNotes(): Promise<ReleaseNotes | null> {
   const response = await fetch(
     `https://api.github.com/repos/vocaldll/chess-desktop/releases/${path}`,
     {
+      headers: { accept: 'application/vnd.github.html+json' },
       signal: AbortSignal.timeout(15_000),
     },
   )
@@ -75,30 +76,23 @@ async function releaseNotes(): Promise<ReleaseNotes | null> {
   if (
     !release ||
     typeof release !== 'object' ||
-    !('body' in release) ||
-    typeof release.body !== 'string' ||
-    !release.body.trim() ||
+    !('body_html' in release) ||
+    typeof release.body_html !== 'string' ||
+    !release.body_html.trim() ||
     !('tag_name' in release) ||
     typeof release.tag_name !== 'string'
   )
     return null
 
-  return { version: release.tag_name.replace(/^v/, ''), body: release.body.trim() }
+  return { version: release.tag_name.replace(/^v/, ''), html: release.body_html }
 }
 
 export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
   const ipc = rendererIpc(getWindow)
   ipc.handle(IPC.updates.info, updateInfo)
   ipc.handle(IPC.updates.notes, releaseNotes)
-  ipc.on(IPC.updates.openRelease, (_event, range?: unknown) => {
-    if (range !== undefined) {
-      if (typeof range === 'string' && /^v?[\w.-]+\.\.\.v?[\w.-]+$/.test(range)) {
-        openExternalUrl(`https://github.com/vocaldll/chess-desktop/compare/${range}`)
-      }
-      return
-    }
-    const path = app.isPackaged ? `tag/v${app.getVersion()}` : 'latest'
-    openExternalUrl(`https://github.com/vocaldll/chess-desktop/releases/${path}`)
+  ipc.on(IPC.updates.openLink, (_event, url: unknown) => {
+    if (typeof url === 'string') openExternalUrl(url)
   })
   ipc.handle(IPC.updates.check, checkForUpdates)
 

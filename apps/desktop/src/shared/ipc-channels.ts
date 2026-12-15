@@ -48,7 +48,7 @@ export const IPC = {
   updates: {
     info: 'updates:info',
     notes: 'updates:notes',
-    openRelease: 'updates:open-release',
+    openLink: 'updates:open-link',
     check: 'updates:check',
     available: 'updates:available',
     download: 'updates:download',
@@ -72,7 +72,7 @@ export interface AppNotice {
 
 export interface ReleaseNotes {
   version: string
-  body: string
+  html: string
 }
 
 export interface AppUpdateInfo {
