@@ -86,6 +86,7 @@ export default defineConfig({
       ...sourceMapPlugins(),
     ],
     build: {
+      minify: true,
       sourcemap: buildSourceMaps ? 'hidden' : false,
       rollupOptions: {
         input: resolve(__dirname, 'src/renderer/index.html'),
