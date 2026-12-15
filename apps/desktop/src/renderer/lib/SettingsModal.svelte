@@ -20,6 +20,7 @@
   import { onboarding } from './onboarding.svelte'
   import { settings } from './settings.svelte'
   import Toggle from './Toggle.svelte'
+  import UpdateButton from './UpdateButton.svelte'
   import { updates } from './updates.svelte'
 
   type SwitchKey = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings]
@@ -68,79 +69,6 @@
   const hasShortcutOverrides = $derived(
     Object.keys(settings.current.shortcutOverrides).length > 0
   )
-  const updateButtonDisabled = $derived(
-    updates.downloadedVersion
-      ? updates.installing
-      : updates.checking ||
-          !updates.info?.canCheck ||
-          updates.checkResult?.status === 'available' ||
-          updates.checkResult?.status === 'unsupported'
-  )
-  const updateButtonLabel = $derived.by(() => {
-    if (updates.installing) {
-      return 'Restarting'
-    }
-
-    if (updates.downloadedVersion) {
-      return 'Restart to update'
-    }
-
-    if (updates.checking) {
-      return 'Checking…'
-    }
-
-    if (updates.checkResult?.status === 'current') {
-      return 'Up to date'
-    }
-
-    if (updates.checkResult?.status === 'available') {
-      return 'Downloading…'
-    }
-
-    if (updates.checkResult?.status === 'error') {
-      return 'Try again'
-    }
-
-    if (updates.checkResult?.status === 'unsupported') {
-      return 'Unavailable'
-    }
-
-    return 'Check for updates'
-  })
-  const updateButtonTitle = $derived.by(() => {
-    if (updates.downloadedVersion) {
-      return `Restart to update to version ${updates.downloadedVersion}`
-    }
-
-    if (updates.checking) {
-      return 'Checking for updates'
-    }
-
-    if (updates.infoFailed) {
-      return 'Update information is unavailable'
-    }
-
-    if (
-      updates.checkResult?.status === 'unsupported' ||
-      (updates.info && !updates.info.canCheck)
-    ) {
-      return 'Update checks are unavailable for this build'
-    }
-
-    if (updates.checkResult?.status === 'available') {
-      return `Version ${updates.checkResult.version} is downloading in the background`
-    }
-
-    if (updates.checkResult?.status === 'error') {
-      return "Couldn't check for updates"
-    }
-
-    if (updates.checkResult?.status === 'current') {
-      return "You're up to date"
-    }
-
-    return 'Check for updates'
-  })
 
   $effect(() => {
     if (open) {
@@ -163,14 +91,6 @@
       }
     }
   })
-
-  function onUpdateClick(): void {
-    if (updates.downloadedVersion) {
-      updates.install()
-    } else {
-      void updates.check()
-    }
-  }
 
   function chordFor(shortcut: Shortcut, index: number) {
     return resolveShortcutChord(shortcut, index, settings.current.shortcutOverrides)
@@ -361,17 +281,7 @@
               <ArrowLeft size={16} strokeWidth={1.8} />
             </button>
           {:else}
-            <button
-              type="button"
-              class="update-check"
-              class:error={updates.checkResult?.status === 'error'}
-              title={updateButtonTitle}
-              disabled={updateButtonDisabled}
-              onclick={onUpdateClick}
-              aria-live="polite"
-            >
-              {updateButtonLabel}
-            </button>
+            <UpdateButton />
 
             <button
               type="button"
@@ -649,44 +559,6 @@
   }
 
   .reset-all:focus-visible {
-    outline: 2px solid var(--cd-accent);
-    outline-offset: 2px;
-  }
-
-  .update-check {
-    height: 28px;
-    padding: 0 10px;
-    border: 1px solid var(--cd-border);
-    border-radius: var(--cd-radius-sm);
-    background: var(--cd-surface-raised);
-    color: var(--cd-text-muted);
-    font-family: inherit;
-    font-size: var(--cd-font-size-sm);
-    font-weight: 500;
-    white-space: nowrap;
-    cursor: pointer;
-    transition:
-      background var(--cd-transition),
-      border-color var(--cd-transition),
-      color var(--cd-transition);
-  }
-
-  .update-check:hover:not(:disabled) {
-    background: var(--cd-surface-hover);
-    border-color: var(--cd-text-subtle);
-    color: var(--cd-text);
-  }
-
-  .update-check:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-
-  .update-check.error {
-    color: var(--cd-danger);
-  }
-
-  .update-check:focus-visible {
     outline: 2px solid var(--cd-accent);
     outline-offset: 2px;
   }

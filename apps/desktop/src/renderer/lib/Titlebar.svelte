@@ -13,9 +13,9 @@
   import { fullscreen } from './fullscreen.svelte'
   import { anchor } from './onboarding.svelte'
   import { settings } from './settings.svelte'
+  import UpdateButton from './UpdateButton.svelte'
   import UrlBar from './UrlBar.svelte'
   import { updates } from './updates.svelte'
-
   import VolumeControl from './VolumeControl.svelte'
 
   interface Props {
@@ -31,6 +31,7 @@
 
   let isMaximized = $state(false)
   let addressFocused = $state(false)
+  const showUpdate = $derived(updates.checkResult?.status === 'available' || updates.downloadedVersion !== null)
   const reloadLabel = $derived(browser.isLoading ? 'Stop loading' : 'Reload')
 
   $effect(() => {
@@ -57,7 +58,7 @@
 </script>
 
 {#if !fullscreen.active}
-  <header class="titlebar" class:interactive={addressFocused}>
+  <header class="titlebar" class:interactive={addressFocused} class:updating={showUpdate}>
     <div class="group leading">
       <button
         type="button"
@@ -108,23 +109,8 @@
     </div>
 
     <div class="group trailing">
-      {#if updates.checkResult?.status === 'available' && !updates.downloadedVersion}
-        <span class="update installing" title="Downloading version {updates.checkResult.version}">
-          <span class="update-dot"></span>
-          <span class="update-label">Updating…</span>
-        </span>
-      {:else if updates.downloadedVersion !== null}
-        <button
-          type="button"
-          class="update"
-          class:installing={updates.installing}
-          title={`Restart to update to version ${updates.downloadedVersion}`}
-          disabled={updates.installing}
-          onclick={() => updates.install()}
-        >
-          <span class="update-dot"></span>
-          <span class="update-label">{updates.installing ? 'Restarting' : 'Restart to update'}</span>
-        </button>
+      {#if showUpdate}
+        <UpdateButton />
       {/if}
 
       <VolumeControl />
@@ -178,19 +164,24 @@
 
 <style>
   .titlebar {
+    --side-width: 192px;
     --omnibox-width: min(520px, 52vw);
 
     position: relative;
     display: grid;
     grid-template-columns:
-      minmax(192px, 1fr)
+      minmax(var(--side-width), 1fr)
       minmax(0, calc(var(--omnibox-width) + var(--cd-space-4) * 2))
-      minmax(192px, 1fr);
+      minmax(var(--side-width), 1fr);
     align-items: center;
     flex: 0 0 var(--cd-titlebar-height);
     height: var(--cd-titlebar-height);
     background: transparent;
     -webkit-app-region: drag;
+  }
+
+  .titlebar.updating {
+    --side-width: 310px;
   }
 
   .titlebar.interactive {
@@ -265,74 +256,6 @@
     outline-offset: -2px;
   }
 
-  .update-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .update {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 24px;
-    margin-right: var(--cd-space-2);
-    padding: 0 10px;
-    border: 1px solid var(--cd-border);
-    border-radius: 999px;
-    background: var(--cd-surface-raised);
-    color: var(--cd-text-muted);
-    font-size: var(--cd-font-size-sm);
-    font-family: inherit;
-    white-space: nowrap;
-    overflow: hidden;
-    cursor: pointer;
-    animation: update-in 160ms ease;
-    transition:
-      background var(--cd-transition),
-      color var(--cd-transition);
-  }
-
-  span.update { cursor: default; }
-
-  .update:hover:where(:enabled) {
-    background: var(--cd-surface-hover);
-    color: var(--cd-text);
-  }
-
-  .update:disabled {
-    cursor: default;
-  }
-
-  .update:focus-visible {
-    outline: 2px solid var(--cd-accent);
-    outline-offset: -2px;
-  }
-
-  .update-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: var(--cd-brand);
-  }
-
-  .update.installing .update-dot {
-    animation: pulse 900ms ease-in-out infinite;
-  }
-
-  @keyframes update-in {
-    from {
-      opacity: 0;
-      transform: translateY(-3px);
-    }
-  }
-
-  @keyframes pulse {
-    50% {
-      opacity: 0.25;
-    }
-  }
-
-
   .control {
     width: 36px;
     height: var(--cd-titlebar-height);
@@ -343,12 +266,4 @@
     background: var(--cd-danger);
     color: #fff;
   }
-
-  @media (prefers-reduced-motion: reduce) {
-    .update,
-    .update.installing .update-dot {
-      animation: none;
-    }
-  }
-
 </style>
