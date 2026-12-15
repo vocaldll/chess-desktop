@@ -360,6 +360,46 @@ describe('webview event scoping', () => {
     contents.emit('destroyed')
   })
 
+  it('keeps tracking a game after switching sites until it ends', async () => {
+    vi.useFakeTimers()
+    try {
+      const settings = { ...mocks.getSettings(), activeSite: 'chesscom' }
+      mocks.getSettings.mockReturnValue(settings)
+      const chesscom = new FakeContents()
+      const lichess = new FakeContents()
+      chesscom.url = 'https://www.chess.com/game/123'
+      lichess.url = 'https://lichess.org/'
+      const { webview, send } = await configure(chesscom)
+      await configure(lichess, send)
+
+      mocks.probeGameRole.mockResolvedValue('playing')
+      chesscom.emit('did-navigate', {}, chesscom.url)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(mocks.updatePlayingState).toHaveBeenLastCalledWith(true)
+
+      settings.activeSite = 'lichess'
+      webview.activateSite({ webContents: { send } } as never)
+      lichess.emit('did-navigate', {}, 'https://lichess.org/training')
+      expect(mocks.updatePlayingState).toHaveBeenLastCalledWith(true)
+      expect(mocks.updatePresenceLocation).toHaveBeenLastCalledWith(
+        'lichess',
+        'https://lichess.org/training',
+        'unknown',
+      )
+
+      mocks.probeGameRole.mockResolvedValue('finished')
+      await vi.advanceTimersByTimeAsync(6_000)
+      expect(mocks.updatePlayingState).toHaveBeenLastCalledWith(false)
+      expect(mocks.updatePresenceLocation).not.toHaveBeenCalledWith(
+        'chesscom',
+        chesscom.url,
+        'finished',
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('keeps imported Lichess boards in the reviewing state without probing', async () => {
     const contents = new FakeContents()
     contents.url = 'https://lichess.org/Ab12Cd34'
