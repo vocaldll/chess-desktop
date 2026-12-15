@@ -57,17 +57,13 @@ export default function DownloadButton() {
   }, [open])
 
   return (
-    <div
-      className={`download-picker relative w-full max-w-[280px] ${open ? 'is-open' : ''}`}
-      ref={containerRef}
-    >
+    <div className="relative w-full max-w-[280px]" ref={containerRef}>
       <button
         ref={triggerRef}
         className="download-trigger grid w-full cursor-pointer grid-cols-[20px_1fr_20px] items-center border px-5 py-3 font-semibold text-[15px] transition-colors"
         type="button"
-        aria-controls={optionsId}
+        aria-controls={open ? optionsId : undefined}
         aria-expanded={open}
-        aria-haspopup="true"
         onClick={() => setOpen((current) => !current)}
       >
         <Download
@@ -84,21 +80,17 @@ export default function DownloadButton() {
 
       {open ? (
         <nav
-          className="download-menu absolute inset-x-0 top-[calc(100%-1px)] z-20 overflow-hidden p-2 text-left"
+          className="download-menu absolute inset-x-0 top-[calc(100%+6px)] z-20 overflow-hidden p-2 text-left"
           id={optionsId}
           aria-label="Download options"
         >
-          <div className="download-menu-heading" aria-hidden="true">
-            <span>Choose a version</span>
-            <span />
-          </div>
           <a
             className="download-option"
             href={downloadWindows}
             aria-label="Download for Windows"
             onClick={() => setOpen(false)}
           >
-            <span className="download-option-icon">
+            <span className="download-option-icon text-windows">
               <WindowsMark />
             </span>
             <span className="min-w-0 flex-1">
@@ -113,7 +105,7 @@ export default function DownloadButton() {
             aria-label="Download for Linux x64"
             onClick={() => setOpen(false)}
           >
-            <span className="download-option-icon">
+            <span className="download-option-icon text-linux">
               <LinuxMark size={16} />
             </span>
             <span className="min-w-0 flex-1">
@@ -128,7 +120,7 @@ export default function DownloadButton() {
             aria-label="Download for Linux ARM64"
             onClick={() => setOpen(false)}
           >
-            <span className="download-option-icon">
+            <span className="download-option-icon text-linux">
               <LinuxMark size={16} />
             </span>
             <span className="min-w-0 flex-1">
