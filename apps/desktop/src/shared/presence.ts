@@ -96,9 +96,10 @@ const LICHESS_SPECTATOR_ID = /^[A-Za-z0-9]{8}$/
 const LICHESS_PLAYER_ID = /^[A-Za-z0-9]{12}$/
 const LICHESS_ID_ENTROPY = /[A-Z0-9]/
 
-function pathSegments(url: string): string[] {
+function pathSegments(siteId: SiteId, url: string): string[] {
   try {
-    return new URL(url).pathname.split('/').slice(1)
+    const segments = new URL(url).pathname.split('/').slice(1)
+    return siteId === 'lichess' && segments[0] === 'game' ? segments.slice(1) : segments
   } catch {
     return []
   }
@@ -276,7 +277,7 @@ function lichessActivity(segments: string[], role: GameRole): string {
 }
 
 export function needsGameRole(siteId: SiteId, url: string): boolean {
-  const segments = pathSegments(url)
+  const segments = pathSegments(siteId, url)
 
   if (siteId === 'lichess') {
     return isLichessSpectatorURL(segments) || isLichessPlayerURL(segments)
@@ -286,7 +287,7 @@ export function needsGameRole(siteId: SiteId, url: string): boolean {
 }
 
 export function isPlayingGame(siteId: SiteId, url: string, role: GameRole = 'unknown'): boolean {
-  const segments = pathSegments(url)
+  const segments = pathSegments(siteId, url)
 
   if (siteId === 'lichess') {
     if (isLichessPlayerURL(segments)) {
@@ -305,7 +306,7 @@ export function describePresence(
   role: GameRole = 'unknown',
 ): Presence {
   const { name } = SITES[siteId]
-  const segments = pathSegments(url)
+  const segments = pathSegments(siteId, url)
 
   return {
     details:
