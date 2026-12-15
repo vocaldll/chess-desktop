@@ -6,6 +6,7 @@ import {
   Keyboard,
   ListOrdered,
   PanelTop,
+  ShieldCheck,
 } from 'lucide-react'
 import DiscordMark from './components/DiscordMark'
 import Footer from './components/Footer'
@@ -40,6 +41,12 @@ const features = [
     icon: Keyboard,
     title: 'Custom keyboard shortcuts',
     description: 'Customize every keyboard shortcut in the app.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Built-in privacy',
+    description:
+      'No usage tracking, separate cookies for each site, and both are asked not to sell or share your data.',
   },
   {
     icon: DiscordMark,
