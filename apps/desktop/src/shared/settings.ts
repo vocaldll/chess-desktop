@@ -7,6 +7,7 @@ export interface Settings {
   activeSite: SiteId
   soundMuted: boolean
   volume: number
+  keepSitesLoaded: boolean
   hardwareAcceleration: boolean
   alwaysOnTop: boolean
   hideChat: boolean
@@ -28,6 +29,7 @@ export const defaultSettings: Settings = {
   activeSite: DEFAULT_SITE,
   soundMuted: false,
   volume: DEFAULT_VOLUME,
+  keepSitesLoaded: true,
   hardwareAcceleration: true,
   alwaysOnTop: false,
   hideChat: false,

@@ -30,7 +30,7 @@ class ActiveGame {
     const previousRetained = this.retainedSites
     const retained = new Set(previousRetained)
 
-    if (this.playing) {
+    if (settings.current.keepSitesLoaded || this.playing) {
       retained.add(current)
     } else {
       retained.delete(current)

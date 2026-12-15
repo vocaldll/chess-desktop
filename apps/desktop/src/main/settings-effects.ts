@@ -1,5 +1,6 @@
 import type { BrowserWindow } from 'electron'
 import type { SettingKey, Settings } from '../shared/settings'
+import { SITE_ORDER } from '../shared/sites'
 import { toZoomFactor } from '../shared/zoom'
 import { applyVolume } from './audio'
 import { applyChatVisibility } from './chat-visibility'
@@ -35,10 +36,13 @@ export function applySetting(
       window?.setAlwaysOnTop(settings.alwaysOnTop)
       return
     case 'soundMuted':
-      contents?.setAudioMuted(settings.soundMuted)
-      return
     case 'volume':
-      applyVolume(contents, settings.volume)
+      for (const site of SITE_ORDER) {
+        const page = getSiteWebContents(site)
+        if (!page) continue
+        if (key === 'soundMuted') page.setAudioMuted(settings.soundMuted)
+        else applyVolume(page, settings.volume)
+      }
       return
     case 'zoom':
       contents?.setZoomFactor(toZoomFactor(settings.zoom[settings.activeSite]))
@@ -68,6 +72,7 @@ export function applySetting(
     case 'discordRpcEnabled':
       applyPresenceSettings(settings)
       return
+    case 'keepSitesLoaded':
     case 'hardwareAcceleration':
     case 'shortcutMessages':
     case 'automaticUpdates':

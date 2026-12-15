@@ -13,6 +13,26 @@
   )
 
   $effect(() => {
+    if (settings.current.keepSitesLoaded) return
+    const site = activeGame.retainedSites.find((id) => id !== activeSite)
+    if (!site) return
+
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout>
+    const release = async () => {
+      const idle = await window.api.webview.canUnload(site)
+      if (cancelled) return
+      if (idle) activeGame.retainedSites = activeGame.retainedSites.filter((id) => id !== site)
+      else timer = setTimeout(release, 10_000)
+    }
+    void release()
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  })
+
+  $effect(() => {
     const unsubscribers = [
       window.api.webview.onLoadStart(() => {
         browser.isLoading = true

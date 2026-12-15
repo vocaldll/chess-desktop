@@ -42,6 +42,7 @@ type Handler = (...args: unknown[]) => void
 class FakeContents {
   readonly handlers = new Map<string, Handler[]>()
   readonly setUserAgent = vi.fn()
+  readonly isLoadingMainFrame = vi.fn().mockReturnValue(false)
   readonly setAudioMuted = vi.fn()
   readonly setWindowOpenHandler = vi.fn()
   readonly setZoomFactor = vi.fn()
@@ -143,6 +144,20 @@ describe('webview event scoping', () => {
     expect(await webview.hasOngoingGame()).toBe(false)
     mocks.probeGameRole.mockResolvedValue('spectating')
     expect(await webview.hasOngoingGame()).toBe(false)
+  })
+
+  it('keeps an unresolved or live background game until it is safe to release', async () => {
+    const contents = new FakeContents()
+    contents.url = 'https://www.chess.com/game/live/123456'
+    const { webview } = await configure(contents)
+    mocks.getSettings.mockReturnValue({ activeSite: 'lichess' })
+    mocks.probeGameRole
+      .mockResolvedValueOnce('unknown')
+      .mockResolvedValueOnce('playing')
+      .mockResolvedValueOnce('finished')
+    expect(await webview.canUnloadSite('chesscom')).toBe(false)
+    expect(await webview.canUnloadSite('chesscom')).toBe(false)
+    expect(await webview.canUnloadSite('chesscom')).toBe(true)
   })
 
   it('does not probe destroyed webviews when checking ongoing games', async () => {

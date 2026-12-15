@@ -34,8 +34,7 @@ let rolePublished = false
 
 type GetWindow = () => BrowserWindow | null
 
-export function getSiteWebContents(): WebContents | null {
-  const siteId = getSettings().activeSite
+export function getSiteWebContents(siteId = getSettings().activeSite): WebContents | null {
   const contents = siteContents.get(siteId)
 
   if (!contents || contents.isDestroyed()) {
@@ -44,6 +43,22 @@ export function getSiteWebContents(): WebContents | null {
   }
 
   return contents
+}
+
+export async function canUnloadSite(site: SiteId): Promise<boolean> {
+  const contents = getSiteWebContents(site)
+  if (!contents) return true
+  if (isCurrentSiteContents(contents) || contents.isLoadingMainFrame()) return false
+  const url = contents.getURL()
+  if (!needsGameRole(site, url)) return !isPlayingGame(site, url)
+  const role = await probeGameRole(contents, site)
+  return (
+    role !== 'unknown' &&
+    !isPlayingGame(site, url, role) &&
+    !contents.isDestroyed() &&
+    contents.getURL() === url &&
+    !isCurrentSiteContents(contents)
+  )
 }
 
 export async function hasOngoingGame(): Promise<boolean> {
@@ -239,6 +254,17 @@ export function hardenWebviewAttachment(host: WebContents): void {
   })
 }
 
+function applyPageSettings(contents: WebContents, site: SiteId, refresh: boolean): void {
+  const settings = getSettings()
+  contents.setAudioMuted(settings.soundMuted)
+  contents.setZoomFactor(toZoomFactor(settings.zoom[site]))
+  applyVolume(contents, settings.volume)
+  applyChatVisibility(contents, site, settings.hideChat, refresh)
+  applyPlayerAnonymity(contents, site, settings.hideOpponent, settings.hideRatings, refresh)
+  applyNumberedArrows(contents, site, settings.numberedArrows)
+  applyReviewOnLichess(contents, site, settings.reviewOnLichess, refresh)
+}
+
 function configure(contents: WebContents, getWindow: () => BrowserWindow | null): void {
   claimSiteContents(contents, contents.getURL())
   contents.setUserAgent(browserUserAgent())
@@ -299,21 +325,10 @@ function configure(contents: WebContents, getWindow: () => BrowserWindow | null)
   contents.on('dom-ready', () => {
     const siteId = claimSiteContents(contents, contents.getURL())
 
-    if (!siteId || !isCurrentSiteContents(contents)) {
-      return
-    }
-
-    const settings = getSettings()
-    const activeSite = siteId
-
-    contents.setZoomFactor(toZoomFactor(settings.zoom[activeSite]))
-    applyVolume(contents, settings.volume)
-    applyChatVisibility(contents, activeSite, settings.hideChat, true)
-    applyPlayerAnonymity(contents, activeSite, settings.hideOpponent, settings.hideRatings, true)
-    applyNumberedArrows(contents, activeSite, settings.numberedArrows)
-    applyReviewOnLichess(contents, activeSite, settings.reviewOnLichess, true)
+    if (!siteId || siteContents.get(siteId) !== contents) return
+    applyPageSettings(contents, siteId, true)
     rejectCookieBanners(contents)
-    trackPresence(getWindow, contents.getURL())
+    if (isCurrentSiteContents(contents)) trackPresence(getWindow, contents.getURL())
   })
 
   contents.on('did-navigate', (_event, url) => {
@@ -373,6 +388,7 @@ export function activateSite(window: BrowserWindow | null): void {
 
   const contents = getSiteWebContents()
   if (contents) {
+    applyPageSettings(contents, getSettings().activeSite, false)
     trackPresence(getWindow, contents.getURL())
   }
 }

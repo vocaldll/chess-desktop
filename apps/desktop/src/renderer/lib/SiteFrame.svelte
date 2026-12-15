@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick, untrack } from 'svelte'
   import {
     chesscomGameKey,
     isReviewPgn,
@@ -14,10 +15,19 @@
   import type { GuestIpcMessageEvent, SiteWebviewElement } from './webview-element'
 
   let { siteId, active }: { siteId: SiteId; active: boolean } = $props()
+  let ready = false
   let element = $state<HTMLElement | null>(null)
 
   const site = $derived(SITES[siteId])
   const resumeUrl = $derived(browser.rememberedUrl(siteId))
+
+  $effect(() => {
+    const frame = element
+    if (!frame) return
+    const markReady = () => { ready = true }
+    frame.addEventListener('dom-ready', markReady, { once: true })
+    return () => frame.removeEventListener('dom-ready', markReady)
+  })
 
   $effect(() => {
     if (!element || !active) {
@@ -30,6 +40,11 @@
     browser.attach(webview)
 
     const sync = () => browser.syncHistory(siteId)
+    if (ready) {
+      untrack(sync)
+      browser.isLoading = webview.isLoading()
+    }
+
     const reviewError = (title: string) => {
       notices.show({ source: 'review-error', icon: 'review-error', title, keys: [], action: '' })
     }
@@ -85,8 +100,13 @@
       void (async () => {
         try {
           const url = await window.api.reviewOnLichess.start(payload)
+          const loaded = activeGame.retainedSites.includes('lichess')
           browser.setRememberedUrl('lichess', url)
           await activeGame.switchTo('lichess')
+          if (loaded) {
+            await tick()
+            browser.navigate(url)
+          }
         } catch (error) {
           if (webview.isConnected) {
             reviewError(error instanceof Error && error.message.endsWith('Lichess import timed out')

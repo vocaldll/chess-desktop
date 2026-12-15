@@ -76,6 +76,7 @@ describe('settings coercion', () => {
       notificationsEnabled: false,
       discordRpcEnabled: true,
       anonymousErrorReporting: false,
+      keepSitesLoaded: false,
       hardwareAcceleration: false,
       onboardingCompleted: true,
       shortcutOverrides: {

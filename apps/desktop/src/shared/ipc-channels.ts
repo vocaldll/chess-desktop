@@ -29,6 +29,7 @@ export const IPC = {
   },
   webview: {
     signInHelp: 'webview:sign-in-help',
+    canUnload: 'webview:can-unload',
     getLastSiteUrls: 'webview:get-last-site-urls',
     loadStart: 'webview:load-start',
     loadStop: 'webview:load-stop',
