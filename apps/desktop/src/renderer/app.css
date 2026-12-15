@@ -1,15 +1,8 @@
 @import "@chess-desktop/tokens/tokens.css";
-@import "@chess-desktop/tokens/themes.css";
 
 :root {
   --cd-scrim: rgb(0 0 0 / 48%);
-  --cd-field: var(--cd-surface-hover);
-  --cd-backdrop: var(--cd-background);
-  --cd-switch: var(--cd-brand);
-  --cd-track: var(--cd-border);
-}
-
-:root[data-theme="dark"] {
+  color-scheme: dark;
   --cd-background: #141619;
   --cd-backdrop: linear-gradient(160deg, #141619, #060607);
   --cd-surface: #111215;

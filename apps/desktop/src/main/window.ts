@@ -1,10 +1,17 @@
 import { join } from 'node:path'
-import { backgroundColors } from '@chess-desktop/tokens'
-import { app, BrowserWindow, type IpcMainEvent, ipcMain, type Rectangle, screen } from 'electron'
+import { windowBackground } from '@chess-desktop/tokens'
+import {
+  app,
+  BrowserWindow,
+  type IpcMainEvent,
+  ipcMain,
+  nativeTheme,
+  type Rectangle,
+  screen,
+} from 'electron'
 import { IPC } from '../shared/ipc-channels'
 import { isAppRenderer } from './ipc/renderer'
 import { getSettings, getWindowBounds, setWindowBounds } from './store'
-import { applyTheme } from './theme'
 import { hasOngoingGame } from './webview'
 
 function developmentIcon(): string | undefined {
@@ -43,8 +50,7 @@ function resolveBounds(): Rectangle {
 export function createMainWindow(): BrowserWindow {
   const bounds = resolveBounds()
   const wasMaximized = getWindowBounds().isMaximized
-  const { theme } = getSettings()
-  applyTheme(theme)
+  nativeTheme.themeSource = 'dark'
 
   const window = new BrowserWindow({
     ...bounds,
@@ -53,7 +59,7 @@ export function createMainWindow(): BrowserWindow {
     show: false,
     frame: false,
     titleBarStyle: 'hidden',
-    backgroundColor: backgroundColors[theme],
+    backgroundColor: windowBackground,
     icon: developmentIcon(),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

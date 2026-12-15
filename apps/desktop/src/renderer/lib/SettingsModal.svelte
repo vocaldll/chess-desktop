@@ -1,8 +1,6 @@
 <script lang="ts">
   import ArrowLeft from '@lucide/svelte/icons/arrow-left'
-  import Check from '@lucide/svelte/icons/check'
   import Keyboard from '@lucide/svelte/icons/keyboard'
-  import Palette from '@lucide/svelte/icons/palette'
   import RotateCw from '@lucide/svelte/icons/rotate-cw'
   import X from '@lucide/svelte/icons/x'
   import type { Settings } from '$shared/settings'
@@ -15,7 +13,6 @@
     type ShortcutBinding,
     shortcutChordMatchesBinding
   } from '$shared/shortcuts'
-  import { THEMES, type Theme } from '$shared/theme'
   import ConfirmationDialog from './ConfirmationDialog.svelte'
   import Key from './Key.svelte'
   import GitHubMark from './marks/GitHubMark.svelte'
@@ -53,7 +50,6 @@
   }
 
   let showShortcuts = $state(false)
-  let themeMenuOpen = $state(false)
   let editingShortcut = $state<EditingShortcut | null>(null)
   let recordingError = $state('')
 
@@ -144,7 +140,6 @@
   $effect(() => {
     if (open) {
       showShortcuts = false
-      themeMenuOpen = false
       editingShortcut = null
       recordingError = ''
       if (!updates.info) {
@@ -163,11 +158,6 @@
       }
     }
   })
-
-  function selectTheme(theme: Theme): void {
-    themeMenuOpen = false
-    void settings.set('theme', theme)
-  }
 
   function onUpdateClick(): void {
     if (updates.downloadedVersion) {
@@ -304,11 +294,7 @@
     }
 
     if (event.key === 'Escape') {
-      if (themeMenuOpen) {
-        themeMenuOpen = false
-      } else {
-        onClose()
-      }
+      onClose()
     }
   }
 </script>
@@ -391,47 +377,6 @@
             >
               <GitHubMark size={16} />
             </button>
-
-            <div class="theme-picker">
-              <button
-                type="button"
-                class="icon"
-                title="Theme"
-                aria-label="Theme"
-                aria-haspopup="menu"
-                aria-expanded={themeMenuOpen}
-                onclick={() => (themeMenuOpen = !themeMenuOpen)}
-              >
-                <Palette size={16} strokeWidth={1.8} />
-              </button>
-
-              {#if themeMenuOpen}
-                <button
-                  type="button"
-                  class="dismiss"
-                  aria-label="Close theme menu"
-                  onclick={() => (themeMenuOpen = false)}
-                ></button>
-
-                <div class="theme-menu" role="menu" aria-label="Theme">
-                  {#each THEMES as theme (theme.id)}
-                    {@const selected = settings.current.theme === theme.id}
-                    <button
-                      type="button"
-                      class="theme-option"
-                      role="menuitemradio"
-                      aria-checked={selected}
-                      onclick={() => selectTheme(theme.id)}
-                    >
-                      {theme.label}
-                      {#if selected}
-                        <Check size={14} strokeWidth={2} />
-                      {/if}
-                    </button>
-                  {/each}
-                </div>
-              {/if}
-            </div>
 
             <button
               type="button"
@@ -647,67 +592,6 @@
   .icon:hover {
     background: var(--cd-surface-hover);
     color: var(--cd-text);
-  }
-
-  .theme-picker {
-    position: relative;
-  }
-
-  .dismiss {
-    position: fixed;
-    inset: 0;
-    z-index: 1;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    cursor: default;
-  }
-
-  .theme-menu {
-    position: absolute;
-    top: calc(100% + 6px);
-    right: 0;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    width: 148px;
-    padding: var(--cd-space-1);
-    border: 1px solid var(--cd-border);
-    border-radius: var(--cd-radius);
-    background: var(--cd-surface-raised);
-    box-shadow: var(--cd-shadow-popover);
-    animation: popover-in 120ms ease;
-  }
-
-  .theme-option {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 30px;
-    padding: 0 var(--cd-space-2);
-    border: 0;
-    border-radius: var(--cd-radius-sm);
-    background: transparent;
-    color: var(--cd-text-muted);
-    font-family: inherit;
-    font-size: var(--cd-font-size);
-    text-align: left;
-    cursor: pointer;
-    transition: background var(--cd-transition), color var(--cd-transition);
-  }
-
-  .theme-option:hover,
-  .theme-option[aria-checked='true'] {
-    color: var(--cd-text);
-  }
-
-  .theme-option:hover {
-    background: var(--cd-surface-hover);
-  }
-
-  .theme-option:focus-visible {
-    outline: 2px solid var(--cd-accent);
-    outline-offset: -2px;
   }
 
   .reset-all {
@@ -1010,13 +894,6 @@
     }
   }
 
-  @keyframes popover-in {
-    from {
-      opacity: 0;
-      transform: translateY(-3px);
-    }
-  }
-
   @keyframes waiting-dot {
     40% {
       opacity: 1;
@@ -1025,8 +902,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .panel,
-    .backdrop,
-    .theme-menu {
+    .backdrop {
       animation: none;
     }
 

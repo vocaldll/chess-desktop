@@ -17,11 +17,11 @@ const mocks = vi.hoisted(() => ({
   hasOngoingGame: vi.fn(),
   ipcOn: vi.fn(),
   ipcRemoveListener: vi.fn(),
-  applyTheme: vi.fn(),
 }))
 
 vi.mock('electron', () => ({
   app: mocks.app,
+  nativeTheme: { themeSource: 'system' },
   ipcMain: { on: mocks.ipcOn, removeListener: mocks.ipcRemoveListener },
   BrowserWindow: class {
     readonly handlers = new Map<string, (...args: unknown[]) => void>()
@@ -59,7 +59,6 @@ vi.mock('./store', () => ({
   setWindowBounds: mocks.setWindowBounds,
 }))
 vi.mock('./webview', () => ({ hasOngoingGame: mocks.hasOngoingGame }))
-vi.mock('./theme', () => ({ applyTheme: mocks.applyTheme }))
 
 import { createMainWindow } from './window'
 
@@ -119,6 +118,7 @@ describe('main window', () => {
         x: 0,
         y: 0,
         frame: false,
+        backgroundColor: '#141619',
         icon: join(__dirname, '../../resources/icon.ico'),
         webPreferences: expect.objectContaining({
           webviewTag: true,
@@ -130,20 +130,6 @@ describe('main window', () => {
     )
     expect(window.setAlwaysOnTop).toHaveBeenCalledWith(false)
     expect(window.loadFile).toHaveBeenCalledOnce()
-  })
-
-  it('applies the saved theme before creating the window', () => {
-    mocks.getSettings.mockReturnValue({ ...defaultSettings, theme: 'light' })
-
-    createMainWindow()
-
-    expect(mocks.applyTheme).toHaveBeenCalledWith('light')
-    expect(mocks.applyTheme.mock.invocationCallOrder[0]).toBeLessThan(
-      mocks.constructWindow.mock.invocationCallOrder[0],
-    )
-    expect(mocks.constructWindow).toHaveBeenCalledWith(
-      expect.objectContaining({ backgroundColor: '#ededed' }),
-    )
   })
 
   it('restores a fitting saved position and maximized state', () => {
