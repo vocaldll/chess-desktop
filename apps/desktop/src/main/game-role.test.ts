@@ -1,7 +1,7 @@
 import { JSDOM } from 'jsdom'
 import { describe, expect, it, vi } from 'vitest'
 import type { SiteId } from '../shared/sites'
-import { probeGameRole } from './game-role'
+import { probeGameRole, probeOwnTurn } from './game-role'
 
 const contents = (result: unknown) => ({
   executeJavaScript: vi.fn().mockResolvedValue(result),
@@ -68,5 +68,38 @@ describe('game role probing', () => {
     const failing = { executeJavaScript: vi.fn().mockRejectedValue(new Error('destroyed')) }
 
     expect(await probeGameRole(failing as never, 'chesscom')).toBe('unknown')
+  })
+})
+
+describe('own turn probing', () => {
+  async function ownTurn(siteId: SiteId, html: string, setup: string): Promise<unknown> {
+    const webContents = contents(false)
+    await probeOwnTurn(webContents as never, siteId)
+    const { window } = new JSDOM(html, { runScripts: 'outside-only' })
+    window.eval(setup)
+    return window.eval(webContents.executeJavaScript.mock.calls[0][0])
+  }
+
+  it.each([
+    [1, 1, true],
+    [1, 2, false],
+  ])('compares the side to move %d with the player %d on Chess.com', async (turn, side, mine) => {
+    const setup = `document.querySelector('wc-chess-board').game = { getTurn: () => ${turn}, getPlayingAs: () => ${side} }`
+    expect(await ownTurn('chesscom', '<wc-chess-board></wc-chess-board>', setup)).toBe(mine)
+    expect(await ownTurn('chesscom', '', '')).toBe(false)
+  })
+
+  it.each([
+    ['À vous de jouer - Play opponent', true],
+    ["En attente de l'adversaire - Play opponent", false],
+  ])('reads the translated Lichess title %s', async (title, mine) => {
+    const setup = "window.i18n = { site: { yourTurn: 'À vous de jouer' } }"
+    expect(await ownTurn('lichess', `<title>${title}</title>`, setup)).toBe(mine)
+    expect(await ownTurn('lichess', `<title>${title}</title>`, '')).toBe(false)
+  })
+
+  it('treats a page that cannot be read as not your turn', async () => {
+    const webContents = { executeJavaScript: vi.fn().mockRejectedValue(new Error('gone')) }
+    expect(await probeOwnTurn(webContents as never, 'chesscom')).toBe(false)
   })
 })

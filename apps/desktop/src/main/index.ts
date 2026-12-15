@@ -15,6 +15,7 @@ import {
   browserUserAgent,
   hardenWebviewAttachment,
   registerAppCommands,
+  registerGameAlerts,
   registerWebviewHandling,
 } from './webview'
 import { createMainWindow } from './window'
@@ -108,6 +109,7 @@ function createWindow(): void {
   mainWindow = createMainWindow()
   hardenWebviewAttachment(mainWindow.webContents)
   registerAppCommands(mainWindow)
+  registerGameAlerts(mainWindow)
   applySettings(mainWindow, getSettings())
 
   mainWindow.on('closed', () => {

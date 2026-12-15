@@ -398,7 +398,7 @@
               <h3>General</h3>
               <div class="card">
                 {@render preference('alwaysOnTop', 'Always on top', 'Keep the window above other apps.')}
-                {@render preference('notificationsEnabled', 'Desktop notifications', 'Allow Chess.com and Lichess to send notifications.')}
+                {@render preference('notificationsEnabled', 'Desktop notifications', 'Allow site notifications and flash the taskbar when a game needs you.')}
                 {@render preference('automaticUpdates', 'Automatic updates', 'Download and install new versions in the background.')}
               </div>
             </section>

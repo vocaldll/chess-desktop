@@ -183,6 +183,11 @@ const LINK_RULES: readonly OpponentRule[] = [
   },
 ]
 
+const OWN_TURN = `
+      const game = document.querySelector('wc-chess-board')?.game
+      return Boolean(game) && game.getTurn() === game.getPlayingAs()
+`
+
 export const chessComAdapter: SiteAdapter = {
   id: 'chesscom',
   capabilities: {
@@ -201,6 +206,7 @@ export const chessComAdapter: SiteAdapter = {
     finished: null,
     result: null,
   },
+  ownTurn: OWN_TURN,
   anonymity: {
     seatPrefix: '.player-',
     ratingSelectors: ['[class*="cc-user-rating"]', '.rating-score-component'],

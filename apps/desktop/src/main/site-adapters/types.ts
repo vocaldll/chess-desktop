@@ -41,5 +41,6 @@ export interface SiteAdapter {
   capabilities: SiteCapabilities
   chatHiddenCss: string
   gameRole: GameRoleAdapter
+  ownTurn: string
   anonymity: AnonymityAdapter
 }

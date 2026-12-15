@@ -10,7 +10,7 @@ import { applyChatVisibility } from './chat-visibility'
 import { rejectCookieBanners } from './consent'
 import { updatePresenceLocation } from './discord'
 import { openExternalUrl } from './external-links'
-import { probeGameRole } from './game-role'
+import { probeGameRole, probeOwnTurn } from './game-role'
 import { updatePlayingState } from './keep-awake'
 import { applyReviewOnLichess } from './lichess-review'
 import { isLichessReview } from './lichess-review-state'
@@ -31,6 +31,7 @@ interface TrackedGame {
   url: string
   role: GameRole
   playing: boolean
+  ownTurn: boolean
   published: boolean
   nonPlayerStreak: number
   unknownStreak: number
@@ -122,6 +123,12 @@ function syncPlayingState(getWindow: GetWindow): void {
   updateActiveGameState(getWindow(), playing)
 }
 
+function requestAttention(window: BrowserWindow | null): void {
+  if (window && !window.isFocused() && getSettings().notificationsEnabled) {
+    window.flashFrame(true)
+  }
+}
+
 function stopTracking(getWindow: GetWindow, siteId: SiteId): void {
   clearInterval(trackedGames.get(siteId)?.timer)
   trackedGames.delete(siteId)
@@ -147,23 +154,36 @@ function publishRole(
   publishPresence(siteId, game.url, role)
 }
 
-async function refreshGameRole(
-  getWindow: GetWindow,
-  siteId: SiteId,
-  game: TrackedGame,
-): Promise<void> {
+async function refreshGame(getWindow: GetWindow, siteId: SiteId, game: TrackedGame): Promise<void> {
   const contents = getSiteWebContents(siteId)
 
   if (!contents || trackedGames.get(siteId) !== game || !isSiteURL(siteId, contents.getURL())) {
     return
   }
 
-  const role = await probeGameRole(contents, siteId)
+  const [role, ownTurn] = await Promise.all([
+    probeGameRole(contents, siteId),
+    probeOwnTurn(contents, siteId),
+  ])
 
   if (trackedGames.get(siteId) !== game) {
     return
   }
 
+  const wasPlaying = game.playing
+  const wasOwnTurn = game.ownTurn
+  updateRole(getWindow, siteId, game, role)
+
+  if (role === 'playing') {
+    game.ownTurn = ownTurn
+  }
+
+  if (game.playing && (!wasPlaying || (game.ownTurn && !wasOwnTurn))) {
+    requestAttention(getWindow())
+  }
+}
+
+function updateRole(getWindow: GetWindow, siteId: SiteId, game: TrackedGame, role: GameRole): void {
   const nonPlayer = role === 'spectating' || role === 'finished' || role === 'aborted'
 
   game.nonPlayerStreak = nonPlayer ? game.nonPlayerStreak + 1 : 0
@@ -223,17 +243,18 @@ function trackSite(getWindow: GetWindow, siteId: SiteId, url: string): void {
     url,
     role: 'unknown',
     playing: false,
+    ownTurn: false,
     published: false,
     nonPlayerStreak: 0,
     unknownStreak: 0,
     timer: setInterval(() => {
-      void refreshGameRole(getWindow, siteId, game)
+      void refreshGame(getWindow, siteId, game)
     }, ROLE_POLL_INTERVAL),
   }
   game.timer.unref()
   trackedGames.set(siteId, game)
 
-  void refreshGameRole(getWindow, siteId, game)
+  void refreshGame(getWindow, siteId, game)
 }
 
 function trackContents(getWindow: GetWindow, contents: WebContents, url: string): void {
@@ -242,6 +263,21 @@ function trackContents(getWindow: GetWindow, contents: WebContents, url: string)
   if (siteId && siteContents.get(siteId) === contents) {
     trackSite(getWindow, siteId, url)
   }
+}
+
+export function registerGameAlerts(window: BrowserWindow): void {
+  window.on('focus', () => window.flashFrame(false))
+
+  // A move made just before leaving the window may not have been seen by the last poll.
+  window.on('blur', () => {
+    for (const [siteId, game] of trackedGames) {
+      const contents = getSiteWebContents(siteId)
+      if (!contents) continue
+      void probeOwnTurn(contents, siteId).then((ownTurn) => {
+        game.ownTurn = ownTurn
+      })
+    }
+  })
 }
 
 export function registerAppCommands(window: BrowserWindow): void {

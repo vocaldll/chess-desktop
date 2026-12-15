@@ -59,6 +59,12 @@ const LINK_RULES: readonly OpponentRule[] = [
   })),
 ]
 
+// The board and clocks stop updating while the page is hidden, but the title does not.
+const OWN_TURN = `
+      const label = window.i18n?.site?.yourTurn
+      return Boolean(label) && document.title.startsWith(label)
+`
+
 export const lichessAdapter: SiteAdapter = {
   id: 'lichess',
   capabilities: {
@@ -75,6 +81,7 @@ export const lichessAdapter: SiteAdapter = {
     finished: '[class*="copy-me"], [class*="rematch"]',
     result: '.result-wrap .result, .status .result',
   },
+  ownTurn: OWN_TURN,
   anonymity: {
     seatPrefix: '.ruser-',
     ratingSelectors: ['rating'],

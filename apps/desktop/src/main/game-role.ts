@@ -68,3 +68,11 @@ export async function probeGameRole(contents: WebContents, siteId: SiteId): Prom
     return 'unknown'
   }
 }
+
+export async function probeOwnTurn(contents: WebContents, siteId: SiteId): Promise<boolean> {
+  try {
+    return await contents.executeJavaScript(`(() => {${getSiteAdapter(siteId).ownTurn}})()`)
+  } catch {
+    return false
+  }
+}

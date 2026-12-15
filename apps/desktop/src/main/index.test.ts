@@ -57,6 +57,7 @@ vi.mock('./webview', () => ({
   browserUserAgent: vi.fn().mockReturnValue('test-agent'),
   hardenWebviewAttachment: vi.fn(),
   registerAppCommands: vi.fn(),
+  registerGameAlerts: vi.fn(),
   registerWebviewHandling: mocks.registerWebviewHandling,
 }))
 vi.mock('./window', () => ({ createMainWindow: vi.fn() }))
