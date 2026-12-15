@@ -1,5 +1,5 @@
 export const backgroundColors = {
-  dark: '#0e0e0e',
+  dark: '#141619',
   light: '#ededed',
   oled: '#000000',
 } as const

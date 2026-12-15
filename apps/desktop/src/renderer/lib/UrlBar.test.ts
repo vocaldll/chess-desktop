@@ -49,6 +49,7 @@ describe('UrlBar', () => {
     await user.type(address, 'https://example.com{Enter}')
 
     expect(address).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByRole('alert')).toHaveTextContent('Use a Chess.com address')
     expect(navigate).not.toHaveBeenCalled()
   })
 

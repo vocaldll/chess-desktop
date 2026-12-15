@@ -112,8 +112,6 @@
 <div class="urlbar" class:editing class:rejected bind:this={root}>
   <SiteSwitcher />
 
-  <div class="divider"></div>
-
   <input
     bind:this={field}
     bind:value={draft}
@@ -130,6 +128,10 @@
     oninput={() => (rejected = false)}
     onkeydown={onKeydown}
   />
+
+  {#if rejected}
+    <span role="alert">Use a {site.name} address</span>
+  {/if}
 
   {#if zoom !== DEFAULT_ZOOM}
     <button
@@ -171,11 +173,11 @@
     align-items: center;
     flex: 1;
     min-width: 0;
-    height: 28px;
+    height: 30px;
     padding: 0 var(--cd-space-1);
-    background: var(--cd-background);
+    background: var(--cd-field);
     border: 1px solid transparent;
-    border-radius: 999px;
+    border-radius: 6px;
     transition:
       background var(--cd-transition),
       border-color var(--cd-transition);
@@ -183,11 +185,11 @@
   }
 
   .urlbar:hover {
-    background: var(--cd-surface-raised);
+    background: var(--cd-surface-hover);
   }
 
   .urlbar.editing {
-    background: var(--cd-surface-raised);
+    background: var(--cd-surface-hover);
     border-color: var(--cd-border);
   }
 
@@ -195,12 +197,9 @@
     border-color: var(--cd-danger);
   }
 
-  .divider {
-    flex: none;
-    width: 1px;
-    height: 16px;
-    margin: 0 var(--cd-space-2) 0 var(--cd-space-1);
-    background: var(--cd-border);
+  [role="alert"] {
+    color: var(--cd-text);
+    font-size: var(--cd-font-size-sm);
   }
 
   input {
@@ -209,9 +208,10 @@
     height: 100%;
     border: 0;
     background: transparent;
-    color: var(--cd-text-muted);
+    color: var(--cd-text);
+    margin-left: 10px;
     font-family: inherit;
-    font-size: var(--cd-font-size-sm);
+    font-size: var(--cd-font-size);
     letter-spacing: 0.01em;
     text-overflow: ellipsis;
     outline: none;
@@ -277,6 +277,10 @@
     transition:
       background var(--cd-transition),
       color var(--cd-transition);
+  }
+
+  :where(.urlbar:not(:hover, :focus-within)) .copy:where(:not(.copied)) {
+    opacity: 0;
   }
 
   .copy:hover {

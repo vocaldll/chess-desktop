@@ -1,6 +1,7 @@
 <script lang="ts">
   import { SITE_ORDER, SITES, type SiteId } from '$shared/sites'
   import { activeGame } from './active-game.svelte'
+  import { browser } from './browser.svelte'
   import ChessComMark from './marks/ChessComMark.svelte'
   import LichessMark from './marks/LichessMark.svelte'
   import { anchor } from './onboarding.svelte'
@@ -32,7 +33,10 @@
       aria-pressed={active}
       onclick={() => select(id)}
     >
-      <Mark size={15} />
+      <Mark size={16} />
+      {#if active && browser.isLoading}
+        <span class="loading" role="status" aria-label="Loading {SITES[id].name}"></span>
+      {/if}
     </button>
   {/each}
 </div>
@@ -49,8 +53,9 @@
   .site {
     display: grid;
     place-items: center;
-    width: 22px;
-    height: 22px;
+    position: relative;
+    width: 26px;
+    height: 26px;
     padding: 0;
     border: 0;
     border-radius: var(--cd-radius-sm);
@@ -61,6 +66,25 @@
     transition:
       opacity var(--cd-transition),
       color var(--cd-transition);
+  }
+
+  .loading {
+    position: absolute;
+    inset: 1px;
+    border: 1.5px solid var(--cd-border);
+    border-top-color: currentColor;
+    border-right-color: currentColor;
+    border-radius: 50%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .loading {
+      animation: spin 850ms linear infinite;
+    }
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
   }
 
   .site:hover {

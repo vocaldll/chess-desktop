@@ -25,8 +25,8 @@ describe('Themes', () => {
     }
 
     expect(await appearance()).toEqual({
-      body: 'rgb(14, 14, 14)',
-      window: '#0e0e0e',
+      body: 'rgb(20, 22, 25)',
+      window: '#141619',
       source: 'dark',
     })
 
@@ -55,6 +55,6 @@ describe('Themes', () => {
 
     await $('aria/Settings').click()
     await pickTheme('Dark')
-    await browser.waitUntil(async () => (await appearance()).body === 'rgb(14, 14, 14)')
+    await browser.waitUntil(async () => (await appearance()).body === 'rgb(20, 22, 25)')
   })
 })

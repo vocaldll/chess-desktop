@@ -44,11 +44,11 @@ describe('Chess Desktop', () => {
     await expect(address).toHaveValue('https://lichess.org/')
 
     const dragGap = await browser.execute(() => {
-      const reload = document.querySelector('.titlebar [aria-label="Reload"]')
+      const home = document.querySelector('.titlebar [aria-label="Home"]')
       const address = document.querySelector('.omnibox')
-      if (!reload || !address) throw new Error('Missing titlebar controls')
+      if (!home || !address) throw new Error('Missing titlebar controls')
 
-      const button = reload.getBoundingClientRect()
+      const button = home.getBoundingClientRect()
       const x = (button.right + address.getBoundingClientRect().left) / 2
       const gap = document.elementFromPoint(x, button.top + button.height / 2)
       return gap && getComputedStyle(gap).getPropertyValue('-webkit-app-region')
