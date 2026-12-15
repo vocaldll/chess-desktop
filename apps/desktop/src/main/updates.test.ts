@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   checkForUpdates: vi.fn(),
   downloadUpdate: vi.fn(),
   quitAndInstall: vi.fn(),
+  confirmLeavingGame: vi.fn(),
 }))
 
 vi.mock('./store', () => ({
@@ -29,6 +30,7 @@ vi.mock('electron', () => ({
   shell: { openExternal: mocks.openExternal },
   ipcMain: { handle: mocks.ipcHandle, on: mocks.ipcOn },
 }))
+vi.mock('./close-confirmation', () => ({ confirmLeavingGame: mocks.confirmLeavingGame }))
 vi.mock('./ipc/renderer', () => ({
   rendererIpc: () => ({ handle: mocks.ipcHandle, on: mocks.ipcOn }),
 }))
@@ -71,6 +73,7 @@ describe('automatic updates', () => {
     mocks.app.getVersion.mockReturnValue('1.2.3')
     mocks.checkForUpdates.mockResolvedValue(null)
     mocks.downloadUpdate.mockResolvedValue([])
+    mocks.confirmLeavingGame.mockResolvedValue(true)
   })
 
   afterEach(() => {
@@ -164,7 +167,7 @@ describe('automatic updates', () => {
     const { send } = await start(true)
     const downloaded = registration(mocks.updaterOn, 'update-downloaded')
     const error = registration(mocks.updaterOn, 'error')
-    const install = registration(mocks.ipcOn, IPC.updates.install)
+    const install = registration(mocks.ipcHandle, IPC.updates.install)
 
     downloaded({ version: '2.0.0' })
     expect(send.mock.calls).toEqual([[IPC.updates.downloaded, '2.0.0']])
@@ -172,13 +175,26 @@ describe('automatic updates', () => {
       downloadedVersion: '2.0.0',
     })
 
-    install()
-    install()
+    expect(await Promise.all([install(), install()])).toEqual([true, false])
     expect(mocks.quitAndInstall).toHaveBeenCalledOnce()
     expect(mocks.quitAndInstall).toHaveBeenCalledWith(true, true)
 
     error()
     expect(send).toHaveBeenLastCalledWith(IPC.updates.installFailed)
+  })
+
+  it('does not start the installer until the player agrees to leave the game', async () => {
+    await start(true)
+    const install = registration(mocks.ipcHandle, IPC.updates.install)
+    registration(mocks.updaterOn, 'update-downloaded')({ version: '2.0.0' })
+
+    mocks.confirmLeavingGame.mockResolvedValue(false)
+    expect(await install()).toBe(false)
+    expect(mocks.quitAndInstall).not.toHaveBeenCalled()
+
+    mocks.confirmLeavingGame.mockResolvedValue(true)
+    expect(await install()).toBe(true)
+    expect(mocks.quitAndInstall).toHaveBeenCalledOnce()
   })
 
   it('offers background updates without downloading until requested', async () => {

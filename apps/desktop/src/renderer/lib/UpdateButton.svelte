@@ -84,7 +84,7 @@
 
   function onUpdateClick(): void {
     if (updates.downloadedVersion) {
-      updates.install()
+      void updates.install()
     } else if (updates.checkResult?.status === 'available') {
       updates.download()
     } else {

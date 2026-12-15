@@ -7,6 +7,7 @@ import {
   type PendingUpdate,
   type ReleaseNotes,
 } from '../shared/ipc-channels'
+import { confirmLeavingGame } from './close-confirmation'
 import { openExternalUrl } from './external-links'
 import { rendererIpc } from './ipc/renderer'
 import { getSettings, lastVersion, recordVersion } from './store'
@@ -121,13 +122,23 @@ export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
 
   let installing = false
 
-  ipc.on(IPC.updates.install, () => {
-    if (!downloadedVersion || installing) {
-      return
+  ipc.handle(IPC.updates.install, async (): Promise<boolean> => {
+    const window = getWindow()
+    if (!window || !downloadedVersion || installing) {
+      return false
     }
 
     installing = true
-    autoUpdater.quitAndInstall(true, true)
+    try {
+      installing = await confirmLeavingGame(window)
+    } catch {
+      installing = false
+    }
+
+    if (installing) {
+      autoUpdater.quitAndInstall(true, true)
+    }
+    return installing
   })
 
   autoUpdater.on('error', () => {

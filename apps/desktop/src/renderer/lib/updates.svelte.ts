@@ -120,7 +120,7 @@ class UpdateStore {
     }
   }
 
-  install(): void {
+  async install(): Promise<void> {
     if (!this.downloadedVersion || this.installing) {
       return
     }
@@ -131,7 +131,7 @@ class UpdateStore {
     }
 
     this.installing = true
-    window.api.updates.install()
+    this.installing = await window.api.updates.install().catch(() => false)
   }
 }
 

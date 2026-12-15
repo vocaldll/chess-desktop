@@ -65,7 +65,7 @@ describe('update store', () => {
       expect(api.download).not.toHaveBeenCalled()
       await vi.advanceTimersByTimeAsync(3000)
       expect(updates.downloadedVersion).toBe('1.3.0')
-      updates.install()
+      void updates.install()
       expect(api.install).not.toHaveBeenCalled()
       expect(updates.downloadedVersion).toBeNull()
     } finally {
@@ -115,8 +115,9 @@ describe('update store', () => {
     api.listeners.get('downloaded')?.('1.2.0')
     expect(updates.downloadedVersion).toBe('1.2.0')
 
-    updates.install()
-    updates.install()
+    api.install.mockResolvedValue(true)
+    void updates.install()
+    void updates.install()
     expect(api.install).toHaveBeenCalledOnce()
     expect(updates.installing).toBe(true)
 
@@ -125,6 +126,18 @@ describe('update store', () => {
     expect(await noticeTitle()).toBe("Couldn't install the update")
     api.listeners.get('failed')?.()
     expect(updates.checkResult).toEqual({ status: 'error' })
+  })
+
+  it('offers the update again when the player keeps playing', async () => {
+    api.install.mockResolvedValue(false)
+    const updates = await freshUpdates()
+    api.listeners.get('downloaded')?.('1.2.0')
+
+    await updates.install()
+
+    expect(updates.installing).toBe(false)
+    expect(updates.downloadedVersion).toBe('1.2.0')
+    expect(await noticeTitle()).toBeUndefined()
   })
 
   it('reports failed downloads but not failed background checks', async () => {

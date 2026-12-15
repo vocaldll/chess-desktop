@@ -90,7 +90,7 @@ const api = {
     getInfo: (): Promise<AppUpdateInfo> => ipcRenderer.invoke(IPC.updates.info),
     check: (): Promise<AppUpdateCheckResult> => ipcRenderer.invoke(IPC.updates.check),
     download: (): void => ipcRenderer.send(IPC.updates.download),
-    install: (): void => ipcRenderer.send(IPC.updates.install),
+    install: (): Promise<boolean> => ipcRenderer.invoke(IPC.updates.install),
     onAvailable: (listener: (version: string) => void): Unsubscribe =>
       subscribe(IPC.updates.available, listener),
     onFailed: (listener: () => void): Unsubscribe => subscribe(IPC.updates.failed, listener),
