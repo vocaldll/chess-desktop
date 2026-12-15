@@ -5,6 +5,10 @@ privacy policies apply when you use those services.
 
 Chess Desktop sends both sites the [Global Privacy Control](https://globalprivacycontrol.org) signal, which asks them not to sell or share your personal data.
 
+## Updates
+
+Chess Desktop contacts GitHub shortly after it starts and about once an hour while it is open to check for new versions. It also downloads updates from GitHub, and loads the release notes for **What's New** after an update. As with any download, GitHub can see your IP address. Your chess accounts and games are never included.
+
 ## Review on Lichess
 
 Choosing **Review on Lichess** or the **Lichess** button in Chess.com game history sends that game to Lichess for public import. The game record includes the moves, both players’ names and ratings, and the result. Hiding names or ratings on screen does not remove them from the game record.
