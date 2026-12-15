@@ -44,10 +44,10 @@
       browser.isLoading = webview.isLoading()
     }
 
-    const reviewNotice = (icon: 'review' | 'review-error', title: string) => {
+    const reviewNotice = (icon: 'review' | 'error', title: string) => {
       notices.show({ source: 'review', icon, title, keys: [], action: '' })
     }
-    const reviewError = (title: string) => reviewNotice('review-error', title)
+    const reviewError = (title: string) => reviewNotice('error', title)
     const onGuestMessage = (event: Event) => {
       const message = event as GuestIpcMessageEvent
       const payload = message.args[0]

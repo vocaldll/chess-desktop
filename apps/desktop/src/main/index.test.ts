@@ -41,6 +41,7 @@ vi.mock('electron', () => ({
 }))
 vi.mock('./context-menu', () => ({ registerContextMenus: mocks.registerContextMenus }))
 vi.mock('./discord', () => ({ shutdownPresence: vi.fn() }))
+vi.mock('./downloads', () => ({ registerDownloads: vi.fn() }))
 vi.mock('./error-reporting', () => ({ initializeErrorReporting: vi.fn() }))
 vi.mock('./ipc', () => ({ registerIpc: mocks.registerIpc }))
 vi.mock('./keep-awake', () => ({ shutdownKeepAwake: vi.fn() }))

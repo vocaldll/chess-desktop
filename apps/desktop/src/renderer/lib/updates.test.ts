@@ -20,6 +20,10 @@ async function freshUpdates() {
   return (await import('./updates.svelte')).updates
 }
 
+async function noticeTitle() {
+  return (await import('./notices.svelte')).notices.current?.title
+}
+
 describe('update store', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -90,10 +94,12 @@ describe('update store', () => {
     expect(api.check).toHaveBeenCalledOnce()
     expect(updates.checkResult).toEqual({ status: 'current' })
     expect(updates.checking).toBe(false)
+    expect(await noticeTitle()).toBeUndefined()
 
     api.check.mockRejectedValue(new Error('offline'))
     await updates.check()
     expect(updates.checkResult).toEqual({ status: 'error' })
+    expect(await noticeTitle()).toBe("Couldn't check for updates")
   })
 
   it('reacts to background updater events and guards installation', async () => {
@@ -116,7 +122,21 @@ describe('update store', () => {
 
     api.listeners.get('install-failed')?.()
     expect(updates.installing).toBe(false)
+    expect(await noticeTitle()).toBe("Couldn't install the update")
     api.listeners.get('failed')?.()
     expect(updates.checkResult).toEqual({ status: 'error' })
+  })
+
+  it('reports failed downloads but not failed background checks', async () => {
+    const updates = await freshUpdates()
+    await vi.waitFor(() => expect(updates.info).not.toBeNull())
+
+    api.listeners.get('failed')?.()
+    expect(await noticeTitle()).toBeUndefined()
+
+    api.listeners.get('available')?.('1.2.0')
+    updates.download()
+    api.listeners.get('failed')?.()
+    expect(await noticeTitle()).toBe("Couldn't download the update")
   })
 })

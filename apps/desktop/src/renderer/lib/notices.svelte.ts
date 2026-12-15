@@ -1,10 +1,17 @@
+import type { AppNotice } from '$shared/ipc-channels'
 import { settings } from './settings.svelte'
 
-export type NoticeSource = 'review' | 'fullscreen' | 'mute' | 'always-on-top' | 'site-switch'
+export type NoticeSource =
+  | 'app'
+  | 'review'
+  | 'fullscreen'
+  | 'mute'
+  | 'always-on-top'
+  | 'site-switch'
 
 export type NoticeIcon =
+  | AppNotice['icon']
   | 'review'
-  | 'review-error'
   | 'fullscreen'
   | 'sound-on'
   | 'sound-off'
@@ -26,6 +33,10 @@ class Notices {
   show(notice: Notice): void {
     if (notice.source !== 'review' && !settings.current.shortcutMessages) return
     this.current = { ...notice }
+  }
+
+  report(icon: AppNotice['icon'], title: string): void {
+    this.current = { source: 'app', icon, title, keys: [], action: '' }
   }
 
   clear(source: NoticeSource): void {

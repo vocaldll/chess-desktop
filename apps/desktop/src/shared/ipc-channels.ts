@@ -39,6 +39,9 @@ export const IPC = {
     isPlaying: 'active-game:is-playing',
     playingChanged: 'active-game:playing-changed',
   },
+  notices: {
+    show: 'notices:show',
+  },
   reviewOnLichess: {
     start: 'review-on-lichess:start',
   },
@@ -60,6 +63,11 @@ export interface WebviewLoadError {
   errorCode: number
   errorDescription: string
   validatedURL: string
+}
+
+export interface AppNotice {
+  icon: 'error' | 'copied' | 'saved'
+  title: string
 }
 
 export interface ReleaseNotes {

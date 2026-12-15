@@ -1,6 +1,7 @@
 import { hookupIpc as hookupSentryIpc } from '@sentry/electron/preload-namespaced'
 import { contextBridge, ipcRenderer } from 'electron'
 import {
+  type AppNotice,
   type AppUpdateCheckResult,
   type AppUpdateInfo,
   IPC,
@@ -74,6 +75,10 @@ const api = {
     onLoadStop: (listener: () => void): Unsubscribe => subscribe(IPC.webview.loadStop, listener),
     onLoadError: (listener: (error: WebviewLoadError) => void): Unsubscribe =>
       subscribe(IPC.webview.loadError, listener),
+  },
+  notices: {
+    onShow: (listener: (notice: AppNotice) => void): Unsubscribe =>
+      subscribe(IPC.notices.show, listener),
   },
   reviewOnLichess: {
     start: (source: string): Promise<string> =>

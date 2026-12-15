@@ -1,9 +1,11 @@
 import { app, BrowserWindow, Menu } from 'electron'
 import { registerContextMenus } from './context-menu'
 import { shutdownPresence } from './discord'
+import { registerDownloads } from './downloads'
 import { initializeErrorReporting } from './error-reporting'
 import { registerIpc } from './ipc'
 import { shutdownKeepAwake } from './keep-awake'
+import { registerNotices } from './notices'
 import { registerPermissions } from './permissions'
 import { applySettings } from './settings-effects'
 import { registerShortcuts } from './shortcuts'
@@ -57,6 +59,7 @@ if (!app.requestSingleInstanceLock()) {
     window.focus()
   })
 
+  registerNotices(getWindow)
   registerWebviewHandling(getWindow)
   registerShortcuts(getWindow)
   registerContextMenus(getWindow)
@@ -65,6 +68,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null)
     registerPermissions()
+    registerDownloads()
     createWindow()
     startAutoUpdates(getWindow)
 

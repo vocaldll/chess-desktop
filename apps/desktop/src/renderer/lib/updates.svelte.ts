@@ -1,4 +1,5 @@
 import type { AppUpdateCheckResult, AppUpdateInfo, ReleaseNotes } from '$shared/ipc-channels'
+import { notices } from './notices.svelte'
 
 class UpdateStore {
   info = $state<AppUpdateInfo | null>(null)
@@ -18,6 +19,9 @@ class UpdateStore {
     })
 
     window.api.updates.onFailed(() => {
+      if (this.checkResult?.status === 'downloading') {
+        notices.report('error', "Couldn't download the update")
+      }
       this.checking = false
       this.checkResult = { status: 'error' }
     })
@@ -29,6 +33,7 @@ class UpdateStore {
 
     window.api.updates.onInstallFailed(() => {
       this.installing = false
+      notices.report('error', "Couldn't install the update")
     })
 
     void this.loadInfo().then(() => {
@@ -108,6 +113,10 @@ class UpdateStore {
       this.checkResult = { status: 'error' }
     } finally {
       this.checking = false
+    }
+
+    if (this.checkResult?.status === 'error') {
+      notices.report('error', "Couldn't check for updates")
     }
   }
 

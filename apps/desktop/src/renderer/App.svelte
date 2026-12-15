@@ -60,6 +60,8 @@
     })
   )
 
+  $effect(() => window.api.notices.onShow(({ icon, title }) => notices.report(icon, title)))
+
   function changeZoom(direction: 1 | -1): void {
     const site = settings.current.activeSite
     const current = settings.current.zoom[site]

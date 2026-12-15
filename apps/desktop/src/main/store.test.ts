@@ -6,10 +6,12 @@ import { defaultSettings } from '../shared/settings'
 import { DEFAULT_LAST_SITE_URLS } from '../shared/sites'
 
 const paths = vi.hoisted(() => ({ userData: '' }))
+const showNotice = vi.hoisted(() => vi.fn())
 
 vi.mock('electron', () => ({
   app: { getPath: () => paths.userData },
 }))
+vi.mock('./notices', () => ({ showNotice }))
 
 async function freshStore() {
   vi.resetModules()
@@ -25,6 +27,7 @@ async function readState(): Promise<Record<string, unknown>> {
 
 describe('state store', () => {
   beforeEach(async () => {
+    showNotice.mockClear()
     paths.userData = await mkdtemp(join(tmpdir(), 'chess-desktop-store-'))
     vi.useFakeTimers()
   })
@@ -125,7 +128,7 @@ describe('state store', () => {
     await expect(access(join(paths.userData, 'state.json'))).rejects.toThrow()
   })
 
-  it('logs background persistence failures and retries the dirty state', async () => {
+  it('reports background persistence failures once and retries the dirty state', async () => {
     const store = await freshStore()
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
@@ -137,6 +140,11 @@ describe('state store', () => {
     await vi.waitFor(() => {
       expect(error).toHaveBeenCalledWith('Failed to persist state:', expect.any(Error))
     })
+
+    store.setSetting('volume', 50)
+    await vi.advanceTimersByTimeAsync(500)
+    await vi.waitFor(() => expect(error).toHaveBeenCalledTimes(2))
+    expect(showNotice).toHaveBeenCalledExactlyOnceWith('error', "Couldn't save your settings")
 
     await rm(paths.userData)
     await mkdir(paths.userData)

@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   openExternal: vi.fn(),
   writeText: vi.fn(),
   getSiteWebContents: vi.fn(),
+  showNotice: vi.fn(),
 }))
 
 vi.mock('electron', () => ({
@@ -21,6 +22,7 @@ vi.mock('electron', () => ({
   Menu: { buildFromTemplate: mocks.buildFromTemplate },
   shell: { openExternal: mocks.openExternal },
 }))
+vi.mock('./notices', () => ({ showNotice: mocks.showNotice }))
 vi.mock('./webview', () => ({ getSiteWebContents: mocks.getSiteWebContents }))
 
 import { registerContextMenus } from './context-menu'
@@ -158,6 +160,7 @@ describe('context menus', () => {
     items[0].click?.()
     expect(mocks.openExternal).not.toHaveBeenCalled()
     expect(mocks.writeText).toHaveBeenCalledWith('javascript:alert(1)')
+    expect(mocks.showNotice).toHaveBeenCalledWith('copied', 'Link copied')
   })
 
   it('offers navigation and the page URL on an empty part of the site', () => {
@@ -212,6 +215,7 @@ describe('context menus', () => {
     items[4].click?.()
     items[6].click?.()
     expect(contents.copyImageAt).toHaveBeenCalledWith(25, 30)
+    expect(mocks.showNotice).toHaveBeenCalledExactlyOnceWith('copied', 'Image copied')
     expect(contents.downloadURL).toHaveBeenCalledWith(srcURL)
     expect(contents.inspectElement).toHaveBeenCalledWith(25, 30)
   })

@@ -1,5 +1,7 @@
 <script lang="ts">
   import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right'
+  import Check from '@lucide/svelte/icons/check'
+  import Download from '@lucide/svelte/icons/download'
   import LoaderCircle from '@lucide/svelte/icons/loader-circle'
   import Maximize from '@lucide/svelte/icons/maximize'
   import Pin from '@lucide/svelte/icons/pin'
@@ -17,7 +19,9 @@
 
   const icons = {
     review: LoaderCircle,
-    'review-error': TriangleAlert,
+    error: TriangleAlert,
+    copied: Check,
+    saved: Download,
     fullscreen: Maximize,
     pin: Pin,
     'pin-off': PinOff,
@@ -87,8 +91,9 @@
     position: fixed;
     top: var(--cd-space-5);
     left: 50%;
-    z-index: 1500;
+    z-index: 2500;
     display: flex;
+    max-width: min(640px, calc(100vw - 48px));
     align-items: center;
     gap: var(--cd-space-3);
     padding: 10px var(--cd-space-4);
@@ -118,6 +123,7 @@
 
   .lead {
     display: flex;
+    min-width: 0;
     align-items: center;
     gap: var(--cd-space-2);
     color: var(--cd-text);
@@ -140,6 +146,8 @@
   }
 
   .title {
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: var(--cd-font-size-sm);
     font-weight: var(--cd-font-weight-semibold);
   }

@@ -42,6 +42,7 @@ describe('preload API', () => {
       'activeGame',
       'audio',
       'links',
+      'notices',
       'reviewOnLichess',
       'settings',
       'shortcuts',
