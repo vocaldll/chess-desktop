@@ -272,6 +272,15 @@
 
         <div class="actions">
           {#if showShortcuts}
+            <div class="messages" title="Show a brief message for shortcuts like mute and full screen">
+              Shortcut messages
+              <Toggle
+                label="Shortcut messages"
+                checked={settings.current.shortcutMessages}
+                onchange={(value) => settings.set('shortcutMessages', value)}
+              />
+            </div>
+
             {#if hasShortcutOverrides}
               <button
                 type="button"
@@ -389,7 +398,6 @@
               <h3>General</h3>
               <div class="card">
                 {@render preference('alwaysOnTop', 'Always on top', 'Keep the window above other apps.')}
-                {@render preference('shortcutMessages', 'Shortcut messages', 'Show a brief message for shortcuts like mute and full screen.')}
                 {@render preference('notificationsEnabled', 'Desktop notifications', 'Allow Chess.com and Lichess to send notifications.')}
                 {@render preference('automaticUpdates', 'Automatic updates', 'Download and install new versions in the background.')}
               </div>
@@ -551,6 +559,15 @@
   .icon:hover {
     background: var(--cd-surface-hover);
     color: var(--cd-text);
+  }
+
+  .messages {
+    display: flex;
+    align-items: center;
+    gap: var(--cd-space-2);
+    margin-right: var(--cd-space-2);
+    color: var(--cd-text-muted);
+    font-size: var(--cd-font-size-sm);
   }
 
   .reset-all {

@@ -44,3 +44,16 @@ it.each(['Later', 'Restart now'])('saves acceleration before choosing %s', async
   expect(onClose).toHaveBeenCalledTimes(choice === 'Restart now' ? 1 : 0)
   expect(restart).toHaveBeenCalledTimes(choice === 'Restart now' ? 1 : 0)
 })
+
+it('keeps shortcut messages with the keyboard shortcuts', async () => {
+  const user = userEvent.setup()
+  const set = vi.fn(async (key: string, value: boolean) => ({ ...defaultSettings, [key]: value }))
+  vi.stubGlobal('api', { settings: { set }, shortcuts: { setRecording: vi.fn() } })
+  render(SettingsModal, { open: true, onClose: vi.fn() })
+
+  expect(screen.queryByRole('checkbox', { name: 'Shortcut messages' })).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Keyboard shortcuts' }))
+  await user.click(screen.getByRole('checkbox', { name: 'Shortcut messages' }))
+
+  expect(set).toHaveBeenCalledWith('shortcutMessages', false)
+})
