@@ -1,12 +1,12 @@
 import { coerceShortcutOverrides, isShortcutOverrides, type ShortcutOverrides } from './shortcuts'
 import { DEFAULT_SITE, isSiteId, type SiteId } from './sites'
-import { DEFAULT_VOLUME, isVolumePercent } from './volume'
+import { coerceSiteVolume, isSiteVolume, type SiteVolume } from './volume'
 import { coerceSiteZoom, isSiteZoom, type SiteZoom } from './zoom'
 
 export interface Settings {
   activeSite: SiteId
   soundMuted: boolean
-  volume: number
+  volume: SiteVolume
   keepSitesLoaded: boolean
   hardwareAcceleration: boolean
   alwaysOnTop: boolean
@@ -28,7 +28,7 @@ export interface Settings {
 export const defaultSettings: Settings = {
   activeSite: DEFAULT_SITE,
   soundMuted: false,
-  volume: DEFAULT_VOLUME,
+  volume: coerceSiteVolume(null),
   keepSitesLoaded: true,
   hardwareAcceleration: true,
   alwaysOnTop: false,
@@ -66,7 +66,7 @@ export function isValidSettingValue<K extends SettingKey>(
   }
 
   if (key === 'volume') {
-    return isVolumePercent(value)
+    return isSiteVolume(value)
   }
 
   if (key === 'shortcutOverrides') {
@@ -87,6 +87,7 @@ export function coerceSettings(raw: unknown): Settings {
     }
   }
 
+  result.volume = coerceSiteVolume(source.volume)
   result.zoom = coerceSiteZoom(source.zoom)
   result.shortcutOverrides = coerceShortcutOverrides(source.shortcutOverrides)
 

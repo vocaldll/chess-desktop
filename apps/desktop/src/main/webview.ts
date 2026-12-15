@@ -261,7 +261,7 @@ function applyPageSettings(contents: WebContents, site: SiteId, refresh: boolean
   const settings = getSettings()
   contents.setAudioMuted(settings.soundMuted)
   contents.setZoomFactor(toZoomFactor(settings.zoom[site]))
-  applyVolume(contents, settings.volume)
+  applyVolume(contents, settings.volume[site])
   applyChatVisibility(contents, site, settings.hideChat, refresh)
   applyPlayerAnonymity(contents, site, settings.hideOpponent, settings.hideRatings, refresh)
   applyNumberedArrows(contents, site, settings.numberedArrows)

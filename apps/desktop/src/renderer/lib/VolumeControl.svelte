@@ -18,7 +18,8 @@
   let lastPreview = -Infinity
 
   let volumeOpen = $state(false)
-  let level = $state(settings.current.volume)
+  let level = $state(settings.current.volume[settings.current.activeSite])
+  let levelSite = settings.current.activeSite
 
   const muted = $derived(settings.current.soundMuted)
   const silent = $derived(muted || level === MIN_VOLUME)
@@ -26,10 +27,11 @@
   const Icon = $derived(silent ? VolumeX : level < HALF ? Volume1 : Volume2)
 
   $effect(() => {
-    const stored = settings.current.volume
+    const { activeSite, volume } = settings.current
 
-    if (!volumeOpen) {
-      level = stored
+    if (!volumeOpen || activeSite !== levelSite) {
+      level = volume[activeSite]
+      levelSite = activeSite
     }
   })
 
@@ -75,7 +77,7 @@
 
   function commit(percent: number): void {
     if (performance.now() - lastPreview > 100) playMove(percent)
-    settings.set('volume', percent)
+    settings.setVolume(settings.current.activeSite, percent)
 
     if (muted && percent > MIN_VOLUME) {
       settings.set('soundMuted', false)

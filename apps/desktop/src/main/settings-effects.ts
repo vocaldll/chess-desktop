@@ -16,7 +16,7 @@ export function applySettings(window: BrowserWindow | null, settings: Settings):
   const contents = getSiteWebContents()
   contents?.setAudioMuted(settings.soundMuted)
   contents?.setZoomFactor(toZoomFactor(settings.zoom[settings.activeSite]))
-  applyVolume(contents, settings.volume)
+  applyVolume(contents, settings.volume[settings.activeSite])
   applyChatVisibility(contents, settings.activeSite, settings.hideChat)
   applyPlayerAnonymity(contents, settings.activeSite, settings.hideOpponent, settings.hideRatings)
   applyNumberedArrows(contents, settings.activeSite, settings.numberedArrows)
@@ -41,7 +41,7 @@ export function applySetting(
         const page = getSiteWebContents(site)
         if (!page) continue
         if (key === 'soundMuted') page.setAudioMuted(settings.soundMuted)
-        else applyVolume(page, settings.volume)
+        else applyVolume(page, settings.volume[site])
       }
       return
     case 'zoom':

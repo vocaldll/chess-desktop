@@ -28,6 +28,10 @@ class SettingsStore {
     }
   }
 
+  async setVolume(site: SiteId, percent: number): Promise<void> {
+    await this.set('volume', { ...this.current.volume, [site]: percent })
+  }
+
   async setZoom(site: SiteId, percent: number): Promise<void> {
     await this.set('zoom', { ...this.current.zoom, [site]: percent })
   }

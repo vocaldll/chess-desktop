@@ -43,7 +43,7 @@ describe('applySettings', () => {
       hideRatings: true,
       numberedArrows: true,
       reviewOnLichess: false,
-      volume: 35,
+      volume: { chesscom: 70, lichess: 35 },
       zoom: { chesscom: 80, lichess: 125 },
     }
     mocks.getSiteWebContents.mockReturnValue(contents)
@@ -66,7 +66,7 @@ describe('applySettings', () => {
 
     applySettings(null, defaultSettings)
 
-    expect(mocks.applyVolume).toHaveBeenCalledWith(null, defaultSettings.volume)
+    expect(mocks.applyVolume).toHaveBeenCalledWith(null, defaultSettings.volume.chesscom)
     expect(mocks.applyChatVisibility).toHaveBeenCalledWith(
       null,
       defaultSettings.activeSite,
@@ -94,7 +94,7 @@ describe('applySettings', () => {
   it('applies only the effect associated with an individual setting', () => {
     const window = { setAlwaysOnTop: vi.fn() }
     const contents = { setAudioMuted: vi.fn(), setZoomFactor: vi.fn() }
-    const settings = { ...defaultSettings, volume: 35 }
+    const settings = { ...defaultSettings, volume: { chesscom: 35, lichess: 70 } }
     mocks.getSiteWebContents.mockReturnValue(contents)
 
     applySetting(window as never, settings, 'volume')
@@ -108,6 +108,20 @@ describe('applySettings', () => {
     expect(mocks.applyNumberedArrows).not.toHaveBeenCalled()
     expect(mocks.applyReviewOnLichess).not.toHaveBeenCalled()
     expect(mocks.applyPresenceSettings).not.toHaveBeenCalled()
+  })
+
+  it('gives each loaded site its own volume', () => {
+    const pages = { chesscom: { id: 1 }, lichess: { id: 2 } }
+    mocks.getSiteWebContents.mockImplementation((site: 'chesscom' | 'lichess' = 'chesscom') => {
+      return pages[site]
+    })
+
+    applySetting(null, { ...defaultSettings, volume: { chesscom: 35, lichess: 70 } }, 'volume')
+
+    expect(mocks.applyVolume.mock.calls).toEqual([
+      [pages.chesscom, 35],
+      [pages.lichess, 70],
+    ])
   })
 
   it('defers active-site webview effects until the new webview is ready', () => {

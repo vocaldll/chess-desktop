@@ -110,7 +110,7 @@ describe('webview event scoping', () => {
       hideRatings: true,
       numberedArrows: true,
       reviewOnLichess: true,
-      volume: 100,
+      volume: { chesscom: 100, lichess: 60 },
       zoom: { chesscom: 100, lichess: 100 },
     })
     mocks.probeGameRole.mockResolvedValue('unknown')
@@ -219,7 +219,7 @@ describe('webview event scoping', () => {
       hideRatings: true,
       numberedArrows: true,
       reviewOnLichess: true,
-      volume: 100,
+      volume: { chesscom: 100, lichess: 60 },
       zoom: { chesscom: 100, lichess: 100 },
     }
     mocks.getSettings.mockReturnValue(settings)
@@ -236,6 +236,11 @@ describe('webview event scoping', () => {
     settings.activeSite = 'lichess'
     webview.activateSite({ webContents: { send } } as never)
     expect(webview.getSiteWebContents()).toBe(lichess)
+
+    chesscom.emit('dom-ready')
+    lichess.emit('dom-ready')
+    expect(mocks.applyVolume).toHaveBeenCalledWith(chesscom, 100)
+    expect(mocks.applyVolume).toHaveBeenCalledWith(lichess, 60)
 
     send.mockClear()
     chesscom.emit('did-start-loading')

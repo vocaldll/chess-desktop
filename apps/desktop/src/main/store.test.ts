@@ -89,18 +89,20 @@ describe('state store', () => {
   it('debounces rapid mutations and persists the latest state', async () => {
     const store = await freshStore()
 
-    store.setSetting('volume', 20)
+    store.setSetting('volume', { chesscom: 20, lichess: 100 })
     await vi.advanceTimersByTimeAsync(499)
     await expect(access(join(paths.userData, 'state.json'))).rejects.toThrow()
 
-    store.setSetting('volume', 30)
+    store.setSetting('volume', { chesscom: 30, lichess: 100 })
     await vi.advanceTimersByTimeAsync(499)
     await expect(access(join(paths.userData, 'state.json'))).rejects.toThrow()
 
     await vi.advanceTimersByTimeAsync(1)
     await store.flushState()
 
-    expect((await readState()).settings).toMatchObject({ volume: 30 })
+    expect((await readState()).settings).toMatchObject({
+      volume: { chesscom: 30, lichess: 100 },
+    })
   })
 
   it('flushes settings, URLs, and window bounds immediately on request', async () => {
@@ -141,7 +143,7 @@ describe('state store', () => {
       expect(error).toHaveBeenCalledWith('Failed to persist state:', expect.any(Error))
     })
 
-    store.setSetting('volume', 50)
+    store.setSetting('volume', { chesscom: 50, lichess: 100 })
     await vi.advanceTimersByTimeAsync(500)
     await vi.waitFor(() => expect(error).toHaveBeenCalledTimes(2))
     expect(showNotice).toHaveBeenCalledExactlyOnceWith('error', "Couldn't save your settings")

@@ -26,8 +26,8 @@ describe('setting keys and values', () => {
   it('validates specialized values', () => {
     expect(isValidSettingValue('activeSite', 'lichess')).toBe(true)
     expect(isValidSettingValue('activeSite', 'other')).toBe(false)
-    expect(isValidSettingValue('volume', 25)).toBe(true)
-    expect(isValidSettingValue('volume', 25.5)).toBe(false)
+    expect(isValidSettingValue('volume', { chesscom: 25, lichess: 60 })).toBe(true)
+    expect(isValidSettingValue('volume', 25)).toBe(false)
     expect(isValidSettingValue('zoom', { chesscom: 90, lichess: 110 })).toBe(true)
     expect(isValidSettingValue('zoom', { chesscom: 90 })).toBe(false)
     expect(
@@ -64,7 +64,7 @@ describe('settings coercion', () => {
     const source = {
       activeSite: 'lichess',
       soundMuted: true,
-      volume: 42,
+      volume: { chesscom: 42, lichess: 70 },
       alwaysOnTop: true,
       hideChat: true,
       hideOpponent: true,

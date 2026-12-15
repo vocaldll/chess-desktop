@@ -33,7 +33,7 @@ export const STEPS: readonly OnboardingStep[] = [
     id: 'volume',
     anchor: 'volume',
     title: 'Control the sound',
-    body: 'Adjust the volume or mute the app without changing the sound on the rest of your computer.',
+    body: 'Each site keeps its own volume, and muting silences both. The rest of your computer is not affected.',
   },
   {
     id: 'settings',
