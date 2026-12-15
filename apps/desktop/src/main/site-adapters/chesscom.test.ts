@@ -3,14 +3,8 @@ import { getSiteAdapter } from '.'
 import { chessComAdapter } from './chesscom'
 
 describe('Chess.com site adapter', () => {
-  it('is registered with all currently supported integrations', () => {
+  it('is registered for Chess.com', () => {
     expect(getSiteAdapter('chesscom')).toBe(chessComAdapter)
-    expect(chessComAdapter.capabilities).toEqual({
-      chatVisibility: true,
-      playerAnonymity: true,
-      numberedArrows: true,
-      reviewOnLichess: true,
-    })
   })
 
   it('owns the selectors used by Chess.com integrations', () => {

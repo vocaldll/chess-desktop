@@ -23,9 +23,5 @@ export function applyChatVisibility(
 
   appliedSettings.set(contents, { siteId, hidden })
 
-  const adapter = getSiteAdapter(siteId)
-  styles.replace(
-    contents,
-    hidden && adapter.capabilities.chatVisibility ? adapter.chatHiddenCss : null,
-  )
+  styles.replace(contents, hidden ? getSiteAdapter(siteId).chatHiddenCss : null)
 }

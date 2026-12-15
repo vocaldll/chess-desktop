@@ -72,13 +72,6 @@ const GAME_MODE = `
 `
 
 export const lichessAdapter: SiteAdapter = {
-  id: 'lichess',
-  capabilities: {
-    chatVisibility: true,
-    playerAnonymity: true,
-    numberedArrows: true,
-    reviewOnLichess: false,
-  },
   chatHiddenCss: '.mchat { display: none !important; }',
   gameRole: {
     ready: 'cg-board, .cg-wrap, .round__app, .rcontrols',

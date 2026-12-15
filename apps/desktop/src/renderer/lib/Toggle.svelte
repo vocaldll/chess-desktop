@@ -2,19 +2,17 @@
   interface Props {
     checked: boolean
     label: string
-    disabled?: boolean
     onchange: (value: boolean) => void
   }
 
-  let { checked, label, disabled = false, onchange }: Props = $props()
+  let { checked, label, onchange }: Props = $props()
 </script>
 
-<label class="toggle" class:disabled>
+<label class="toggle">
   <input
     type="checkbox"
     aria-label={label}
     {checked}
-    {disabled}
     onchange={(event) => onchange(event.currentTarget.checked)}
   />
   <span class="track"><span class="thumb"></span></span>
@@ -26,11 +24,6 @@
     display: inline-flex;
     flex: none;
     cursor: pointer;
-  }
-
-  .toggle.disabled {
-    cursor: default;
-    opacity: 0.4;
   }
 
   input {
@@ -65,7 +58,7 @@
     background: var(--cd-switch);
   }
 
-  input:checked:hover:not(:disabled) + .track {
+  input:checked:hover + .track {
     background: var(--cd-brand-hover);
   }
 

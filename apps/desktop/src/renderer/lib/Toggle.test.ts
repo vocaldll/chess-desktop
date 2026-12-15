@@ -13,19 +13,4 @@ describe('Toggle', () => {
 
     expect(onchange).toHaveBeenCalledWith(true)
   })
-
-  it('does not change while disabled', async () => {
-    const user = userEvent.setup()
-    const onchange = vi.fn()
-    render(Toggle, {
-      checked: true,
-      label: 'Enable notifications',
-      disabled: true,
-      onchange,
-    })
-
-    await user.click(screen.getByRole('checkbox', { name: 'Enable notifications' }))
-
-    expect(onchange).not.toHaveBeenCalled()
-  })
 })

@@ -12,4 +12,4 @@ export function getSiteAdapter(siteId: SiteId): SiteAdapter {
   return SITE_ADAPTERS[siteId]
 }
 
-export type { AnonymityAdapter, GameRoleAdapter, SiteAdapter } from './types'
+export type { AnonymityAdapter } from './types'

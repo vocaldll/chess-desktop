@@ -42,13 +42,15 @@ vi.mock('electron', () => ({
 }))
 vi.mock('./client-hints', () => ({ registerClientHints: vi.fn() }))
 vi.mock('./context-menu', () => ({ registerContextMenus: mocks.registerContextMenus }))
-vi.mock('./discord', () => ({ shutdownPresence: vi.fn() }))
+vi.mock('./discord', () => ({
+  applyPresenceSettings: vi.fn(),
+  shutdownPresence: vi.fn(),
+}))
 vi.mock('./downloads', () => ({ registerDownloads: vi.fn() }))
 vi.mock('./error-reporting', () => ({ initializeErrorReporting: vi.fn() }))
 vi.mock('./ipc', () => ({ registerIpc: mocks.registerIpc }))
 vi.mock('./keep-awake', () => ({ shutdownKeepAwake: vi.fn() }))
 vi.mock('./permissions', () => ({ registerPermissions: vi.fn() }))
-vi.mock('./settings-effects', () => ({ applySettings: vi.fn() }))
 vi.mock('./shortcuts', () => ({ registerShortcuts: mocks.registerShortcuts }))
 vi.mock('./store', () => ({
   flushState: mocks.flushState,

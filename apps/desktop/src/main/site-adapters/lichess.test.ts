@@ -3,14 +3,8 @@ import { getSiteAdapter, SITE_ADAPTERS } from '.'
 import { lichessAdapter } from './lichess'
 
 describe('Lichess site adapter', () => {
-  it('is registered with the supported integration capabilities', () => {
+  it('is registered for Lichess', () => {
     expect(getSiteAdapter('lichess')).toBe(lichessAdapter)
-    expect(lichessAdapter.capabilities).toEqual({
-      chatVisibility: true,
-      playerAnonymity: true,
-      numberedArrows: true,
-      reviewOnLichess: false,
-    })
   })
 
   it('owns the selectors used by Lichess integrations', () => {
