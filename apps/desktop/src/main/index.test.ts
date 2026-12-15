@@ -40,6 +40,7 @@ vi.mock('electron', () => ({
   BrowserWindow: { getAllWindows: vi.fn().mockReturnValue([]) },
   Menu: { setApplicationMenu: vi.fn() },
 }))
+vi.mock('./client-hints', () => ({ registerClientHints: vi.fn() }))
 vi.mock('./context-menu', () => ({ registerContextMenus: mocks.registerContextMenus }))
 vi.mock('./discord', () => ({ shutdownPresence: vi.fn() }))
 vi.mock('./downloads', () => ({ registerDownloads: vi.fn() }))

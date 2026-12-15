@@ -1,4 +1,5 @@
 import { app, BrowserWindow, Menu } from 'electron'
+import { registerClientHints } from './client-hints'
 import { registerContextMenus } from './context-menu'
 import { shutdownPresence } from './discord'
 import { registerDownloads } from './downloads'
@@ -70,6 +71,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null)
     registerPermissions()
+    registerClientHints(getWindow)
     registerDownloads()
     createWindow()
     startAutoUpdates(getWindow)
