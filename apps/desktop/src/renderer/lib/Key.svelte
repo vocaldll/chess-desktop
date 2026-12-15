@@ -21,7 +21,7 @@
     background: var(--cd-surface-raised);
     color: var(--cd-text);
     font-family: var(--cd-font-mono);
-    font-size: 11px;
+    font-size: var(--cd-font-size-xs);
     line-height: 1;
   }
 </style>

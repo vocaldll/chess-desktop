@@ -47,7 +47,7 @@
     width: 36px;
     height: 20px;
     padding: 2px;
-    border-radius: 999px;
+    border-radius: var(--cd-radius-pill);
     background: var(--cd-track);
     transition: background var(--cd-transition);
   }

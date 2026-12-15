@@ -115,7 +115,7 @@
     color: var(--cd-text-muted);
     font-family: inherit;
     font-size: var(--cd-font-size-sm);
-    font-weight: 500;
+    font-weight: var(--cd-font-weight-medium);
     white-space: nowrap;
     cursor: pointer;
     transition:

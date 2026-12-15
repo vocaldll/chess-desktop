@@ -222,7 +222,7 @@
     width: 236px;
     padding: 8px 10px;
     border: 1px solid var(--cd-border);
-    border-radius: var(--cd-radius);
+    border-radius: var(--cd-radius-lg);
     background: var(--cd-surface-raised);
     box-shadow: var(--cd-shadow-popover);
     animation: popover-in 120ms ease;
@@ -260,7 +260,7 @@
     min-width: 0;
     height: 6px;
     margin: 0;
-    border-radius: 999px;
+    border-radius: var(--cd-radius-pill);
     background: linear-gradient(
       to right,
       var(--cd-accent) 0 var(--fill),
@@ -279,7 +279,7 @@
     width: 12px;
     height: 12px;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--cd-radius-pill);
     background: var(--cd-accent);
     appearance: none;
     cursor: pointer;

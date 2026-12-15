@@ -70,7 +70,7 @@
   }
 
   h3 {
-    font-size: 15px;
+    font-size: var(--cd-font-size-lg);
     margin: 12px 0 6px;
   }
 

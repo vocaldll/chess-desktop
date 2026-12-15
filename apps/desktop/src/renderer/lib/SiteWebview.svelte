@@ -99,7 +99,7 @@
 
   .card h2 {
     margin: 0 0 var(--cd-space-2);
-    font-size: var(--cd-font-size-lg);
+    font-size: var(--cd-font-size-xl);
   }
 
   .card p {
@@ -112,12 +112,12 @@
   .card button {
     padding: 10px 22px;
     border: 0;
-    border-radius: var(--cd-radius);
+    border-radius: var(--cd-radius-lg);
     background: var(--cd-accent);
     color: var(--cd-accent-contrast);
     font-family: inherit;
-    font-size: var(--cd-font-size);
-    font-weight: 600;
+    font-size: var(--cd-font-size-base);
+    font-weight: var(--cd-font-weight-semibold);
     cursor: pointer;
     transition: background var(--cd-transition);
   }

@@ -485,7 +485,7 @@
     flex-direction: column;
     background: var(--cd-surface);
     border: 1px solid var(--cd-border);
-    border-radius: var(--cd-radius-lg);
+    border-radius: var(--cd-radius-xl);
     box-shadow: var(--cd-shadow-modal);
     overflow: hidden;
     animation: rise 160ms ease;
@@ -500,8 +500,8 @@
 
   h2 {
     margin: 0;
-    font-size: var(--cd-font-size-lg);
-    font-weight: 600;
+    font-size: var(--cd-font-size-xl);
+    font-weight: var(--cd-font-weight-semibold);
   }
 
   .heading {
@@ -513,7 +513,7 @@
   .version {
     color: var(--cd-text-subtle);
     font-size: var(--cd-font-size-sm);
-    font-weight: 500;
+    font-weight: var(--cd-font-weight-medium);
   }
 
   .actions {
@@ -580,7 +580,7 @@
 
   .body::-webkit-scrollbar-thumb {
     border: 2px solid transparent;
-    border-radius: 999px;
+    border-radius: var(--cd-radius-pill);
     background: var(--cd-border);
     background-clip: content-box;
   }
@@ -602,15 +602,15 @@
 
   h3 {
     margin: 0 0 6px 4px;
-    font-size: 13px;
-    font-weight: 500;
+    font-size: var(--cd-font-size-md);
+    font-weight: var(--cd-font-weight-medium);
     color: var(--cd-text-muted);
   }
 
   .card {
     padding: 2px 12px;
     background: var(--cd-surface-raised);
-    border-radius: var(--cd-radius);
+    border-radius: var(--cd-radius-lg);
   }
 
   .row {
@@ -677,7 +677,7 @@
     display: flex;
     align-items: center;
     gap: var(--cd-space-2);
-    font-weight: 500;
+    font-weight: var(--cd-font-weight-medium);
   }
 
   .beta {
@@ -686,11 +686,11 @@
     height: 16px;
     padding: 0 5px;
     border: 1px solid color-mix(in srgb, var(--cd-brand) 45%, transparent);
-    border-radius: 999px;
+    border-radius: var(--cd-radius-pill);
     background: color-mix(in srgb, var(--cd-brand) 12%, transparent);
     color: var(--cd-brand-hover);
-    font-size: 9px;
-    font-weight: 700;
+    font-size: var(--cd-font-size-2xs);
+    font-weight: var(--cd-font-weight-bold);
     letter-spacing: 0.06em;
     line-height: 1;
     cursor: help;
@@ -750,7 +750,7 @@
     box-shadow: 0 0 0 2px var(--cd-accent-soft);
     color: var(--cd-accent);
     font-size: var(--cd-font-size-sm);
-    font-weight: 600;
+    font-weight: var(--cd-font-weight-semibold);
     overflow-wrap: anywhere;
     text-align: center;
   }
@@ -788,8 +788,8 @@
   .recording-hint {
     margin-top: 2px;
     color: var(--cd-text-subtle);
-    font-size: 11px;
-    font-weight: 400;
+    font-size: var(--cd-font-size-xs);
+    font-weight: var(--cd-font-weight-regular);
     line-height: 16px;
   }
 

@@ -268,6 +268,6 @@
 
   .close:hover:where(:enabled) {
     background: var(--cd-danger);
-    color: #fff;
+    color: var(--cd-danger-contrast);
   }
 </style>

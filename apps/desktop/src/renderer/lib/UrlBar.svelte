@@ -138,7 +138,7 @@
     padding-left: var(--cd-space-1);
     background: var(--cd-field);
     border: 1px solid transparent;
-    border-radius: 6px;
+    border-radius: var(--cd-radius-md);
     transition:
       background var(--cd-transition),
       border-color var(--cd-transition);
@@ -163,7 +163,7 @@
     width: 1px;
     height: 16px;
     margin-left: 6px;
-    background: #45484f;
+    background: var(--cd-divider);
   }
 
   .address {
@@ -189,7 +189,7 @@
     color: var(--cd-text);
     margin-left: 10px;
     font-family: inherit;
-    font-size: var(--cd-font-size);
+    font-size: var(--cd-font-size-base);
     letter-spacing: 0.01em;
     text-overflow: ellipsis;
     outline: none;
@@ -217,12 +217,12 @@
     height: 20px;
     padding: 0 7px;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--cd-radius-pill);
     background: var(--cd-surface-hover);
     color: var(--cd-text-muted);
     font-family: inherit;
-    font-size: 11px;
-    font-weight: 500;
+    font-size: var(--cd-font-size-xs);
+    font-weight: var(--cd-font-weight-medium);
     cursor: pointer;
     transition:
       background var(--cd-transition),

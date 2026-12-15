@@ -250,7 +250,7 @@
     position: absolute;
     box-shadow:
       0 0 0 2px var(--cd-accent-soft),
-      0 0 0 9999px rgba(0, 0, 0, 0.62);
+      0 0 0 9999px var(--cd-spotlight);
     outline: 1px solid var(--cd-accent);
     pointer-events: none;
     transition:
@@ -287,7 +287,7 @@
     position: absolute;
     background: var(--cd-surface);
     border: 1px solid var(--cd-border);
-    border-radius: var(--cd-radius-lg);
+    border-radius: var(--cd-radius-xl);
     box-shadow: var(--cd-shadow-modal);
     pointer-events: auto;
     -webkit-app-region: no-drag;
@@ -311,8 +311,8 @@
 
   h2 {
     margin: 0 0 var(--cd-space-2);
-    font-size: var(--cd-font-size-lg);
-    font-weight: 600;
+    font-size: var(--cd-font-size-xl);
+    font-weight: var(--cd-font-weight-semibold);
   }
 
   p {
@@ -323,7 +323,7 @@
   }
 
   .welcome p {
-    font-size: var(--cd-font-size);
+    font-size: var(--cd-font-size-base);
   }
 
   .choices {
@@ -340,12 +340,12 @@
     gap: var(--cd-space-3);
     padding: var(--cd-space-5) var(--cd-space-3);
     border: 1px solid var(--cd-border);
-    border-radius: var(--cd-radius);
+    border-radius: var(--cd-radius-lg);
     background: var(--cd-surface-raised);
     color: var(--cd-text);
     font-family: inherit;
-    font-size: var(--cd-font-size);
-    font-weight: 600;
+    font-size: var(--cd-font-size-base);
+    font-weight: var(--cd-font-weight-semibold);
     cursor: pointer;
     transition:
       background var(--cd-transition),
@@ -382,7 +382,7 @@
     height: 14px;
     margin: 0;
     border: 1px solid var(--cd-text-subtle);
-    border-radius: 3px;
+    border-radius: var(--cd-radius-xs);
     background: var(--cd-surface-raised);
     cursor: pointer;
   }
@@ -412,13 +412,13 @@
 
   .crash-consent strong {
     font-size: var(--cd-font-size-sm);
-    font-weight: 600;
+    font-weight: var(--cd-font-weight-semibold);
   }
 
   .crash-consent small {
     margin-top: 3px;
     color: var(--cd-text-muted);
-    font-size: 11px;
+    font-size: var(--cd-font-size-xs);
     line-height: 1.4;
   }
 
@@ -487,7 +487,7 @@
     color: var(--cd-accent-contrast);
     font-family: inherit;
     font-size: var(--cd-font-size-sm);
-    font-weight: 600;
+    font-weight: var(--cd-font-weight-semibold);
     cursor: pointer;
     transition: background var(--cd-transition);
   }

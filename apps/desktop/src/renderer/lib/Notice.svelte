@@ -93,7 +93,7 @@
     gap: var(--cd-space-3);
     padding: 10px var(--cd-space-4);
     border: 1px solid var(--cd-border);
-    border-radius: var(--cd-radius);
+    border-radius: var(--cd-radius-lg);
     background: var(--cd-surface-raised);
     box-shadow: var(--cd-shadow-popover);
     font: inherit;
@@ -141,7 +141,7 @@
 
   .title {
     font-size: var(--cd-font-size-sm);
-    font-weight: 600;
+    font-weight: var(--cd-font-weight-semibold);
   }
 
   .hint {

@@ -1,23 +1,6 @@
-@import "@chess-desktop/tokens/tokens.css";
-
 :root {
-  --cd-scrim: rgb(0 0 0 / 48%);
-  color-scheme: dark;
-  --cd-background: #141619;
-  --cd-backdrop: linear-gradient(160deg, #141619, #060607);
-  --cd-surface: #111215;
-  --cd-surface-raised: #1a1b1f;
-  --cd-surface-hover: #23252a;
-  --cd-field: #222429;
-  --cd-border: #2c2e33;
-  --cd-text: #e6e6e6;
-  --cd-text-muted: #aaa;
-  --cd-text-subtle: #92959c;
-  --cd-brand: #a6d57f;
-  --cd-brand-hover: #85b860;
-  --cd-switch: #639f40;
-  --cd-track: #444;
-  --cd-danger: #c42b1c;
+  --cd-titlebar-height: 40px;
+  --cd-backdrop: linear-gradient(160deg, var(--cd-backdrop-top), var(--cd-backdrop-bottom));
 }
 
 *,
@@ -36,7 +19,7 @@ body {
   background-color: var(--cd-background);
   color: var(--cd-text);
   font-family: var(--cd-font-sans);
-  font-size: var(--cd-font-size);
+  font-size: var(--cd-font-size-base);
   overflow: hidden;
   user-select: none;
   cursor: default;
