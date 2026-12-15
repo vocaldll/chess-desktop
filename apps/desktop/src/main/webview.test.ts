@@ -16,6 +16,9 @@ const mocks = vi.hoisted(() => ({
   updatePresenceLocation: vi.fn(),
   probeGameRole: vi.fn(),
   probeOwnTurn: vi.fn(),
+  probeGameMode: vi.fn(),
+  notifyGameStart: vi.fn(),
+  clearGameAlerts: vi.fn(),
   updatePlayingState: vi.fn(),
 }))
 
@@ -36,6 +39,11 @@ vi.mock('./discord', () => ({ updatePresenceLocation: mocks.updatePresenceLocati
 vi.mock('./game-role', () => ({
   probeGameRole: mocks.probeGameRole,
   probeOwnTurn: mocks.probeOwnTurn,
+  probeGameMode: mocks.probeGameMode,
+}))
+vi.mock('./game-alerts', () => ({
+  notifyGameStart: mocks.notifyGameStart,
+  clearGameAlerts: mocks.clearGameAlerts,
 }))
 vi.mock('./keep-awake', () => ({ updatePlayingState: mocks.updatePlayingState }))
 vi.mock('./player-anonymity', () => ({ applyPlayerAnonymity: mocks.applyPlayerAnonymity }))
@@ -92,6 +100,7 @@ async function configure(contents: FakeContents, send = vi.fn()) {
   const window = {
     webContents: { send },
     isFocused: vi.fn().mockReturnValue(true),
+    isDestroyed: vi.fn().mockReturnValue(false),
     flashFrame: vi.fn(),
     on: vi.fn(),
   }
@@ -124,6 +133,7 @@ describe('webview event scoping', () => {
     })
     mocks.probeGameRole.mockResolvedValue('unknown')
     mocks.probeOwnTurn.mockResolvedValue(false)
+    mocks.probeGameMode.mockResolvedValue('Blitz 5+5')
   })
 
   it('forwards only current main-frame load failures', async () => {
@@ -410,7 +420,7 @@ describe('webview event scoping', () => {
     }
   })
 
-  describe('taskbar alerts', () => {
+  describe('game alerts', () => {
     beforeEach(() => {
       vi.useFakeTimers()
       mocks.getSettings.mockReturnValue({ ...mocks.getSettings(), notificationsEnabled: true })
@@ -420,9 +430,9 @@ describe('webview event scoping', () => {
       vi.useRealTimers()
     })
 
-    async function startGame(focused: boolean) {
+    async function startGame(focused: boolean, url = 'https://www.chess.com/game/123') {
       const contents = new FakeContents()
-      contents.url = 'https://www.chess.com/game/123'
+      contents.url = url
       mocks.probeGameRole.mockResolvedValue('playing')
       const { webview, window } = await configure(contents)
       window.isFocused.mockReturnValue(focused)
@@ -437,9 +447,23 @@ describe('webview event scoping', () => {
       return { window, leave }
     }
 
-    it('flashes when a game starts in the background', async () => {
+    it('flashes and announces a game that starts in the background', async () => {
       const { window } = await startGame(false)
       expect(window.flashFrame).toHaveBeenCalledExactlyOnceWith(true)
+      expect(mocks.notifyGameStart).toHaveBeenCalledExactlyOnceWith(window, 'chesscom', 'Blitz 5+5')
+    })
+
+    it('announces a game on the site that is not on screen', async () => {
+      mocks.getSettings.mockReturnValue({ ...mocks.getSettings(), activeSite: 'lichess' })
+      await startGame(true)
+      expect(mocks.notifyGameStart).toHaveBeenCalledOnce()
+    })
+
+    it('leaves game start notifications to Lichess on its own site', async () => {
+      mocks.getSettings.mockReturnValue({ ...mocks.getSettings(), activeSite: 'lichess' })
+      const { window } = await startGame(false, 'https://lichess.org/game/Ab12Cd34Ef56')
+      expect(window.flashFrame).toHaveBeenCalledExactlyOnceWith(true)
+      expect(mocks.notifyGameStart).not.toHaveBeenCalled()
     })
 
     it('stays quiet while the window is focused', async () => {
@@ -447,6 +471,7 @@ describe('webview event scoping', () => {
       mocks.probeOwnTurn.mockResolvedValue(true)
       await vi.advanceTimersByTimeAsync(3_000)
       expect(window.flashFrame).not.toHaveBeenCalled()
+      expect(mocks.notifyGameStart).not.toHaveBeenCalled()
     })
 
     it('flashes once each time the opponent moves', async () => {
@@ -479,12 +504,13 @@ describe('webview event scoping', () => {
       mocks.getSettings.mockReturnValue({ ...mocks.getSettings(), notificationsEnabled: false })
       const { window } = await startGame(false)
       expect(window.flashFrame).not.toHaveBeenCalled()
+      expect(mocks.notifyGameStart).not.toHaveBeenCalled()
     })
 
-    it('stops flashing when the window is focused', async () => {
+    it('clears alerts when the window is focused', async () => {
       const { window } = await startGame(false)
       window.on.mock.calls.find(([event]) => event === 'focus')?.[1]()
-      expect(window.flashFrame).toHaveBeenLastCalledWith(false)
+      expect(mocks.clearGameAlerts).toHaveBeenCalledExactlyOnceWith(window)
     })
   })
 

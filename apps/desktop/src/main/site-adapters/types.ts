@@ -42,5 +42,6 @@ export interface SiteAdapter {
   chatHiddenCss: string
   gameRole: GameRoleAdapter
   ownTurn: string
+  gameMode: string | null
   anonymity: AnonymityAdapter
 }

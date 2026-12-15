@@ -10,12 +10,14 @@ import { applyChatVisibility } from './chat-visibility'
 import { rejectCookieBanners } from './consent'
 import { updatePresenceLocation } from './discord'
 import { openExternalUrl } from './external-links'
-import { probeGameRole, probeOwnTurn } from './game-role'
+import { clearGameAlerts, notifyGameStart } from './game-alerts'
+import { probeGameMode, probeGameRole, probeOwnTurn } from './game-role'
 import { updatePlayingState } from './keep-awake'
 import { applyReviewOnLichess } from './lichess-review'
 import { isLichessReview } from './lichess-review-state'
 import { applyNumberedArrows } from './numbered-arrows'
 import { applyPlayerAnonymity } from './player-anonymity'
+import { getSiteAdapter } from './site-adapters'
 import { getSettings, setLastSiteUrl } from './store'
 
 const ABORTED_BY_USER = -3
@@ -129,6 +131,26 @@ function requestAttention(window: BrowserWindow | null): void {
   }
 }
 
+async function announceGame(
+  window: BrowserWindow | null,
+  siteId: SiteId,
+  contents: WebContents,
+): Promise<void> {
+  const { activeSite, notificationsEnabled } = getSettings()
+  const { gameMode } = getSiteAdapter(siteId)
+  const visible = window?.isFocused() && siteId === activeSite
+
+  if (!window || visible || !notificationsEnabled || !gameMode) {
+    return
+  }
+
+  const mode = await probeGameMode(contents, gameMode)
+
+  if (!window.isDestroyed()) {
+    notifyGameStart(window, siteId, mode)
+  }
+}
+
 function stopTracking(getWindow: GetWindow, siteId: SiteId): void {
   clearInterval(trackedGames.get(siteId)?.timer)
   trackedGames.delete(siteId)
@@ -178,7 +200,13 @@ async function refreshGame(getWindow: GetWindow, siteId: SiteId, game: TrackedGa
     game.ownTurn = ownTurn
   }
 
-  if (game.playing && (!wasPlaying || (game.ownTurn && !wasOwnTurn))) {
+  const started = game.playing && !wasPlaying
+
+  if (started) {
+    void announceGame(getWindow(), siteId, contents)
+  }
+
+  if (started || (game.playing && game.ownTurn && !wasOwnTurn)) {
     requestAttention(getWindow())
   }
 }
@@ -266,7 +294,7 @@ function trackContents(getWindow: GetWindow, contents: WebContents, url: string)
 }
 
 export function registerGameAlerts(window: BrowserWindow): void {
-  window.on('focus', () => window.flashFrame(false))
+  window.on('focus', () => clearGameAlerts(window))
 
   // A move made just before leaving the window may not have been seen by the last poll.
   window.on('blur', () => {

@@ -1,7 +1,8 @@
 import { JSDOM } from 'jsdom'
 import { describe, expect, it, vi } from 'vitest'
 import type { SiteId } from '../shared/sites'
-import { probeGameRole, probeOwnTurn } from './game-role'
+import { probeGameMode, probeGameRole, probeOwnTurn } from './game-role'
+import { getSiteAdapter } from './site-adapters'
 
 const contents = (result: unknown) => ({
   executeJavaScript: vi.fn().mockResolvedValue(result),
@@ -101,5 +102,44 @@ describe('own turn probing', () => {
   it('treats a page that cannot be read as not your turn', async () => {
     const webContents = { executeJavaScript: vi.fn().mockRejectedValue(new Error('gone')) }
     expect(await probeOwnTurn(webContents as never, 'chesscom')).toBe(false)
+  })
+})
+
+describe('game mode probing', () => {
+  async function gameMode(game: string): Promise<unknown> {
+    const { window } = new JSDOM('<wc-chess-board></wc-chess-board>', {
+      runScripts: 'outside-only',
+    })
+    window.eval(`document.querySelector('wc-chess-board').game = ${game}`)
+    const webContents = { executeJavaScript: async (script: string) => window.eval(script) }
+    return probeGameMode(webContents as never, getSiteAdapter('chesscom').gameMode as string)
+  }
+
+  it.each([
+    ['blitz', 300_000, 5_000, undefined, 'Blitz 5+5'],
+    ['rapid', 600_000, 0, undefined, 'Rapid 10 min'],
+    ['bullet', 30_000, 0, undefined, 'Bullet 30 sec'],
+    ['blitz', 180_000, 2_000, 'Chess960', 'Chess960 Blitz 3+2'],
+  ])(
+    'describes a %s game of %d ms plus %d ms',
+    async (type, baseTime, increment, variant, text) => {
+      expect(
+        await gameMode(`{
+        timeControl: {
+          get: () => (${JSON.stringify({ baseTime, increment })}),
+          getType: () => ${JSON.stringify(type)}
+        },
+        getHeaders: () => (${JSON.stringify({ Variant: variant })})
+      }`),
+      ).toBe(text)
+    },
+  )
+
+  it('has no mode without a clock or a readable board', async () => {
+    expect(
+      await gameMode("{ timeControl: { get: () => null, getType: () => 'blitz' } }"),
+    ).toBeNull()
+    expect(await gameMode('{ timeControl: { get: () => ({}) } }')).toBeNull()
+    expect(await gameMode('undefined')).toBeNull()
   })
 })

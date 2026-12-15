@@ -82,6 +82,8 @@ export const lichessAdapter: SiteAdapter = {
     result: '.result-wrap .result, .status .result',
   },
   ownTurn: OWN_TURN,
+  // Lichess sends its own notification when a game starts.
+  gameMode: null,
   anonymity: {
     seatPrefix: '.ruser-',
     ratingSelectors: ['rating'],

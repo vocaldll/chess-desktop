@@ -188,6 +188,23 @@ const OWN_TURN = `
       return Boolean(game) && game.getTurn() === game.getPlayingAs()
 `
 
+const GAME_MODE = `
+      const game = document.querySelector('wc-chess-board')?.game
+      const time = game?.timeControl?.get()
+      if (!time) return null
+
+      const type = game.timeControl.getType()
+      const seconds = time.baseTime / 1000
+      const increment = time.increment / 1000
+      const base = seconds < 60 ? seconds + ' sec' : seconds / 60 + (increment ? '' : ' min')
+
+      return [
+        game.getHeaders().Variant,
+        type.charAt(0).toUpperCase() + type.slice(1),
+        increment ? base + '+' + increment : base
+      ].filter(Boolean).join(' ')
+`
+
 export const chessComAdapter: SiteAdapter = {
   id: 'chesscom',
   capabilities: {
@@ -207,6 +224,7 @@ export const chessComAdapter: SiteAdapter = {
     result: null,
   },
   ownTurn: OWN_TURN,
+  gameMode: GAME_MODE,
   anonymity: {
     seatPrefix: '.player-',
     ratingSelectors: ['[class*="cc-user-rating"]', '.rating-score-component'],
