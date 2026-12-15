@@ -16,7 +16,6 @@ describe('SiteWebview', () => {
         onCommand: () => () => undefined,
       },
       webview: {
-        canUnload: async () => true,
         onLoadStart: () => () => undefined,
         onLoadStop: () => () => undefined,
         onLoadError: () => () => undefined,
@@ -53,7 +52,7 @@ describe('SiteWebview', () => {
     }
   })
 
-  it('releases idle sites when keeping both sites loaded is disabled', async () => {
+  it('closes the other site when keeping both sites loaded is turned off', async () => {
     activeGame.retainedSites = ['lichess']
     const { container } = render(SiteWebview)
     expect(container.querySelectorAll('webview')).toHaveLength(2)

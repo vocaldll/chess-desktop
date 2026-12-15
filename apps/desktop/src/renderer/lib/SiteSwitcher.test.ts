@@ -40,10 +40,9 @@ describe('SiteSwitcher', () => {
     expect(set).not.toHaveBeenCalled()
   })
 
-  it('retains the current site when switching during a game', async () => {
+  it('switches sites and keeps the previous one loaded', async () => {
     const user = userEvent.setup()
     const set = vi.spyOn(settings, 'set').mockResolvedValue(undefined)
-    activeGame.playing = true
     render(SiteSwitcher)
 
     await user.click(screen.getByRole('button', { name: 'Lichess' }))
