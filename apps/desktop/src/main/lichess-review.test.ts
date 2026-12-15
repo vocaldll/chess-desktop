@@ -1,9 +1,22 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { installReviewButtons, removeReviewButtons } from './lichess-review'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { installReviewButtons as install, removeReviewButtons } from './lichess-review'
+
+const installReviewButtons = () => install('<svg xmlns="http://www.w3.org/2000/svg"></svg>')
 
 describe('Chess.com Lichess review buttons', () => {
+  beforeAll(() => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      },
+    )
+  })
+
   afterEach(() => {
     removeReviewButtons()
     document.body.innerHTML = ''
@@ -26,10 +39,13 @@ describe('Chess.com Lichess review buttons', () => {
     )
     expect(buttons).toHaveLength(2)
     expect(buttons[0].textContent).toBe('Review on Lichess')
+    expect(buttons[0].querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
+    expect(buttons[0].getAttribute('data-chess-desktop-review-on-lichess')).toBe('full')
     expect(buttons[0].getAttribute('data-chess-desktop-game-url')).toBe(
       'http://localhost:3000/game/live/123',
     )
     expect(buttons[1].textContent).toBe('Lichess')
+    expect(buttons[1].getAttribute('data-chess-desktop-review-on-lichess')).toBe('compact')
     expect(buttons[1].getAttribute('data-chess-desktop-game-url')).toBe(
       'http://localhost:3000/game/daily/456',
     )
