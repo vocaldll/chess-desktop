@@ -80,7 +80,7 @@ const api = {
   },
   updates: {
     notes: (): Promise<ReleaseNotes | null> => ipcRenderer.invoke(IPC.updates.notes),
-    openRelease: (): void => ipcRenderer.send(IPC.updates.openRelease),
+    openRelease: (range?: string): void => ipcRenderer.send(IPC.updates.openRelease, range),
     getInfo: (): Promise<AppUpdateInfo> => ipcRenderer.invoke(IPC.updates.info),
     check: (): Promise<AppUpdateCheckResult> => ipcRenderer.invoke(IPC.updates.check),
     install: (): void => ipcRenderer.send(IPC.updates.install),

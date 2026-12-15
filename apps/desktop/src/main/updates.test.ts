@@ -3,6 +3,7 @@ import { IPC } from '../shared/ipc-channels'
 
 const mocks = vi.hoisted(() => ({
   getSettings: vi.fn(),
+  openExternal: vi.fn(),
   lastVersion: vi.fn(),
   recordVersion: vi.fn(),
   app: {
@@ -24,6 +25,7 @@ vi.mock('./store', () => ({
 }))
 vi.mock('electron', () => ({
   app: mocks.app,
+  shell: { openExternal: mocks.openExternal },
   ipcMain: { handle: mocks.ipcHandle, on: mocks.ipcOn },
 }))
 vi.mock('./ipc/renderer', () => ({
@@ -120,6 +122,19 @@ describe('automatic updates', () => {
       expect.anything(),
     )
     expect(mocks.recordVersion).toHaveBeenCalledWith('1.2.3')
+  })
+
+  it('only opens comparison links for this repository', async () => {
+    await start(false)
+    mocks.openExternal.mockResolvedValue(undefined)
+    const open = registration(mocks.ipcOn, IPC.updates.openRelease)
+    open({}, 'https://example.com')
+    open({}, '../settings')
+    expect(mocks.openExternal).not.toHaveBeenCalled()
+    open({}, 'v0.8.2...v0.8.3')
+    expect(mocks.openExternal).toHaveBeenCalledWith(
+      'https://github.com/vocaldll/chess-desktop/compare/v0.8.2...v0.8.3',
+    )
   })
 
   it('reports current, available, and failed update checks without console logging', async () => {

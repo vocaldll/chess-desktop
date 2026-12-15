@@ -7,7 +7,8 @@
     title: string
     description: string
     details?: Snippet
-    confirmLabel: string
+    confirmLabel?: string
+    cancelIcon?: Snippet
     cancelLabel: string
     emphasizeCancel?: boolean
     onRespond: (confirmed: boolean) => void
@@ -21,6 +22,7 @@
     details,
     confirmLabel,
     cancelLabel,
+    cancelIcon,
     emphasizeCancel = false,
     onRespond
   }: Props = $props()
@@ -66,12 +68,14 @@
       bind:this={cancelButton}
       class={emphasizeCancel ? 'primary' : 'secondary'}
       onclick={() => respond(false)}
-    >{cancelLabel}</button>
-    <button
-      type="button"
-      class={emphasizeCancel ? 'secondary' : 'primary'}
-      onclick={() => respond(true)}
-    >{confirmLabel}</button>
+    >{@render cancelIcon?.()}{cancelLabel}</button>
+    {#if confirmLabel}
+      <button
+        type="button"
+        class={emphasizeCancel ? 'secondary' : 'primary'}
+        onclick={() => respond(true)}
+      >{confirmLabel}</button>
+    {/if}
   </footer>
 </dialog>
 
@@ -126,6 +130,9 @@
   }
 
   button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     min-height: 36px;
     padding: 8px 14px;
     border: 1px solid transparent;

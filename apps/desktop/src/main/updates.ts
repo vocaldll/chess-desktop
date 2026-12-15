@@ -84,7 +84,13 @@ export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
   const ipc = rendererIpc(getWindow)
   ipc.handle(IPC.updates.info, updateInfo)
   ipc.handle(IPC.updates.notes, releaseNotes)
-  ipc.on(IPC.updates.openRelease, () => {
+  ipc.on(IPC.updates.openRelease, (_event, range?: unknown) => {
+    if (range !== undefined) {
+      if (typeof range === 'string' && /^v?[\w.-]+\.\.\.v?[\w.-]+$/.test(range)) {
+        openExternalUrl(`https://github.com/vocaldll/chess-desktop/compare/${range}`)
+      }
+      return
+    }
     const path = app.isPackaged ? `tag/v${app.getVersion()}` : 'latest'
     openExternalUrl(`https://github.com/vocaldll/chess-desktop/releases/${path}`)
   })
