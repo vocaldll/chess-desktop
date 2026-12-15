@@ -1,14 +1,13 @@
 import { app, BrowserWindow, Menu } from 'electron'
 import { registerClientHints } from './client-hints'
 import { registerContextMenus } from './context-menu'
-import { shutdownPresence } from './discord'
+import { applyPresenceSettings, shutdownPresence } from './discord'
 import { registerDownloads } from './downloads'
 import { initializeErrorReporting } from './error-reporting'
 import { registerIpc } from './ipc'
 import { shutdownKeepAwake } from './keep-awake'
 import { registerNotices } from './notices'
 import { registerPermissions } from './permissions'
-import { applySettings } from './settings-effects'
 import { registerShortcuts } from './shortcuts'
 import { flushState, getSettings } from './store'
 import { startAutoUpdates } from './updates'
@@ -113,7 +112,7 @@ function createWindow(): void {
   hardenWebviewAttachment(mainWindow.webContents)
   registerAppCommands(mainWindow)
   registerGameAlerts(mainWindow)
-  applySettings(mainWindow, getSettings())
+  applyPresenceSettings(getSettings())
 
   mainWindow.on('closed', () => {
     mainWindow = null

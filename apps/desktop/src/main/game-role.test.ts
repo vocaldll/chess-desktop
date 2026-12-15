@@ -1,7 +1,7 @@
 import { JSDOM } from 'jsdom'
 import { describe, expect, it, vi } from 'vitest'
 import type { SiteId } from '../shared/sites'
-import { probeGameMode, probeGameRole, probeOwnTurn } from './game-role'
+import { probeGame, probeGameMode, probeGameRole, probeOwnTurn } from './game-role'
 
 const contents = (result: unknown) => ({
   executeJavaScript: vi.fn().mockResolvedValue(result),
@@ -101,6 +101,43 @@ describe('own turn probing', () => {
   it('treats a page that cannot be read as not your turn', async () => {
     const webContents = { executeJavaScript: vi.fn().mockRejectedValue(new Error('gone')) }
     expect(await probeOwnTurn(webContents as never, 'chesscom')).toBe(false)
+  })
+})
+
+describe('combined game probing', () => {
+  const board = '<div class="board-layout-main"><wc-chess-board></wc-chess-board></div>'
+
+  function probePage(siteId: SiteId, html: string, setup = '') {
+    const { window } = new JSDOM(html, { runScripts: 'outside-only' })
+    window.eval(setup)
+    const executeJavaScript = vi.fn(async (script: string) => window.eval(script))
+    return { executeJavaScript, result: probeGame({ executeJavaScript } as never, siteId) }
+  }
+
+  it('reads the role and the turn with one page script', async () => {
+    const { executeJavaScript, result } = probePage(
+      'lichess',
+      '<title>Your turn</title><cg-board></cg-board><div class="rcontrols"><button class="resign"></button></div>',
+      "window.i18n = { site: { yourTurn: 'Your turn' } }",
+    )
+    expect(await result).toEqual({ role: 'playing', ownTurn: true })
+    expect(executeJavaScript).toHaveBeenCalledOnce()
+  })
+
+  it('still reads the role when the turn cannot be read', async () => {
+    const setup = "document.querySelector('wc-chess-board').game = {}"
+    expect(await probePage('chesscom', board, setup).result).toEqual({
+      role: 'spectating',
+      ownTurn: false,
+    })
+  })
+
+  it('reports an unknown role when the page cannot be read', async () => {
+    const webContents = { executeJavaScript: vi.fn().mockRejectedValue(new Error('gone')) }
+    expect(await probeGame(webContents as never, 'chesscom')).toEqual({
+      role: 'unknown',
+      ownTurn: false,
+    })
   })
 })
 

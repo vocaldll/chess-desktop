@@ -51,11 +51,7 @@ function triangleCentroid(first: Point, second: Point, third: Point): Point {
   }
 }
 
-function chesscomArrowheadCenter(points: Point[]): Point | null {
-  if (points.length < 3) {
-    return null
-  }
-
+function chesscomArrowheadCenter(points: Point[]): Point {
   const tipIndex = Math.floor(points.length / 2)
 
   return triangleCentroid(points[tipIndex - 1], points[tipIndex], points[tipIndex + 1])
@@ -70,14 +66,9 @@ function readChesscomArrows(layer: Element): NativeArrow[] {
         return null
       }
 
-      const anchor = chesscomArrowheadCenter(points)
-      if (!anchor) {
-        return null
-      }
-
       return {
         element: polygon,
-        anchor,
+        anchor: chesscomArrowheadCenter(points),
         key,
       }
     })
@@ -128,7 +119,7 @@ function readLichessArrows(layer: Element): NativeArrow[] {
 
 const SITE_CONFIG: Record<NumberedArrowsUpdate['siteId'], SiteDrawingConfig> = {
   chesscom: {
-    boardSelector: 'wc-chess-board.board, wc-chess-board',
+    boardSelector: 'wc-chess-board',
     layerSelector: 'svg.arrows',
     readArrows: readChesscomArrows,
   },
@@ -390,12 +381,11 @@ export class NumberedArrowsController {
   }
 }
 
-export function installNumberedArrows(): NumberedArrowsController {
+export function installNumberedArrows(): void {
   const controller = new NumberedArrowsController(document)
   ipcRenderer.on(NUMBERED_ARROWS_UPDATE_CHANNEL, (_event, update: unknown) => {
     if (isUpdate(update)) {
       controller.configure(update)
     }
   })
-  return controller
 }

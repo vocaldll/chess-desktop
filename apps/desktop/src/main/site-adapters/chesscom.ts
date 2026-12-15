@@ -200,13 +200,6 @@ const GAME_MODE = `
 `
 
 export const chessComAdapter: SiteAdapter = {
-  id: 'chesscom',
-  capabilities: {
-    chatVisibility: true,
-    playerAnonymity: true,
-    numberedArrows: true,
-    reviewOnLichess: true,
-  },
   chatHiddenCss:
     '.resizable-chat-area-component, [data-tab="GameViewTab.Chat"] { display: none !important; }',
   gameRole: {

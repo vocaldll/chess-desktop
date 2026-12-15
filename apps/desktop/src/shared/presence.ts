@@ -55,42 +55,6 @@ const LICHESS_ACTIVITIES: Record<string, string> = {
   coordinate: LESSON,
 }
 
-const LICHESS_NON_GAME = new Set([
-  '@',
-  'about',
-  'account',
-  'ads',
-  'app',
-  'appeal',
-  'challenge',
-  'class',
-  'coach',
-  'contact',
-  'dasher',
-  'faq',
-  'forum',
-  'games',
-  'inbox',
-  'insights',
-  'login',
-  'mobile',
-  'page',
-  'patron',
-  'player',
-  'privacy',
-  'report',
-  'settings',
-  'signup',
-  'simul',
-  'source',
-  'streamer',
-  'swiss',
-  'team',
-  'timeline',
-  'tournament',
-  'video',
-])
-
 const CHESSCOM_GAME_ID = /^\d+$/
 const LICHESS_SPECTATOR_ID = /^[A-Za-z0-9]{8}$/
 const LICHESS_PLAYER_ID = /^[A-Za-z0-9]{12}$/
@@ -222,24 +186,12 @@ function isLichessGameId(segment: string, pattern: RegExp): boolean {
   return pattern.test(segment) && LICHESS_ID_ENTROPY.test(segment)
 }
 
-function isLichessSpectatorURL(segments: string[]): boolean {
-  const [first] = segments
-
-  if (first === undefined || Object.hasOwn(LICHESS_ACTIVITIES, first)) {
-    return false
-  }
-
-  return !LICHESS_NON_GAME.has(first) && isLichessGameId(first, LICHESS_SPECTATOR_ID)
+function isLichessSpectatorURL([first = '']: string[]): boolean {
+  return isLichessGameId(first, LICHESS_SPECTATOR_ID)
 }
 
-function isLichessPlayerURL(segments: string[]): boolean {
-  const [first] = segments
-
-  if (first === undefined || Object.hasOwn(LICHESS_ACTIVITIES, first)) {
-    return false
-  }
-
-  return !LICHESS_NON_GAME.has(first) && isLichessGameId(first, LICHESS_PLAYER_ID)
+function isLichessPlayerURL([first = '']: string[]): boolean {
+  return isLichessGameId(first, LICHESS_PLAYER_ID)
 }
 
 function lichessActivity(segments: string[], role: GameRole): string {
@@ -265,11 +217,7 @@ function lichessActivity(segments: string[], role: GameRole): string {
     return LICHESS_ACTIVITIES[first]
   }
 
-  if (LICHESS_NON_GAME.has(first)) {
-    return BROWSING
-  }
-
-  if (isLichessGameId(first, LICHESS_PLAYER_ID)) {
+  if (isLichessPlayerURL(segments)) {
     return LICHESS_PLAYER_LABELS[role]
   }
 

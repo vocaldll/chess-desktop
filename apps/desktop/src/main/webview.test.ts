@@ -37,6 +37,13 @@ vi.mock('./chat-visibility', () => ({ applyChatVisibility: mocks.applyChatVisibi
 vi.mock('./consent', () => ({ rejectCookieBanners: mocks.rejectCookieBanners }))
 vi.mock('./discord', () => ({ updatePresenceLocation: mocks.updatePresenceLocation }))
 vi.mock('./game-role', () => ({
+  probeGame: async (...args: unknown[]) => {
+    const [role, ownTurn] = await Promise.all([
+      mocks.probeGameRole(...args),
+      mocks.probeOwnTurn(...args),
+    ])
+    return { role, ownTurn }
+  },
   probeGameRole: mocks.probeGameRole,
   probeOwnTurn: mocks.probeOwnTurn,
   probeGameMode: mocks.probeGameMode,
@@ -426,6 +433,32 @@ describe('webview event scoping', () => {
         chesscom.url,
         'finished',
       )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('waits for a slow page to answer before checking the game again', async () => {
+    vi.useFakeTimers()
+    try {
+      const contents = new FakeContents()
+      contents.url = 'https://www.chess.com/game/123'
+      let answer = (_role: string) => {}
+      mocks.probeGameRole.mockReturnValueOnce(
+        new Promise<string>((resolve) => {
+          answer = resolve
+        }),
+      )
+      await configure(contents)
+
+      contents.emit('did-navigate', {}, contents.url)
+      await vi.advanceTimersByTimeAsync(9_000)
+      expect(mocks.probeGameRole).toHaveBeenCalledOnce()
+
+      answer('playing')
+      await vi.advanceTimersByTimeAsync(3_000)
+      expect(mocks.probeGameRole).toHaveBeenCalledTimes(2)
+      expect(mocks.updatePlayingState).toHaveBeenLastCalledWith(true)
     } finally {
       vi.useRealTimers()
     }

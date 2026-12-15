@@ -3,7 +3,6 @@ import type { SiteId } from '../shared/sites'
 import { slateTheme } from '../shared/theme'
 import { InsertedCss } from './inserted-css'
 import { runPageScript } from './page-scripts'
-import { getSiteAdapter } from './site-adapters'
 
 const { colors, radii, fontSizes, fontWeights } = slateTheme
 
@@ -264,7 +263,7 @@ export function applyReviewOnLichess(
 
   const styleVersion = styles.start(contents)
 
-  if (!enabled || !getSiteAdapter(siteId).capabilities.reviewOnLichess) {
+  if (!enabled || siteId !== 'chesscom') {
     runPageScript(contents, `(${removeReviewButtons.toString()})()`)
     return
   }

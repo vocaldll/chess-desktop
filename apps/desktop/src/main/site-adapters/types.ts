@@ -1,5 +1,3 @@
-import type { SiteId } from '../../shared/sites'
-
 export const SELF_MARKER = 'data-own-side'
 export const SELF_LINK_MARKER = 'data-own-link'
 export const OPPONENT_LINK_MARKER = 'data-opponent-link'
@@ -29,16 +27,7 @@ export interface GameRoleAdapter {
   result: string | null
 }
 
-export interface SiteCapabilities {
-  chatVisibility: boolean
-  playerAnonymity: boolean
-  numberedArrows: boolean
-  reviewOnLichess: boolean
-}
-
 export interface SiteAdapter {
-  id: SiteId
-  capabilities: SiteCapabilities
   chatHiddenCss: string
   gameRole: GameRoleAdapter
   ownTurn: string

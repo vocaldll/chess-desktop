@@ -141,6 +141,7 @@ export function connect(clientId: string, handlers: TransportHandlers): DiscordT
 
     const candidate = createConnection(path)
     socket = candidate
+    buffer = Buffer.alloc(0)
 
     candidate.on('connect', () => {
       writeFrame(OP_HANDSHAKE, JSON.stringify({ v: 1, client_id: clientId }))

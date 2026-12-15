@@ -23,72 +23,51 @@ vi.mock('./webview', () => ({
   getSiteWebContents: mocks.getSiteWebContents,
 }))
 
-import { applySetting, applySettings } from './settings-effects'
+import { applySetting } from './settings-effects'
 
-describe('applySettings', () => {
+describe('applySetting', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
 
-  it('applies window and active webview settings', () => {
+  it.each([
+    ['hideChat', mocks.applyChatVisibility, [true]],
+    ['hideOpponent', mocks.applyPlayerAnonymity, [true, false]],
+    ['hideRatings', mocks.applyPlayerAnonymity, [false, true]],
+    ['numberedArrows', mocks.applyNumberedArrows, [true]],
+    ['reviewOnLichess', mocks.applyReviewOnLichess, [true]],
+  ] as const)('applies %s to the active site', (key, effect, args) => {
+    const contents = {}
+    const settings = {
+      ...defaultSettings,
+      activeSite: 'lichess' as const,
+      hideOpponent: false,
+      hideRatings: false,
+      [key]: true,
+    }
+    mocks.getSiteWebContents.mockReturnValue(contents)
+
+    applySetting(null, settings, key)
+
+    expect(effect).toHaveBeenCalledExactlyOnceWith(contents, 'lichess', ...args)
+  })
+
+  it('applies always on top to the window and zoom to the active site', () => {
     const window = { setAlwaysOnTop: vi.fn() }
-    const contents = { setAudioMuted: vi.fn(), setZoomFactor: vi.fn() }
+    const contents = { setZoomFactor: vi.fn() }
     const settings = {
       ...defaultSettings,
       activeSite: 'lichess' as const,
       alwaysOnTop: true,
-      soundMuted: true,
-      hideChat: true,
-      hideOpponent: true,
-      hideRatings: true,
-      numberedArrows: true,
-      reviewOnLichess: false,
-      volume: { chesscom: 70, lichess: 35 },
       zoom: { chesscom: 80, lichess: 125 },
     }
     mocks.getSiteWebContents.mockReturnValue(contents)
 
-    applySettings(window as never, settings)
+    applySetting(window as never, settings, 'alwaysOnTop')
+    applySetting(window as never, settings, 'zoom')
 
-    expect(window.setAlwaysOnTop).toHaveBeenCalledWith(true)
-    expect(contents.setAudioMuted).toHaveBeenCalledWith(true)
-    expect(contents.setZoomFactor).toHaveBeenCalledWith(1.25)
-    expect(mocks.applyVolume).toHaveBeenCalledWith(contents, 35)
-    expect(mocks.applyChatVisibility).toHaveBeenCalledWith(contents, 'lichess', true)
-    expect(mocks.applyPlayerAnonymity).toHaveBeenCalledWith(contents, 'lichess', true, true)
-    expect(mocks.applyNumberedArrows).toHaveBeenCalledWith(contents, 'lichess', true)
-    expect(mocks.applyReviewOnLichess).toHaveBeenCalledWith(contents, 'lichess', false)
-    expect(mocks.applyPresenceSettings).toHaveBeenCalledWith(settings)
-  })
-
-  it('still updates process-level settings without a window or webview', () => {
-    mocks.getSiteWebContents.mockReturnValue(null)
-
-    applySettings(null, defaultSettings)
-
-    expect(mocks.applyVolume).toHaveBeenCalledWith(null, defaultSettings.volume.chesscom)
-    expect(mocks.applyChatVisibility).toHaveBeenCalledWith(
-      null,
-      defaultSettings.activeSite,
-      defaultSettings.hideChat,
-    )
-    expect(mocks.applyPlayerAnonymity).toHaveBeenCalledWith(
-      null,
-      defaultSettings.activeSite,
-      defaultSettings.hideOpponent,
-      defaultSettings.hideRatings,
-    )
-    expect(mocks.applyNumberedArrows).toHaveBeenCalledWith(
-      null,
-      defaultSettings.activeSite,
-      defaultSettings.numberedArrows,
-    )
-    expect(mocks.applyReviewOnLichess).toHaveBeenCalledWith(
-      null,
-      defaultSettings.activeSite,
-      defaultSettings.reviewOnLichess,
-    )
-    expect(mocks.applyPresenceSettings).toHaveBeenCalledWith(defaultSettings)
+    expect(window.setAlwaysOnTop).toHaveBeenCalledExactlyOnceWith(true)
+    expect(contents.setZoomFactor).toHaveBeenCalledExactlyOnceWith(1.25)
   })
 
   it('applies only the effect associated with an individual setting', () => {

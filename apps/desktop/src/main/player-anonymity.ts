@@ -293,20 +293,18 @@ export function applyPlayerAnonymity(
   appliedSettings.set(contents, { siteId, opponentHidden, ratingsHidden })
 
   const styleVersion = styles.start(contents)
-  const adapter = getSiteAdapter(siteId)
-  const enabled = adapter.capabilities.playerAnonymity
-  const anonymity = adapter.anonymity
+  const { anonymity } = getSiteAdapter(siteId)
 
   runPageScript(
     contents,
     buildScript(anonymity)
-      .replace(OPPONENT_HIDDEN_TOKEN, String(enabled && opponentHidden))
-      .replace(RATINGS_HIDDEN_TOKEN, String(enabled && ratingsHidden)),
+      .replace(OPPONENT_HIDDEN_TOKEN, String(opponentHidden))
+      .replace(RATINGS_HIDDEN_TOKEN, String(ratingsHidden)),
   )
 
   const css = [
-    enabled && opponentHidden ? buildCSS(anonymity) : '',
-    enabled && ratingsHidden ? buildRatingCSS(anonymity) : '',
+    opponentHidden ? buildCSS(anonymity) : '',
+    ratingsHidden ? buildRatingCSS(anonymity) : '',
   ]
     .filter(Boolean)
     .join('\n\n')

@@ -11,7 +11,7 @@ import { rejectCookieBanners } from './consent'
 import { updatePresenceLocation } from './discord'
 import { openExternalUrl } from './external-links'
 import { clearGameAlerts, type GameAlert, showGameNotification } from './game-alerts'
-import { probeGameMode, probeGameRole, probeOwnTurn } from './game-role'
+import { probeGame, probeGameMode, probeGameRole, probeOwnTurn } from './game-role'
 import { updatePlayingState } from './keep-awake'
 import { applyReviewOnLichess } from './lichess-review'
 import { isLichessReview } from './lichess-review-state'
@@ -34,6 +34,7 @@ interface TrackedGame {
   playing: boolean
   ownTurn: boolean
   published: boolean
+  probing: boolean
   nonPlayerStreak: number
   unknownStreak: number
   timer: NodeJS.Timeout
@@ -172,16 +173,18 @@ function publishRole(
 }
 
 async function refreshGame(getWindow: GetWindow, siteId: SiteId, game: TrackedGame): Promise<void> {
+  // Page scripts wait for a slow page to load, so polls would otherwise pile up and all answer at once.
+  if (game.probing) return
+
   const contents = getSiteWebContents(siteId)
 
   if (!contents || trackedGames.get(siteId) !== game || !isSiteURL(siteId, contents.getURL())) {
     return
   }
 
-  const [role, ownTurn] = await Promise.all([
-    probeGameRole(contents, siteId),
-    probeOwnTurn(contents, siteId),
-  ])
+  game.probing = true
+  const { role, ownTurn } = await probeGame(contents, siteId)
+  game.probing = false
 
   if (trackedGames.get(siteId) !== game) {
     return
@@ -264,6 +267,7 @@ function trackSite(getWindow: GetWindow, siteId: SiteId, url: string): void {
     playing: false,
     ownTurn: false,
     published: false,
+    probing: false,
     nonPlayerStreak: 0,
     unknownStreak: 0,
     timer: setInterval(() => {
