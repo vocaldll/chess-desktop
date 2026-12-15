@@ -31,7 +31,11 @@
 
   let isMaximized = $state(false)
   let addressFocused = $state(false)
-  const showUpdate = $derived(updates.checkResult?.status === 'available' || updates.downloadedVersion !== null)
+  const showUpdate = $derived(
+    updates.checkResult?.status === 'available' ||
+    updates.checkResult?.status === 'downloading' ||
+    updates.downloadedVersion !== null
+  )
   const reloadLabel = $derived(browser.isLoading ? 'Stop loading' : 'Reload')
 
   $effect(() => {

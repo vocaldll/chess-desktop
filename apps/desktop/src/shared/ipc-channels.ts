@@ -48,6 +48,7 @@ export const IPC = {
     openRelease: 'updates:open-release',
     check: 'updates:check',
     available: 'updates:available',
+    download: 'updates:download',
     failed: 'updates:failed',
     downloaded: 'updates:downloaded',
     install: 'updates:install',
@@ -70,11 +71,14 @@ export interface AppUpdateInfo {
   development: boolean
   version: string
   canCheck: boolean
+  pendingUpdate: PendingUpdate | null
   downloadedVersion: string | null
 }
 
+export type PendingUpdate = { status: 'available' | 'downloading'; version: string }
+
 export type AppUpdateCheckResult =
   | { status: 'current' }
-  | { status: 'available'; version: string }
+  | PendingUpdate
   | { status: 'unsupported' }
   | { status: 'error' }

@@ -2,12 +2,11 @@
   import { updates } from './updates.svelte'
 
   const disabled = $derived(
-    updates.downloadedVersion
-      ? updates.installing
-      : updates.checking ||
-          !updates.info?.canCheck ||
-          updates.checkResult?.status === 'available' ||
-          updates.checkResult?.status === 'unsupported'
+    updates.installing ||
+    updates.checking ||
+    updates.checkResult?.status === 'downloading' ||
+    (!updates.downloadedVersion && updates.checkResult?.status !== 'available' &&
+      (!updates.info?.canCheck || updates.checkResult?.status === 'unsupported'))
   )
   const label = $derived.by(() => {
     if (updates.installing) {
@@ -27,6 +26,10 @@
     }
 
     if (updates.checkResult?.status === 'available') {
+      return 'Download update'
+    }
+
+    if (updates.checkResult?.status === 'downloading') {
       return 'Downloading…'
     }
 
@@ -50,6 +53,10 @@
     }
 
     if (updates.checkResult?.status === 'available') {
+      return `Download version ${updates.checkResult.version}`
+    }
+
+    if (updates.checkResult?.status === 'downloading') {
       return `Version ${updates.checkResult.version} is downloading in the background`
     }
 
@@ -78,6 +85,8 @@
   function onUpdateClick(): void {
     if (updates.downloadedVersion) {
       updates.install()
+    } else if (updates.checkResult?.status === 'available') {
+      updates.download()
     } else {
       void updates.check()
     }

@@ -5,6 +5,7 @@ type Listener = (...args: unknown[]) => void
 const api = {
   getInfo: vi.fn(),
   check: vi.fn(),
+  download: vi.fn(),
   install: vi.fn(),
   listeners: new Map<string, Listener>(),
   onAvailable: vi.fn((listener: Listener) => api.listeners.set('available', listener)),
@@ -53,6 +54,11 @@ describe('update store', () => {
     try {
       updates.simulate(true)
       expect(updates.checkResult).toEqual({ status: 'available', version: '1.3.0' })
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(updates.downloadedVersion).toBeNull()
+      updates.download()
+      expect(updates.checkResult?.status).toBe('downloading')
+      expect(api.download).not.toHaveBeenCalled()
       await vi.advanceTimersByTimeAsync(3000)
       expect(updates.downloadedVersion).toBe('1.3.0')
       updates.install()
@@ -97,6 +103,9 @@ describe('update store', () => {
     api.listeners.get('available')?.('1.2.0')
     expect(updates.checkResult).toEqual({ status: 'available', version: '1.2.0' })
 
+    updates.download()
+    updates.download()
+    expect(api.download).toHaveBeenCalledOnce()
     api.listeners.get('downloaded')?.('1.2.0')
     expect(updates.downloadedVersion).toBe('1.2.0')
 

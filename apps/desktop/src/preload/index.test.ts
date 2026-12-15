@@ -61,6 +61,7 @@ describe('preload API', () => {
     api.shortcuts.setRecording(true)
     api.audio.setVolume(45)
     api.links.openRepository()
+    api.updates.download()
     api.updates.install()
     await api.window.isMaximized()
     await api.activeGame.isPlaying()
@@ -79,6 +80,7 @@ describe('preload API', () => {
       [IPC.shortcuts.recording, true],
       [IPC.audio.setVolume, 45],
       [IPC.links.openRepository],
+      [IPC.updates.download],
       [IPC.updates.install],
     ])
     expect(mocks.invoke.mock.calls).toEqual([

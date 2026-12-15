@@ -24,7 +24,7 @@ class UpdateStore {
 
     window.api.updates.onDownloaded((version) => {
       this.downloadedVersion = version
-      this.checkResult = { status: 'available', version }
+      this.checkResult = null
     })
 
     window.api.updates.onInstallFailed(() => {
@@ -42,6 +42,7 @@ class UpdateStore {
     try {
       const info = await window.api.updates.getInfo()
       this.info = info
+      if (info.pendingUpdate) this.checkResult = info.pendingUpdate
       if (info.downloadedVersion) {
         this.downloadedVersion = info.downloadedVersion
       }
@@ -75,8 +76,21 @@ class UpdateStore {
     const [major, minor] = this.info.version.split('.')
     const version = `${major}.${Number(minor) + 1}.0`
     this.checkResult = { status: 'available', version }
+  }
+
+  download(): void {
+    if (this.checkResult?.status !== 'available' || this.downloadedVersion) return
+    const { version } = this.checkResult
+    this.checkResult = { status: 'downloading', version }
+
+    if (!this.simulating) {
+      window.api.updates.download()
+      return
+    }
+
     this.simulation = setTimeout(() => {
       this.downloadedVersion = version
+      this.checkResult = null
     }, 3000)
   }
 

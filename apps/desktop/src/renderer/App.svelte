@@ -140,6 +140,12 @@
     })
   })
 
+  $effect(() => {
+    if (settings.loaded && settings.current.automaticUpdates && updates.checkResult?.status === 'available') {
+      updates.download()
+    }
+  })
+
   onMount(() => activeGame.connect())
   onMount(() => window.api.webview.onSignInHelp((provider) => {
     browser.signIn = provider

@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   ipcOn: vi.fn(),
   updaterOn: vi.fn(),
   checkForUpdates: vi.fn(),
+  downloadUpdate: vi.fn(),
   quitAndInstall: vi.fn(),
 }))
 
@@ -36,6 +37,7 @@ vi.mock('electron-updater', () => ({
     logger: console,
     on: mocks.updaterOn,
     checkForUpdates: mocks.checkForUpdates,
+    downloadUpdate: mocks.downloadUpdate,
     quitAndInstall: mocks.quitAndInstall,
   },
 }))
@@ -68,6 +70,7 @@ describe('automatic updates', () => {
     mocks.app.isPackaged = false
     mocks.app.getVersion.mockReturnValue('1.2.3')
     mocks.checkForUpdates.mockResolvedValue(null)
+    mocks.downloadUpdate.mockResolvedValue([])
   })
 
   afterEach(() => {
@@ -83,6 +86,7 @@ describe('automatic updates', () => {
       development: true,
       version: '1.2.3',
       canCheck: false,
+      pendingUpdate: null,
       downloadedVersion: null,
     })
     await expect(registration(mocks.ipcHandle, IPC.updates.check)()).resolves.toEqual({
@@ -143,6 +147,9 @@ describe('automatic updates', () => {
     expect(autoUpdater.logger).toBeNull()
     const check = registration(mocks.ipcHandle, IPC.updates.check)
 
+    mocks.checkForUpdates.mockRejectedValueOnce(new Error('offline'))
+    await expect(check()).resolves.toEqual({ status: 'error' })
+
     mocks.checkForUpdates.mockResolvedValue({ isUpdateAvailable: false })
     await expect(check()).resolves.toEqual({ status: 'current' })
 
@@ -151,24 +158,16 @@ describe('automatic updates', () => {
       updateInfo: { version: '2.0.0' },
     })
     await expect(check()).resolves.toEqual({ status: 'available', version: '2.0.0' })
-
-    mocks.checkForUpdates.mockRejectedValue(new Error('offline'))
-    await expect(check()).resolves.toEqual({ status: 'error' })
   })
 
   it('forwards updater events and installs a downloaded version once', async () => {
     const { send } = await start(true)
     const downloaded = registration(mocks.updaterOn, 'update-downloaded')
-    const available = registration(mocks.updaterOn, 'update-available')
     const error = registration(mocks.updaterOn, 'error')
     const install = registration(mocks.ipcOn, IPC.updates.install)
 
-    available({ version: '1.5.0' })
     downloaded({ version: '2.0.0' })
-    expect(send.mock.calls).toEqual([
-      [IPC.updates.available, '1.5.0'],
-      [IPC.updates.downloaded, '2.0.0'],
-    ])
+    expect(send.mock.calls).toEqual([[IPC.updates.downloaded, '2.0.0']])
     expect(registration(mocks.ipcHandle, IPC.updates.info)()).toMatchObject({
       downloadedVersion: '2.0.0',
     })
@@ -182,16 +181,45 @@ describe('automatic updates', () => {
     expect(send).toHaveBeenLastCalledWith(IPC.updates.installFailed)
   })
 
-  it('defers startup checks and respects the preference without blocking manual checks', async () => {
-    await start(true)
-    expect(mocks.checkForUpdates).not.toHaveBeenCalled()
+  it('offers background updates without downloading until requested', async () => {
     mocks.getSettings.mockReturnValue({ automaticUpdates: false })
-    await vi.advanceTimersByTimeAsync(3_600_000)
+    const { send } = await start(true)
+    const { autoUpdater } = await import('electron-updater')
+    const download = registration(mocks.ipcOn, IPC.updates.download)
+    const info = registration(mocks.ipcHandle, IPC.updates.info)
+    mocks.checkForUpdates.mockResolvedValue({
+      isUpdateAvailable: true,
+      updateInfo: { version: '1.5.0' },
+    })
+    expect(autoUpdater.autoDownload).toBe(false)
     expect(mocks.checkForUpdates).not.toHaveBeenCalled()
-    await registration(mocks.ipcHandle, IPC.updates.check)()
-    expect(mocks.checkForUpdates).toHaveBeenCalledOnce()
-    mocks.getSettings.mockReturnValue({ automaticUpdates: true })
+    download()
     await vi.advanceTimersByTimeAsync(3_600_000)
+    expect(send).toHaveBeenCalledWith(IPC.updates.available, '1.5.0')
+    expect(mocks.checkForUpdates).toHaveBeenCalledOnce()
+    expect(mocks.downloadUpdate).not.toHaveBeenCalled()
+    expect(info()).toMatchObject({ pendingUpdate: { status: 'available', version: '1.5.0' } })
+
+    download()
+    download()
+    expect(mocks.downloadUpdate).toHaveBeenCalledOnce()
+    expect(autoUpdater.autoInstallOnAppQuit).toBe(false)
+    expect(info()).toMatchObject({ pendingUpdate: { status: 'downloading', version: '1.5.0' } })
+  })
+
+  it('lets a failed download be checked again', async () => {
+    const { send } = await start(true)
+    mocks.checkForUpdates.mockResolvedValue({
+      isUpdateAvailable: true,
+      updateInfo: { version: '1.5.0' },
+    })
+    mocks.downloadUpdate.mockRejectedValueOnce(new Error('offline'))
+    const check = registration(mocks.ipcHandle, IPC.updates.check)
+    await check()
+    registration(mocks.ipcOn, IPC.updates.download)()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(send).toHaveBeenCalledWith(IPC.updates.failed)
+    await check()
     expect(mocks.checkForUpdates).toHaveBeenCalledTimes(2)
   })
 

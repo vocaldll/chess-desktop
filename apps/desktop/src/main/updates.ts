@@ -4,6 +4,7 @@ import {
   type AppUpdateCheckResult,
   type AppUpdateInfo,
   IPC,
+  type PendingUpdate,
   type ReleaseNotes,
 } from '../shared/ipc-channels'
 import { openExternalUrl } from './external-links'
@@ -11,6 +12,7 @@ import { rendererIpc } from './ipc/renderer'
 import { getSettings, lastVersion, recordVersion } from './store'
 
 const CHECK_INTERVAL = 1000 * 60 * 60
+let pendingUpdate: PendingUpdate | null = null
 let downloadedVersion: string | null = null
 
 function canCheckForUpdates(): boolean {
@@ -22,6 +24,7 @@ function updateInfo(): AppUpdateInfo {
     development: !app.isPackaged,
     version: app.getVersion(),
     canCheck: canCheckForUpdates(),
+    pendingUpdate,
     downloadedVersion,
   }
 }
@@ -31,6 +34,8 @@ async function checkForUpdates(): Promise<AppUpdateCheckResult> {
     return { status: 'unsupported' }
   }
 
+  if (pendingUpdate) return pendingUpdate
+
   try {
     const result = await autoUpdater.checkForUpdates()
 
@@ -38,9 +43,9 @@ async function checkForUpdates(): Promise<AppUpdateCheckResult> {
       return { status: 'error' }
     }
 
-    return result.isUpdateAvailable
-      ? { status: 'available', version: result.updateInfo.version }
-      : { status: 'current' }
+    if (!result.isUpdateAvailable) return { status: 'current' }
+    pendingUpdate ??= { status: 'available', version: result.updateInfo.version }
+    return pendingUpdate
   } catch {
     return { status: 'error' }
   }
@@ -101,6 +106,18 @@ export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
   }
 
   autoUpdater.logger = null
+  autoUpdater.autoDownload = false
+
+  ipc.on(IPC.updates.download, () => {
+    if (pendingUpdate?.status !== 'available' || downloadedVersion) return
+    pendingUpdate = { status: 'downloading', version: pendingUpdate.version }
+    autoUpdater.autoInstallOnAppQuit = getSettings().automaticUpdates
+    void autoUpdater.downloadUpdate().catch(() => {
+      if (pendingUpdate?.status !== 'downloading') return
+      pendingUpdate = null
+      getWindow()?.webContents.send(IPC.updates.failed)
+    })
+  })
 
   let installing = false
 
@@ -118,12 +135,17 @@ export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
       installing = false
       getWindow()?.webContents.send(IPC.updates.installFailed)
     } else {
+      pendingUpdate = null
       getWindow()?.webContents.send(IPC.updates.failed)
     }
   })
 
-  const check = (): void => {
-    if (getSettings().automaticUpdates) void checkForUpdates()
+  const check = async (): Promise<void> => {
+    if (pendingUpdate || downloadedVersion) return
+    const result = await checkForUpdates()
+    if (result.status === 'available') {
+      getWindow()?.webContents.send(IPC.updates.available, result.version)
+    }
   }
 
   const initialCheck = setTimeout(check, 10_000)
@@ -133,11 +155,8 @@ export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
     clearInterval(timer)
   }
 
-  autoUpdater.on('update-available', (info) => {
-    getWindow()?.webContents.send(IPC.updates.available, info.version)
-  })
-
   autoUpdater.on('update-downloaded', (info) => {
+    pendingUpdate = null
     downloadedVersion = info.version
     stop()
     getWindow()?.webContents.send(IPC.updates.downloaded, info.version)
