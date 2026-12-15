@@ -67,6 +67,15 @@ describe('close game modal', () => {
     expect(respondToClose).toHaveBeenCalledWith(true)
   })
 
+  it.each(['Close', 'Close dialog'])('keeps the game open when choosing %s', async (name) => {
+    const user = userEvent.setup()
+    render(CloseGameModal)
+    requestClose()
+    await user.click(screen.getByRole('button', { name }))
+    expect(respondToClose).toHaveBeenCalledExactlyOnceWith(false)
+    expect(overlays.open).toBe(false)
+  })
+
   it('cancels with Escape even when focus has left the dialog', async () => {
     const user = userEvent.setup()
     render(CloseGameModal)
@@ -94,10 +103,9 @@ describe('close game modal', () => {
     const user = userEvent.setup()
     render(CloseGameModal)
     requestClose()
-    const keepPlaying = screen.getByRole('button', { name: 'Keep playing' })
-    keepPlaying.blur()
+    screen.getByRole('button', { name: 'Keep playing' }).blur()
     await user.tab()
-    expect(keepPlaying).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus()
     await user.tab({ shift: true })
     expect(screen.getByRole('button', { name: 'Close app' })).toHaveFocus()
   })

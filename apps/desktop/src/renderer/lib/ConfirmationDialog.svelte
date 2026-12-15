@@ -1,4 +1,5 @@
 <script lang="ts">
+  import X from '@lucide/svelte/icons/x'
   import { flushSync, onDestroy, type Snippet } from 'svelte'
   import { overlays, trapFocus } from './overlays.svelte'
 
@@ -76,12 +77,16 @@
 <svelte:window onkeydowncapture={onKeydown} />
 
 <div class="overlay" style:z-index={4000 + layer} inert={covered}>
+  <button type="button" class="backdrop" aria-label="Close dialog" onclick={cancel}></button>
   <dialog
     bind:this={dialog}
     aria-modal="true"
     aria-labelledby="{id}-title"
     aria-describedby="{id}-description"
   >
+    <button type="button" class="close" title="Close" aria-label="Close" onclick={cancel}>
+      <X size={16} strokeWidth={1.8} />
+    </button>
     <div class="body">
       <div class="status">{@render status()}</div>
       <h2 id="{id}-title">{title}</h2>
@@ -116,15 +121,23 @@
     place-items: center;
     grid-template-rows: minmax(0, 1fr);
     padding: 24px;
-    background: var(--cd-scrim);
   }
 
   .overlay:not(:has(> dialog[open])) {
     display: none;
   }
 
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    padding: 0;
+    border: 0;
+    background: var(--cd-scrim);
+    cursor: default;
+  }
+
   dialog {
-    position: static;
+    position: relative;
     width: min(480px, 100%);
     max-height: 100%;
     margin: 0;
@@ -135,6 +148,33 @@
     border: 1px solid var(--cd-border);
     border-radius: var(--cd-radius-xl);
     box-shadow: var(--cd-shadow-modal);
+  }
+
+  .close {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--cd-radius-sm);
+    background: transparent;
+    color: var(--cd-text-muted);
+    cursor: pointer;
+    transition: background var(--cd-transition), color var(--cd-transition);
+  }
+
+  .close:hover {
+    background: var(--cd-surface-hover);
+    color: var(--cd-text);
+  }
+
+  .close:focus-visible {
+    outline: 2px solid var(--cd-focus-ring);
+    outline-offset: -2px;
   }
 
   .body {
