@@ -1,6 +1,5 @@
 import { IPC } from '../../shared/ipc-channels'
 import { isHistoryGame, isReviewPgn } from '../../shared/lichess-review'
-import { updatePresenceLocation } from '../discord'
 import { exportHistoryGame, importGameOnLichess } from '../lichess-import'
 import { rememberLichessReview } from '../lichess-review-state'
 import type { RendererIpc } from './renderer'
@@ -14,7 +13,6 @@ export function registerLichessReviewIpc(ipc: RendererIpc): void {
 
     const url = await importGameOnLichess(pgn)
     rememberLichessReview(url)
-    updatePresenceLocation('lichess', url, 'reviewing')
     return url
   })
 }

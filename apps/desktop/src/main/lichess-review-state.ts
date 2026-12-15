@@ -16,7 +16,7 @@ export function isLichessReview(url: string): boolean {
     return true
   }
 
-  if (game || reviewActive) {
+  if (reviewActive) {
     reviewGame = ''
     reviewActive = false
   }
