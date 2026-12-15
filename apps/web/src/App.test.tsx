@@ -14,7 +14,7 @@ describe('section navigation', () => {
 
   it.each([
     ['Features', 'features'],
-    ['Questions', 'questions'],
+    ['FAQ', 'questions'],
     ['Get the app', 'download'],
     ['Skip to content', 'main'],
     ['Chess Desktop home', 'root'],

@@ -1,0 +1,11 @@
+@theme {
+  --color-canvas: #101114;
+  --color-surface-2: #1a1b1f;
+  --color-line: #2c2e33;
+  --color-ink: #f3f4f1;
+  --color-ink-muted: #adafb6;
+  --color-brand: #a6d57f;
+  --color-accent: #b7e192;
+  --font-sans: "Segoe UI", system-ui, sans-serif;
+  --font-display: "Space Grotesk", var(--font-sans);
+}

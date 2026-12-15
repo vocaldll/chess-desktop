@@ -57,25 +57,16 @@ export default function DownloadButton() {
   }, [open])
 
   return (
-    <div
-      className={`download-picker relative w-full max-w-[280px] ${open ? 'is-open' : ''}`}
-      ref={containerRef}
-    >
+    <div className="relative w-full max-w-[280px]" ref={containerRef}>
       <button
         ref={triggerRef}
         className="download-trigger grid w-full cursor-pointer grid-cols-[20px_1fr_20px] items-center border px-5 py-3 font-semibold text-[15px] transition-colors"
         type="button"
-        aria-controls={optionsId}
+        aria-controls={open ? optionsId : undefined}
         aria-expanded={open}
-        aria-haspopup="true"
         onClick={() => setOpen((current) => !current)}
       >
-        <Download
-          className="justify-self-start text-brand"
-          aria-hidden="true"
-          size={17}
-          strokeWidth={2}
-        />
+        <Download className="justify-self-start" aria-hidden="true" size={17} strokeWidth={2} />
         <span className="min-w-0 text-center">Download Chess Desktop</span>
         <span className="justify-self-end">
           <ChevronDown open={open} />
@@ -84,14 +75,10 @@ export default function DownloadButton() {
 
       {open ? (
         <nav
-          className="download-menu absolute inset-x-0 top-[calc(100%-1px)] z-20 overflow-hidden p-2 text-left"
+          className="download-menu absolute inset-x-0 top-[calc(100%+6px)] z-20 overflow-hidden p-2 text-left"
           id={optionsId}
           aria-label="Download options"
         >
-          <div className="download-menu-heading" aria-hidden="true">
-            <span>Choose a version</span>
-            <span />
-          </div>
           <a
             className="download-option"
             href={downloadWindows}
