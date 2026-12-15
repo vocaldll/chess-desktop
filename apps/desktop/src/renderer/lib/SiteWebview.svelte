@@ -3,6 +3,7 @@
   import { activeGame } from './active-game.svelte'
   import { browser } from './browser.svelte'
   import FindBar from './FindBar.svelte'
+  import { onboarding } from './onboarding.svelte'
   import SiteFrame from './SiteFrame.svelte'
   import { settings } from './settings.svelte'
 
@@ -55,7 +56,7 @@
   })
 </script>
 
-<div class="content">
+<div class="content" hidden={onboarding.pickingSite}>
   {#each mountedSites as siteId (siteId)}
     <SiteFrame {siteId} active={siteId === activeSite} />
   {/each}

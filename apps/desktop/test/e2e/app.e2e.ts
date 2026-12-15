@@ -118,6 +118,15 @@ describe('Chess Desktop', () => {
       'Discord status detection is still being tested and may sometimes be inaccurate.',
     )
 
+    await settingsDialog.$('button=Replay introduction').click()
+    await expect(welcome).toBeDisplayed()
+    await expect($('.content')).not.toBeDisplayed()
+    await $('.welcome .choice:first-child').click()
+    await $('.card .skip').click()
+    await expect(settingsDialog).toBeDisplayed()
+    expect((await readSettings()).activeSite).toBe('lichess')
+    await expect($('.content')).toBeDisplayed()
+
     await settingsDialog.$('aria/Keyboard shortcuts').click()
     const shortcutsDialog = $('[role="dialog"][aria-label="Keyboard shortcuts"]')
     const shortcutLayout = await browser.execute(() => {
