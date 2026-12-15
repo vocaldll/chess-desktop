@@ -2,6 +2,7 @@
 @import "@chess-desktop/tokens/themes.css";
 
 :root {
+  --cd-scrim: rgb(0 0 0 / 48%);
   --cd-field: var(--cd-surface-hover);
   --cd-backdrop: var(--cd-background);
   --cd-switch: var(--cd-brand);

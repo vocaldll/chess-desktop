@@ -102,7 +102,11 @@
       return
     }
 
-    if (!onboarding.pickingSite && (event.key === 'Enter' || event.key === 'ArrowRight')) {
+    if (onboarding.pickingSite || event.defaultPrevented) return
+
+    if (event.key === 'ArrowLeft') {
+      onboarding.back()
+    } else if (event.key === 'ArrowRight' || (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement))) {
       onboarding.next()
     }
   }
@@ -197,6 +201,7 @@
 
             <div class="actions">
               <button type="button" class="skip" onclick={() => onboarding.finish()}>Skip</button>
+              <button type="button" class="skip" onclick={() => onboarding.back()}>Back</button>
               <button type="button" class="next" onclick={() => onboarding.next()}>
                 {onboarding.isLast ? 'Done' : 'Next'}
               </button>
@@ -265,12 +270,12 @@
   }
 
   .head {
-    fill: var(--cd-accent);
+    fill: var(--cd-brand);
   }
 
   .line {
     fill: none;
-    stroke: var(--cd-accent);
+    stroke: var(--cd-brand);
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
     animation: draw 420ms 120ms ease forwards;
@@ -348,7 +353,7 @@
 
   .choice:hover {
     background: var(--cd-surface-hover);
-    border-color: var(--cd-text-subtle);
+    border-color: var(--cd-brand);
   }
 
   .choice:focus-visible {
@@ -391,8 +396,8 @@
   }
 
   .crash-consent input:checked {
-    border-color: var(--cd-text-subtle);
-    background: var(--cd-text-subtle);
+    border-color: var(--cd-brand);
+    background: var(--cd-brand);
   }
 
   .crash-consent input:checked::before {
@@ -445,7 +450,7 @@
   }
 
   .dot.active {
-    background: var(--cd-accent);
+    background: var(--cd-brand);
     opacity: 1;
   }
 

@@ -14,19 +14,19 @@ export const STEPS: readonly OnboardingStep[] = [
   {
     id: 'welcome',
     title: 'Where do you play?',
-    body: 'Pick the site you want to open on launch. You can change this at any time.',
+    body: 'Choose where to start. Next time, Chess Desktop opens the site you used last.',
   },
   {
     id: 'switcher',
     anchor: 'switcher',
     title: 'Switch sites anytime',
-    body: 'Both sites stay signed in on their own session, and each one remembers the last page you were on.',
+    body: 'Use the pawn and knight to switch between sites. Each site keeps you signed in and remembers your last page.',
   },
   {
     id: 'address',
     anchor: 'address',
     title: 'Jump straight to a page',
-    body: 'Type a path like /puzzles and press Enter. Addresses outside the active site are rejected instead of loaded.',
+    body: 'Type a path like /puzzles and press Enter. Click Home to return to the start page.',
   },
   {
     id: 'volume',
@@ -62,6 +62,10 @@ class Onboarding {
   start(): void {
     this.index = 0
     this.active = true
+  }
+
+  back(): void {
+    if (this.index > 0) this.index -= 1
   }
 
   next(): void {

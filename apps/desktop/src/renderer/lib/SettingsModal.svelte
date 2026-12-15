@@ -568,12 +568,12 @@
 <style>
   .modal {
     position: fixed;
-    inset: var(--cd-titlebar-height) 0 0;
+    inset: 0;
     z-index: 2000;
     display: grid;
     place-items: center;
     grid-template-rows: minmax(0, 1fr);
-    padding: 12px 16px;
+    padding: 24px;
   }
 
   .backdrop {
@@ -581,7 +581,7 @@
     inset: 0;
     border: 0;
     padding: 0;
-    background: var(--cd-backdrop);
+    background: var(--cd-scrim);
     cursor: default;
     animation: fade 140ms ease;
   }
@@ -1024,6 +1024,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .panel,
+    .backdrop,
     .theme-menu {
       animation: none;
     }

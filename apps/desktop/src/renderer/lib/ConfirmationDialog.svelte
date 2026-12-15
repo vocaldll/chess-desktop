@@ -84,25 +84,25 @@
   }
 
   dialog::backdrop {
-    background: rgba(0, 0, 0, 0.55);
+    background: var(--cd-scrim);
   }
 
   .body {
-    padding: var(--cd-space-6);
+    padding: var(--cd-space-5);
   }
 
   .status {
     display: flex;
     align-items: center;
     gap: var(--cd-space-2);
-    color: var(--cd-accent);
+    color: var(--cd-brand);
     font-size: var(--cd-font-size-sm);
     font-weight: 500;
   }
 
   h2 {
     margin: var(--cd-space-4) 0 var(--cd-space-2);
-    font-size: 22px;
+    font-size: 19px;
     font-weight: 600;
     letter-spacing: -0.02em;
   }
@@ -118,7 +118,7 @@
     display: flex;
     justify-content: flex-end;
     gap: var(--cd-space-3);
-    padding: var(--cd-space-4) var(--cd-space-6);
+    padding: var(--cd-space-3) var(--cd-space-5);
     border-top: 1px solid var(--cd-border);
   }
 

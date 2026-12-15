@@ -144,13 +144,23 @@
   onMount(() => activeGame.connect())
 </script>
 
-<Titlebar onOpenSettings={() => (settingsOpen = true)} />
+<div class="workspace" inert={settingsOpen}>
+  <Titlebar onOpenSettings={() => (settingsOpen = true)} />
 
-{#if resolved && !onboarding.pickingSite}
-  <SiteWebview />
-{/if}
+  {#if resolved && !onboarding.pickingSite}
+    <SiteWebview />
+  {/if}
+</div>
 
 <SettingsModal open={settingsOpen} onClose={() => (settingsOpen = false)} />
 <OnboardingTour />
 <Notice />
 <CloseGameModal />
+
+<style>
+  .workspace {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+</style>

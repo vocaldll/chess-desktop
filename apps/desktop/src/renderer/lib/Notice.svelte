@@ -88,9 +88,9 @@
     gap: var(--cd-space-3);
     padding: 10px var(--cd-space-4);
     border: 1px solid var(--cd-border);
-    border-radius: 999px;
-    background: var(--cd-surface);
-    box-shadow: var(--cd-shadow-modal);
+    border-radius: var(--cd-radius);
+    background: var(--cd-surface-raised);
+    box-shadow: var(--cd-shadow-popover);
     font: inherit;
     white-space: nowrap;
     pointer-events: none;
