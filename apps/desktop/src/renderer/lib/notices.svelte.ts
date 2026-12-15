@@ -12,6 +12,7 @@ export type NoticeSource =
 export type NoticeIcon =
   | AppNotice['icon']
   | 'review'
+  | 'ready'
   | 'fullscreen'
   | 'sound-on'
   | 'sound-off'
