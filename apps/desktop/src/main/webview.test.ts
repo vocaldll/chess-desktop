@@ -41,10 +41,7 @@ type Handler = (...args: unknown[]) => void
 
 class FakeContents {
   readonly handlers = new Map<string, Handler[]>()
-  userAgent = ''
-  readonly setUserAgent = vi.fn((value: string) => {
-    this.userAgent = value
-  })
+  readonly setUserAgent = vi.fn()
   readonly setAudioMuted = vi.fn()
   readonly setWindowOpenHandler = vi.fn()
   readonly setZoomFactor = vi.fn()
@@ -68,10 +65,6 @@ class FakeContents {
 
   getURL(): string {
     return this.url
-  }
-
-  getUserAgent(): string {
-    return this.userAgent
   }
 
   on(event: string, handler: Handler): this {
@@ -360,37 +353,30 @@ describe('webview event scoping', () => {
     expect(mocks.probeGameRole).not.toHaveBeenCalled()
   })
 
-  it('keeps Google sign-in in the app as Firefox without injecting site scripts', async () => {
+  it.each([
+    ['/login/google', 'Google'],
+    ['/login-facebook', 'Facebook'],
+    ['/login/apple/?next=/play', 'Apple'],
+  ])('shows login help for %s without leaving Chess.com', async (path, provider) => {
     const contents = new FakeContents()
-    await configure(contents)
-    const googleUrl = 'https://accounts.google.com/o/oauth2/v2/auth?client_id=chess'
+    const { send } = await configure(contents)
+    const url = new URL(path, contents.url).href
     const event = { preventDefault: vi.fn() }
-
-    contents.emit('will-navigate', event, googleUrl)
-    expect(event.preventDefault).not.toHaveBeenCalled()
+    contents.emit('will-navigate', event, url)
+    expect(event.preventDefault).toHaveBeenCalledOnce()
+    expect(send).toHaveBeenCalledWith('webview:sign-in-help', provider)
+    const popup = contents.setWindowOpenHandler.mock.calls[0][0]
+    expect(popup({ url })).toEqual({ action: 'deny' })
+    expect(send).toHaveBeenCalledTimes(2)
+    expect(contents.loadURL).not.toHaveBeenCalled()
     expect(mocks.openExternal).not.toHaveBeenCalled()
-
-    contents.emit('did-start-navigation', {
-      url: googleUrl,
-      isMainFrame: true,
-      isSameDocument: false,
-    })
-    expect(contents.userAgent).toContain('Firefox/')
-
-    contents.url = googleUrl
-    contents.emit('dom-ready')
-    expect(mocks.applyChatVisibility).not.toHaveBeenCalled()
-    expect(mocks.rejectCookieBanners).not.toHaveBeenCalled()
-
-    contents.emit('did-start-navigation', {
-      url: 'https://www.chess.com/login/google/redirect?code=abc',
-      isMainFrame: true,
-      isSameDocument: false,
-    })
-    expect(contents.userAgent).toContain('Chrome/')
   })
 
   it.each([
+    ['https://accounts.google.com/', true],
+    ['https://chess.com/login/google', true],
+    ['https://www.chess.com/login/google/redirect', false],
+    ['https://www.chess.com/login', false],
     ['https://example.com/', true],
     ['https://lichess.org/', true],
     ['http://www.chess.com/', true],
@@ -403,25 +389,5 @@ describe('webview event scoping', () => {
     expect(event.preventDefault).toHaveBeenCalledTimes(blocked ? 1 : 0)
     expect(contents.loadURL).not.toHaveBeenCalled()
     expect(mocks.openExternal).not.toHaveBeenCalled()
-  })
-
-  it('restarts redirects that cross into Google sign-in under the matching user agent', async () => {
-    const contents = new FakeContents()
-    await configure(contents)
-    const googleUrl = 'https://accounts.google.com/o/oauth2/v2/auth?client_id=chess'
-    const crossing = { url: googleUrl, isMainFrame: true, preventDefault: vi.fn() }
-
-    contents.emit('will-redirect', crossing)
-    expect(crossing.preventDefault).toHaveBeenCalledOnce()
-    expect(contents.loadURL).toHaveBeenCalledWith(googleUrl)
-
-    contents.emit('did-start-navigation', {
-      url: googleUrl,
-      isMainFrame: true,
-      isSameDocument: false,
-    })
-    const withinGoogle = { url: googleUrl, isMainFrame: true, preventDefault: vi.fn() }
-    contents.emit('will-redirect', withinGoogle)
-    expect(withinGoogle.preventDefault).not.toHaveBeenCalled()
   })
 })

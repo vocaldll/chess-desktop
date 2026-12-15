@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { app, type BrowserWindow, type WebContents } from 'electron'
 import { IPC, type WebviewLoadError } from '../shared/ipc-channels'
 import { type GameRole, isPlayingGame, needsGameRole } from '../shared/presence'
-import { isSiteURL, SITE_ORDER, SITES, type SiteId } from '../shared/sites'
+import { isSiteURL, SITE_ORDER, SITES, type SiteId, signInProvider } from '../shared/sites'
 import { toZoomFactor } from '../shared/zoom'
 import { isActiveGame, updateActiveGameState } from './active-game'
 import { applyVolume } from './audio'
@@ -11,7 +11,6 @@ import { rejectCookieBanners } from './consent'
 import { updatePresenceLocation } from './discord'
 import { openExternalUrl } from './external-links'
 import { probeGameRole } from './game-role'
-import { firefoxUserAgent, isGoogleSignInURL } from './google-sign-in'
 import { updatePlayingState } from './keep-awake'
 import { applyReviewOnLichess } from './lichess-review'
 import { isLichessReview } from './lichess-review-state'
@@ -227,10 +226,6 @@ export function browserUserAgent(): string {
   return `Mozilla/5.0 (${platform}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${process.versions.chrome} Safari/537.36`
 }
 
-function userAgentFor(url: string): string {
-  return isGoogleSignInURL(url) ? firefoxUserAgent() : browserUserAgent()
-}
-
 export function hardenWebviewAttachment(host: WebContents): void {
   host.on('will-attach-webview', (_event, webPreferences, params) => {
     webPreferences.preload = join(__dirname, '../preload/webview.js')
@@ -249,7 +244,18 @@ function configure(contents: WebContents, getWindow: () => BrowserWindow | null)
   contents.setUserAgent(browserUserAgent())
   contents.setAudioMuted(getSettings().soundMuted)
 
+  function interceptSignIn(url: string): boolean {
+    if (siteIdForContents(contents) !== 'chesscom') return false
+    const provider = signInProvider(url)
+    if (!provider) return false
+    if (isCurrentSiteContents(contents)) {
+      getWindow()?.webContents.send(IPC.webview.signInHelp, provider)
+    }
+    return true
+  }
+
   contents.setWindowOpenHandler(({ url }) => {
+    if (interceptSignIn(url)) return { action: 'deny' }
     const siteId = siteIdForContents(contents)
 
     if (siteId && isSiteURL(siteId, url)) {
@@ -263,7 +269,9 @@ function configure(contents: WebContents, getWindow: () => BrowserWindow | null)
   contents.on('will-navigate', (event, url) => {
     const siteId = siteIdForContents(contents) ?? claimSiteContents(contents, url)
 
-    if (!siteId || (!isSiteURL(siteId, url) && !isGoogleSignInURL(url))) {
+    if (interceptSignIn(url)) {
+      event.preventDefault()
+    } else if (!siteId || !isSiteURL(siteId, url)) {
       event.preventDefault()
       openExternalUrl(url)
     }
@@ -272,12 +280,9 @@ function configure(contents: WebContents, getWindow: () => BrowserWindow | null)
   contents.on('did-start-navigation', ({ url, isMainFrame, isSameDocument }) => {
     if (isMainFrame && !isSameDocument) {
       claimSiteContents(contents, url)
-      contents.setUserAgent(userAgentFor(url))
     }
   })
 
-  // The user agent only applies cleanly from the start of a navigation, so a redirect
-  // that crosses into or out of Google sign-in restarts as a new navigation.
   contents.on('will-redirect', (event) => {
     const { url, isMainFrame } = event
 
@@ -286,26 +291,20 @@ function configure(contents: WebContents, getWindow: () => BrowserWindow | null)
     }
 
     const siteId = siteIdForContents(contents)
-    if (!siteId || (!isSiteURL(siteId, url) && !isGoogleSignInURL(url))) {
+    if (!siteId || !isSiteURL(siteId, url) || interceptSignIn(url)) {
       event.preventDefault()
-      return
-    }
-
-    if (contents.getUserAgent() !== userAgentFor(url)) {
-      event.preventDefault()
-      contents.loadURL(url).catch(() => undefined)
     }
   })
 
   contents.on('dom-ready', () => {
     const siteId = claimSiteContents(contents, contents.getURL())
 
-    if (!isCurrentSiteContents(contents) || isGoogleSignInURL(contents.getURL())) {
+    if (!siteId || !isCurrentSiteContents(contents)) {
       return
     }
 
     const settings = getSettings()
-    const activeSite = siteId ?? settings.activeSite
+    const activeSite = siteId
 
     contents.setZoomFactor(toZoomFactor(settings.zoom[activeSite]))
     applyVolume(contents, settings.volume)

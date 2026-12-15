@@ -12,6 +12,7 @@
   import OnboardingTour from './lib/OnboardingTour.svelte'
   import { onboarding } from './lib/onboarding.svelte'
   import SettingsModal from './lib/SettingsModal.svelte'
+  import SignInHelp from './lib/SignInHelp.svelte'
   import SiteWebview from './lib/SiteWebview.svelte'
   import { settings } from './lib/settings.svelte'
   import Titlebar from './lib/Titlebar.svelte'
@@ -142,6 +143,9 @@
   })
 
   onMount(() => activeGame.connect())
+  onMount(() => window.api.webview.onSignInHelp((provider) => {
+    browser.signIn = provider
+  }))
 </script>
 
 <div class="workspace" inert={settingsOpen}>
@@ -156,6 +160,9 @@
 <OnboardingTour />
 <Notice />
 <CloseGameModal />
+{#if browser.signIn}
+  <SignInHelp provider={browser.signIn} onClose={() => (browser.signIn = null)} />
+{/if}
 
 <style>
   .workspace {

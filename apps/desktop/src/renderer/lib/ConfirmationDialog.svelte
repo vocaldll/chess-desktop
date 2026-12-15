@@ -6,6 +6,7 @@
     status: Snippet
     title: string
     description: string
+    details?: Snippet
     confirmLabel: string
     cancelLabel: string
     emphasizeCancel?: boolean
@@ -17,6 +18,7 @@
     status,
     title,
     description,
+    details,
     confirmLabel,
     cancelLabel,
     emphasizeCancel = false,
@@ -56,6 +58,7 @@
     <div class="status">{@render status()}</div>
     <h2 id="{id}-title">{title}</h2>
     <p id="{id}-description">{description}</p>
+    {@render details?.()}
   </div>
   <footer>
     <button
@@ -74,7 +77,7 @@
 
 <style>
   dialog {
-    width: min(420px, calc(100vw - 48px));
+    width: min(480px, calc(100vw - 48px));
     padding: 0;
     color: var(--cd-text);
     background: var(--cd-surface);

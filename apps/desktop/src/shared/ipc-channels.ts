@@ -23,9 +23,12 @@ export const IPC = {
     setVolume: 'audio:set-volume',
   },
   links: {
+    signInGuide: 'links:sign-in-guide',
+    accountSettings: 'links:account-settings',
     openRepository: 'links:open-repository',
   },
   webview: {
+    signInHelp: 'webview:sign-in-help',
     getLastSiteUrls: 'webview:get-last-site-urls',
     loadStart: 'webview:load-start',
     loadStop: 'webview:load-stop',

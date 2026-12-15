@@ -1,5 +1,24 @@
 export type SiteId = 'chesscom' | 'lichess'
 
+export type SignInProvider = 'Google' | 'Facebook' | 'Apple'
+
+export function signInProvider(value: string): SignInProvider | null {
+  if (!URL.canParse(value)) return null
+  const url = new URL(value)
+  if (url.origin !== 'https://www.chess.com' && url.origin !== 'https://chess.com') return null
+
+  switch (url.pathname.replace(/\/+$/, '')) {
+    case '/login/google':
+      return 'Google'
+    case '/login-facebook':
+      return 'Facebook'
+    case '/login/apple':
+      return 'Apple'
+    default:
+      return null
+  }
+}
+
 export type LastSiteUrls = Record<SiteId, string>
 
 export interface Site {
@@ -67,7 +86,7 @@ export function coerceLastSiteUrls(raw: unknown): LastSiteUrls {
     const value = source[id]
     if (typeof value === 'string') {
       const secure = value.replace(/^http:/i, 'https:')
-      if (isSiteURL(id, secure)) {
+      if (isSiteURL(id, secure) && !signInProvider(secure)) {
         result[id] = secure
       }
     }

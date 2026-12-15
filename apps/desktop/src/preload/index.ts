@@ -8,7 +8,7 @@ import {
 } from '../shared/ipc-channels'
 import type { SettingKey, Settings } from '../shared/settings'
 import type { ShortcutCommand } from '../shared/shortcuts'
-import type { LastSiteUrls } from '../shared/sites'
+import type { LastSiteUrls, SignInProvider } from '../shared/sites'
 
 type Unsubscribe = () => void
 
@@ -60,9 +60,13 @@ const api = {
     setVolume: (percent: number): void => ipcRenderer.send(IPC.audio.setVolume, percent),
   },
   links: {
+    signInGuide: (): void => ipcRenderer.send(IPC.links.signInGuide),
+    accountSettings: (): void => ipcRenderer.send(IPC.links.accountSettings),
     openRepository: (): void => ipcRenderer.send(IPC.links.openRepository),
   },
   webview: {
+    onSignInHelp: (listener: (provider: SignInProvider) => void): Unsubscribe =>
+      subscribe(IPC.webview.signInHelp, listener),
     getLastSiteUrls: (): Promise<LastSiteUrls> => ipcRenderer.invoke(IPC.webview.getLastSiteUrls),
     onLoadStart: (listener: () => void): Unsubscribe => subscribe(IPC.webview.loadStart, listener),
     onLoadStop: (listener: () => void): Unsubscribe => subscribe(IPC.webview.loadStop, listener),
