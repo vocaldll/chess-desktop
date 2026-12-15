@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IPC } from '../shared/ipc-channels'
 
 const mocks = vi.hoisted(() => ({
+  getSettings: vi.fn(),
   app: {
     isPackaged: false,
     getVersion: vi.fn(),
@@ -14,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   quitAndInstall: vi.fn(),
 }))
 
+vi.mock('./store', () => ({ getSettings: mocks.getSettings }))
 vi.mock('electron', () => ({
   app: mocks.app,
   ipcMain: { handle: mocks.ipcHandle, on: mocks.ipcOn },
@@ -54,6 +56,7 @@ describe('automatic updates', () => {
     vi.resetModules()
     vi.clearAllMocks()
     vi.stubEnv('APPIMAGE', '/tmp/Chess-Desktop.AppImage')
+    mocks.getSettings.mockReturnValue({ automaticUpdates: true })
     mocks.app.isPackaged = false
     mocks.app.getVersion.mockReturnValue('1.2.3')
     mocks.checkForUpdates.mockResolvedValue(null)
@@ -121,6 +124,19 @@ describe('automatic updates', () => {
 
     error()
     expect(send).toHaveBeenLastCalledWith(IPC.updates.installFailed)
+  })
+
+  it('defers startup checks and respects the preference without blocking manual checks', async () => {
+    await start(true)
+    expect(mocks.checkForUpdates).not.toHaveBeenCalled()
+    mocks.getSettings.mockReturnValue({ automaticUpdates: false })
+    await vi.advanceTimersByTimeAsync(3_600_000)
+    expect(mocks.checkForUpdates).not.toHaveBeenCalled()
+    await registration(mocks.ipcHandle, IPC.updates.check)()
+    expect(mocks.checkForUpdates).toHaveBeenCalledOnce()
+    mocks.getSettings.mockReturnValue({ automaticUpdates: true })
+    await vi.advanceTimersByTimeAsync(3_600_000)
+    expect(mocks.checkForUpdates).toHaveBeenCalledTimes(2)
   })
 
   it('reports background updater failures', async () => {

@@ -465,7 +465,9 @@
               <h3>General</h3>
               <div class="card">
                 {@render preference('alwaysOnTop', 'Always on top', 'Keep the window above other apps.')}
+                {@render preference('shortcutMessages', 'Shortcut messages', 'Show a brief message for shortcuts like mute and full screen.')}
                 {@render preference('notificationsEnabled', 'Desktop notifications', 'Allow Chess.com and Lichess to send notifications.')}
+                {@render preference('automaticUpdates', 'Automatic updates', 'Download and install new versions in the background.')}
               </div>
             </section>
             <section>

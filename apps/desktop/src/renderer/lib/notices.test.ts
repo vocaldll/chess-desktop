@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { notices } from './notices.svelte'
+import { settings } from './settings.svelte'
 
 const notice = {
   source: 'mute' as const,
@@ -11,7 +12,16 @@ const notice = {
 
 describe('notice store', () => {
   beforeEach(() => {
+    settings.current.shortcutMessages = true
     notices.current = null
+  })
+
+  it('keeps review errors visible when shortcut messages are disabled', () => {
+    settings.current.shortcutMessages = false
+    notices.show(notice)
+    expect(notices.current).toBeNull()
+    notices.show({ ...notice, source: 'review-error', title: 'Review failed' })
+    expect(notices.current?.title).toBe('Review failed')
   })
 
   it('copies shown notices and clears only the matching source', () => {

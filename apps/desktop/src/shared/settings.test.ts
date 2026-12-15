@@ -71,6 +71,8 @@ describe('settings coercion', () => {
       hideRatings: true,
       numberedArrows: true,
       reviewOnLichess: false,
+      shortcutMessages: false,
+      automaticUpdates: false,
       notificationsEnabled: false,
       discordRpcEnabled: true,
       anonymousErrorReporting: false,

@@ -1,3 +1,5 @@
+import { settings } from './settings.svelte'
+
 export type NoticeSource = 'review-error' | 'fullscreen' | 'mute' | 'always-on-top' | 'site-switch'
 
 export type NoticeIcon =
@@ -21,6 +23,7 @@ class Notices {
   current = $state<Notice | null>(null)
 
   show(notice: Notice): void {
+    if (notice.source !== 'review-error' && !settings.current.shortcutMessages) return
     this.current = { ...notice }
   }
 

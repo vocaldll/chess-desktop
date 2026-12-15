@@ -14,6 +14,8 @@ export interface Settings {
   hideRatings: boolean
   numberedArrows: boolean
   reviewOnLichess: boolean
+  shortcutMessages: boolean
+  automaticUpdates: boolean
   notificationsEnabled: boolean
   discordRpcEnabled: boolean
   anonymousErrorReporting: boolean
@@ -33,6 +35,8 @@ export const defaultSettings: Settings = {
   hideRatings: false,
   numberedArrows: false,
   reviewOnLichess: true,
+  shortcutMessages: true,
+  automaticUpdates: true,
   notificationsEnabled: true,
   discordRpcEnabled: false,
   anonymousErrorReporting: true,

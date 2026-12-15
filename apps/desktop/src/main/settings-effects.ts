@@ -69,6 +69,8 @@ export function applySetting(
       applyPresenceSettings(settings)
       return
     case 'hardwareAcceleration':
+    case 'shortcutMessages':
+    case 'automaticUpdates':
     case 'notificationsEnabled':
     case 'anonymousErrorReporting':
     case 'onboardingCompleted':
