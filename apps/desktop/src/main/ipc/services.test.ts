@@ -9,7 +9,6 @@ const mocks = vi.hoisted(() => ({
   getLastSiteUrls: vi.fn(),
   importGameOnLichess: vi.fn(),
   rememberLichessReview: vi.fn(),
-  updatePresenceLocation: vi.fn(),
 }))
 
 vi.mock('electron', () => ({
@@ -21,7 +20,6 @@ vi.mock('../webview', () => ({ getSiteWebContents: mocks.getSiteWebContents }))
 vi.mock('../store', () => ({ getLastSiteUrls: mocks.getLastSiteUrls }))
 vi.mock('../lichess-import', () => ({ importGameOnLichess: mocks.importGameOnLichess }))
 vi.mock('../lichess-review-state', () => ({ rememberLichessReview: mocks.rememberLichessReview }))
-vi.mock('../discord', () => ({ updatePresenceLocation: mocks.updatePresenceLocation }))
 
 import { IPC } from '../../shared/ipc-channels'
 import { registerAudioIpc } from './audio'
@@ -94,6 +92,5 @@ describe('supporting IPC services', () => {
     await expect(start({}, 'invalid')).rejects.toThrow('Invalid PGN')
     await expect(start({}, pgn)).resolves.toBe(url)
     expect(mocks.rememberLichessReview).toHaveBeenCalledWith(url)
-    expect(mocks.updatePresenceLocation).toHaveBeenCalledWith('lichess', url, 'reviewing')
   })
 })

@@ -9,8 +9,11 @@
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert'
   import Volume2 from '@lucide/svelte/icons/volume-2'
   import VolumeOff from '@lucide/svelte/icons/volume-off'
+  import X from '@lucide/svelte/icons/x'
+  import { activeGame } from './active-game.svelte'
   import { fullscreen } from './fullscreen.svelte'
   import Key from './Key.svelte'
+  import { lichessReview } from './lichess-review.svelte'
   import { type Notice, notices } from './notices.svelte'
 
   const DISMISS_AFTER = 4000
@@ -19,6 +22,7 @@
 
   const icons = {
     review: LoaderCircle,
+    ready: Check,
     error: TriangleAlert,
     copied: Check,
     saved: Download,
@@ -86,6 +90,21 @@
   </div>
 {/if}
 
+{#if lichessReview.ready && !activeGame.playing && !visible}
+  {@const url = lichessReview.ready}
+
+  <div role="status" class="notice prompt visible" class:below-titlebar={!fullscreen.active}>
+    <span class="lead">
+      <span class="icon"><Check size={ICON} strokeWidth={STROKE} /></span>
+      <span class="title">Lichess review ready</span>
+    </span>
+    <button type="button" class="button" onclick={() => lichessReview.open(url)}>Open</button>
+    <button type="button" class="dismiss" aria-label="Dismiss" onclick={() => (lichessReview.ready = null)}>
+      <X size={ICON} strokeWidth={STROKE} />
+    </button>
+  </div>
+{/if}
+
 <style>
   .notice {
     position: fixed;
@@ -119,6 +138,42 @@
     pointer-events: auto;
     opacity: 1;
     transform: translate(-50%, 0);
+  }
+
+  .prompt {
+    padding: var(--cd-space-2) var(--cd-space-2) var(--cd-space-2) var(--cd-space-4);
+    /* Wait for the previous notice to fade out. */
+    transition-delay: 200ms;
+  }
+
+  @starting-style {
+    .prompt {
+      opacity: 0;
+    }
+  }
+
+  .prompt .button {
+    min-height: 28px;
+    padding: 4px 12px;
+  }
+
+  .dismiss {
+    display: flex;
+    padding: 6px;
+    border: 0;
+    border-radius: var(--cd-radius-lg);
+    background: transparent;
+    color: var(--cd-text-muted);
+    cursor: pointer;
+  }
+
+  .dismiss:hover {
+    background: var(--cd-control);
+    color: var(--cd-text);
+  }
+
+  .dismiss:focus-visible {
+    outline: 2px solid var(--cd-focus-ring);
   }
 
   .lead {

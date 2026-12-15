@@ -18,6 +18,13 @@ describe('Lichess review state', () => {
     expect(isLichessReview(reviewUrl)).toBe(true)
   })
 
+  it('keeps a pending review while another game is open', () => {
+    rememberLichessReview(reviewUrl)
+
+    expect(isLichessReview('https://lichess.org/Zy98Xw76')).toBe(false)
+    expect(isLichessReview(reviewUrl)).toBe(true)
+  })
+
   it('forgets a review after leaving its board', () => {
     rememberLichessReview(reviewUrl)
     expect(isLichessReview(reviewUrl)).toBe(true)
