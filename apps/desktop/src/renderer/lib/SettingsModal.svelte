@@ -5,6 +5,7 @@
   import Palette from '@lucide/svelte/icons/palette'
   import RotateCw from '@lucide/svelte/icons/rotate-cw'
   import X from '@lucide/svelte/icons/x'
+  import type { Settings } from '$shared/settings'
   import {
     normalizeShortcutKey,
     resolveShortcutChord,
@@ -20,6 +21,10 @@
   import GitHubMark from './marks/GitHubMark.svelte'
   import { settings } from './settings.svelte'
   import Toggle from './Toggle.svelte'
+  import VolumeControl from './VolumeControl.svelte'
+
+  type SwitchKey = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings]
+
   import { updates } from './updates.svelte'
 
   interface Props {
@@ -312,6 +317,25 @@
 
 <svelte:window onkeydown={onKeydown} />
 
+{#snippet preference(key: SwitchKey, label: string, description: string, beta?: string)}
+  <div class="row">
+    <div class="info">
+      <div class="label">
+        {label}
+        {#if beta}
+          <span class="beta" role="note" title={beta} aria-label={`Beta: ${beta}`}>BETA</span>
+        {/if}
+      </div>
+      <div class="description">{description}</div>
+    </div>
+    <Toggle
+      {label}
+      checked={settings.current[key]}
+      onchange={(value) => key === 'hardwareAcceleration' ? setHardwareAcceleration(value) : settings.set(key, value)}
+    />
+  </div>
+{/snippet}
+
 {#if open}
   <div class="modal" role="dialog" aria-modal="true" aria-label={title}>
     <button type="button" class="backdrop" aria-label="Close settings" onclick={onClose}></button>
@@ -486,166 +510,46 @@
         </div>
       {:else}
         <div class="body settings-body">
-          <section>
-            <h3>General</h3>
-            <div class="settings-section-grid">
-              <div class="row">
-                <div class="info">
-                  <div class="label">Always on top</div>
-                  <div class="description">Keep the window above other windows</div>
-                </div>
-                <Toggle
-                  label="Always on top"
-                  checked={settings.current.alwaysOnTop}
-                  onchange={(value) => settings.set('alwaysOnTop', value)}
-                />
+          <div class="column">
+            <section>
+              <h3>General</h3>
+              <div class="card">
+                <VolumeControl />
+                {@render preference('alwaysOnTop', 'Always on top', 'Keep the window above other apps.')}
+                {@render preference('notificationsEnabled', 'Desktop notifications', 'Allow Chess.com and Lichess to send notifications.')}
               </div>
-
-              <div class="row">
-                <div class="info">
-                  <div class="label">Desktop notifications</div>
-                  <div class="description">Let both sites send system notifications</div>
-                </div>
-                <Toggle
-                  label="Desktop notifications"
-                  checked={settings.current.notificationsEnabled}
-                  onchange={(value) => settings.set('notificationsEnabled', value)}
-                />
+            </section>
+            <section>
+              <h3>Performance</h3>
+              <div class="card">
+                {@render preference('hardwareAcceleration', 'Hardware acceleration', 'Use the GPU for graphics. Requires a restart.')}
               </div>
-            </div>
-          </section>
-
-          <section>
-            <h3>Gameplay</h3>
-            <div class="settings-section-grid">
-              <div class="row">
-                <div class="info">
-                  <div class="label">
-                    Hide opponent
-                    <span
-                      class="beta"
-                      role="note"
-                      title={opponentBetaNotice}
-                      aria-label={`Beta: ${opponentBetaNotice}`}
-                    >BETA</span>
-                  </div>
-                  <div class="description">Anonymize your opponent's name, avatar, and rating</div>
-                </div>
-                <Toggle
-                  label="Hide opponent"
-                  checked={settings.current.hideOpponent}
-                  onchange={(value) => settings.set('hideOpponent', value)}
-                />
+            </section>
+            <section>
+              <h3>Privacy</h3>
+              <div class="card">
+                {@render preference('anonymousErrorReporting', 'Send anonymous crash reports', 'Share technical errors without account, game or page data.')}
               </div>
-
-              <div class="row">
-                <div class="info">
-                  <div class="label">Hide ratings</div>
-                  <div class="description">Hide both players' ratings across both sites</div>
-                </div>
-                <Toggle
-                  label="Hide ratings"
-                  checked={settings.current.hideRatings}
-                  onchange={(value) => settings.set('hideRatings', value)}
-                />
+            </section>
+          </div>
+          <div class="column">
+            <section>
+              <h3>Gameplay</h3>
+              <div class="card">
+                {@render preference('hideOpponent', 'Hide opponent', "Hide your opponent’s name, avatar and rating.", opponentBetaNotice)}
+                {@render preference('hideRatings', 'Hide ratings', "Hide both players’ ratings.")}
+                {@render preference('hideChat', 'Hide chat', 'Hide game chat on both sites.')}
+                {@render preference('numberedArrows', 'Number drawn arrows', 'Show the order of right-click arrows on the board.')}
               </div>
-
-              <div class="row">
-                <div class="info">
-                  <div class="label">Hide chat</div>
-                  <div class="description">Hide chat across both sites</div>
-                </div>
-                <Toggle
-                  label="Hide chat"
-                  checked={settings.current.hideChat}
-                  onchange={(value) => settings.set('hideChat', value)}
-                />
+            </section>
+            <section>
+              <h3>Integrations</h3>
+              <div class="card">
+                {@render preference('reviewOnLichess', 'Review on Lichess', 'Offer a public import on finished Chess.com games.')}
+                {@render preference('discordRpcEnabled', 'Discord Rich Presence', 'Share your activity and site on Discord.', discordBetaNotice)}
               </div>
-
-              <div class="row">
-                <div class="info">
-                  <div class="label">Number drawn arrows</div>
-                  <div class="description">Show the order of right-click arrows on the board</div>
-                </div>
-                <Toggle
-                  label="Number drawn arrows"
-                  checked={settings.current.numberedArrows}
-                  onchange={(value) => settings.set('numberedArrows', value)}
-                />
-              </div>
-            </div>
-          </section>
-
-          <section>
-            <h3>Integrations</h3>
-            <div class="settings-section-grid">
-              <div class="row">
-                <div class="info">
-                  <div class="label">Review on Lichess</div>
-                  <div class="description">
-                    Add a button to publicly import finished Chess.com games for free analysis
-                  </div>
-                </div>
-                <Toggle
-                  label="Review on Lichess"
-                  checked={settings.current.reviewOnLichess}
-                  onchange={(value) => settings.set('reviewOnLichess', value)}
-                />
-              </div>
-
-              <div class="row">
-                <div class="info">
-                  <div class="label">
-                    Discord Rich Presence
-                    <span
-                      class="beta"
-                      role="note"
-                      title={discordBetaNotice}
-                      aria-label={`Beta: ${discordBetaNotice}`}
-                    >BETA</span>
-                  </div>
-                  <div class="description">Show what you're playing on your Discord profile</div>
-                </div>
-                <Toggle
-                  label="Discord Rich Presence"
-                  checked={settings.current.discordRpcEnabled}
-                  onchange={(value) => settings.set('discordRpcEnabled', value)}
-                />
-              </div>
-            </div>
-          </section>
-
-          <section>
-            <h3>Advanced</h3>
-            <div class="settings-section-grid">
-              <div class="row">
-                <div class="info">
-                  <div class="label">Hardware acceleration</div>
-                  <div class="description">
-                    Turn off if pieces lag. Requires restart.
-                  </div>
-                </div>
-                <Toggle
-                  label="Hardware acceleration"
-                  checked={settings.current.hardwareAcceleration}
-                  onchange={setHardwareAcceleration}
-                />
-              </div>
-              <div class="row">
-                <div class="info">
-                  <div class="label">Send anonymous crash reports</div>
-                  <div class="description">
-                    Share error details without usage analytics or session replay.
-                  </div>
-                </div>
-                <Toggle
-                  label="Send anonymous crash reports"
-                  checked={settings.current.anonymousErrorReporting}
-                  onchange={(value) => settings.set('anonymousErrorReporting', value)}
-                />
-              </div>
-            </div>
-          </section>
+            </section>
+          </div>
         </div>
       {/if}
     </div>
@@ -667,11 +571,12 @@
 <style>
   .modal {
     position: fixed;
-    inset: 0;
+    inset: var(--cd-titlebar-height) 0 0;
     z-index: 2000;
     display: grid;
     place-items: center;
-    padding: var(--cd-space-5);
+    grid-template-rows: minmax(0, 1fr);
+    padding: 12px 16px;
   }
 
   .backdrop {
@@ -679,14 +584,14 @@
     inset: 0;
     border: 0;
     padding: 0;
-    background: rgba(0, 0, 0, 0.55);
+    background: var(--cd-backdrop);
     cursor: default;
     animation: fade 140ms ease;
   }
 
   .panel {
     position: relative;
-    width: min(720px, 100%);
+    width: min(860px, 100%);
     max-height: 100%;
     display: flex;
     flex-direction: column;
@@ -702,8 +607,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: var(--cd-space-4) var(--cd-space-5);
-    border-bottom: 1px solid var(--cd-border);
+    padding: 12px 14px 6px 16px;
   }
 
   h2 {
@@ -871,7 +775,7 @@
   }
 
   .body {
-    padding: var(--cd-space-2) var(--cd-space-5) var(--cd-space-5);
+    padding: 0 16px 16px;
     overflow-y: auto;
     scrollbar-color: var(--cd-text-subtle) transparent;
     scrollbar-width: thin;
@@ -897,63 +801,51 @@
     background-clip: content-box;
   }
 
-  section {
-    margin-top: var(--cd-space-4);
+  .settings-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  section + section {
+    margin-top: 14px;
   }
 
   h3 {
-    margin: 0 0 var(--cd-space-2);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--cd-text-subtle);
+    margin: 0 0 6px 4px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--cd-text-muted);
+  }
+
+  .card {
+    padding: 2px 12px;
+    background: var(--cd-surface-raised);
+    border-radius: var(--cd-radius);
   }
 
   .row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--cd-space-4);
-    padding: var(--cd-space-3) 0;
-    border-bottom: 1px solid var(--cd-border);
+    gap: 12px;
+    min-height: 54px;
+    padding: 7px 0;
   }
 
-  .row:last-child {
-    border-bottom: 0;
-  }
-
-  .settings-body {
-    padding-top: var(--cd-space-2);
-  }
-
-  .settings-body section {
-    display: grid;
-    grid-template-columns: 88px minmax(0, 1fr);
-    align-items: start;
-    column-gap: var(--cd-space-5);
-  }
-
-  .settings-body section + section {
-    margin-top: var(--cd-space-3);
-    padding-top: var(--cd-space-1);
+  .card .row + .row {
     border-top: 1px solid var(--cd-border);
   }
 
-  .settings-body h3 {
-    margin-top: 12px;
-  }
+  @media (max-height: 700px) {
+    .row {
+      min-height: 45px;
+      padding-block: 4px;
+    }
 
-  .settings-section-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--cd-space-6);
-  }
-
-  .settings-section-grid .row {
-    min-height: 58px;
-    padding-block: 7px;
-    border-bottom: 0;
+    section + section {
+      margin-top: 8px;
+    }
   }
 
   .info {
@@ -1105,7 +997,7 @@
     margin-top: 2px;
     font-size: var(--cd-font-size-sm);
     color: var(--cd-text-muted);
-    line-height: 1.4;
+    line-height: 16px;
   }
 
   @keyframes fade {
@@ -1150,16 +1042,8 @@
       width: min(520px, 100%);
     }
 
-    .settings-section-grid {
-      display: block;
-    }
-
-    .settings-body section {
-      display: block;
-    }
-
-    .settings-body h3 {
-      margin-top: 0;
+    .settings-body {
+      grid-template-columns: 1fr;
     }
   }
 

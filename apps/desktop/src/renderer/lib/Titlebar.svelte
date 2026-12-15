@@ -15,7 +15,6 @@
   import { settings } from './settings.svelte'
   import UrlBar from './UrlBar.svelte'
   import { updates } from './updates.svelte'
-  import VolumeControl from './VolumeControl.svelte'
 
   interface Props {
     onOpenSettings: () => void
@@ -121,8 +120,6 @@
         </button>
       {/if}
 
-      <VolumeControl />
-
       <button
         type="button"
         class="btn"
@@ -177,9 +174,9 @@
     position: relative;
     display: grid;
     grid-template-columns:
-      minmax(188px, 1fr)
+      minmax(160px, 1fr)
       minmax(0, calc(var(--omnibox-width) + var(--cd-space-4) * 2))
-      minmax(188px, 1fr);
+      minmax(160px, 1fr);
     align-items: center;
     flex: 0 0 var(--cd-titlebar-height);
     height: var(--cd-titlebar-height);

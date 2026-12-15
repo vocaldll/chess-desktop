@@ -16,11 +16,9 @@ describe('VolumeControl', () => {
   })
 
   it('previews and persists volume changes', async () => {
-    const user = userEvent.setup()
     const set = vi.spyOn(settings, 'set').mockResolvedValue(undefined)
     render(VolumeControl)
 
-    await user.click(screen.getByRole('button', { name: 'Volume' }))
     const slider = screen.getByRole('slider', { name: 'Volume level' })
     await fireEvent.input(slider, { target: { value: '25' } })
     await fireEvent.change(slider, { target: { value: '25' } })
@@ -32,11 +30,9 @@ describe('VolumeControl', () => {
 
   it('unmutes when a positive volume is committed', async () => {
     settings.current = { ...settings.current, soundMuted: true }
-    const user = userEvent.setup()
     const set = vi.spyOn(settings, 'set').mockResolvedValue(undefined)
     render(VolumeControl)
 
-    await user.click(screen.getByRole('button', { name: 'Volume' }))
     const slider = screen.getByRole('slider', { name: 'Volume level' })
     await fireEvent.change(slider, { target: { value: '40' } })
 
@@ -44,38 +40,11 @@ describe('VolumeControl', () => {
     expect(set).toHaveBeenCalledWith('soundMuted', false)
   })
 
-  it('closes the popover with Escape', async () => {
+  it('mutes without resetting the saved volume', async () => {
     const user = userEvent.setup()
+    const set = vi.spyOn(settings, 'set').mockResolvedValue(undefined)
     render(VolumeControl)
-
-    await user.click(screen.getByRole('button', { name: 'Volume' }))
-    expect(screen.getByRole('slider', { name: 'Volume level' })).toBeInTheDocument()
-
-    await user.keyboard('{Escape}')
-    expect(screen.queryByRole('slider', { name: 'Volume level' })).not.toBeInTheDocument()
-  })
-
-  it('closes the popover when anything outside it is clicked', async () => {
-    const user = userEvent.setup()
-    render(VolumeControl)
-
-    await user.click(screen.getByRole('button', { name: 'Volume' }))
-    expect(screen.getByRole('slider', { name: 'Volume level' })).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Close volume' }))
-
-    expect(screen.queryByRole('slider', { name: 'Volume level' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Close volume' })).not.toBeInTheDocument()
-  })
-
-  it('keeps the popover open while its own controls are used', async () => {
-    const user = userEvent.setup()
-    vi.spyOn(settings, 'set').mockResolvedValue(undefined)
-    render(VolumeControl)
-
-    await user.click(screen.getByRole('button', { name: 'Volume' }))
     await user.click(screen.getByRole('button', { name: 'Mute' }))
-
-    expect(screen.getByRole('slider', { name: 'Volume level' })).toBeInTheDocument()
+    expect(set).toHaveBeenCalledExactlyOnceWith('soundMuted', true)
   })
 })

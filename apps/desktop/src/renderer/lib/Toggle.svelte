@@ -43,11 +43,11 @@
 
   .track {
     display: block;
-    width: 40px;
-    height: 22px;
-    padding: 3px;
+    width: 36px;
+    height: 20px;
+    padding: 2px;
     border-radius: 999px;
-    background: var(--cd-surface-hover);
+    background: var(--cd-track);
     transition: background var(--cd-transition);
   }
 
@@ -56,12 +56,12 @@
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: var(--cd-text-muted);
+    background: var(--cd-background);
     transition: transform var(--cd-transition), background var(--cd-transition);
   }
 
   input:checked + .track {
-    background: var(--cd-brand);
+    background: var(--cd-switch);
   }
 
   input:checked:hover:not(:disabled) + .track {
@@ -69,8 +69,7 @@
   }
 
   input:checked + .track .thumb {
-    background: var(--cd-accent-contrast);
-    transform: translateX(18px);
+    transform: translateX(16px);
   }
 
   input:focus-visible + .track {
