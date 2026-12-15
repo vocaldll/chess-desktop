@@ -6,7 +6,7 @@ import {
 import { slateTheme } from '../shared/theme'
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg'
-const OVERLAY_ATTRIBUTE = 'data-chess-desktop-numbered-arrows'
+const OVERLAY_ATTRIBUTE = 'data-numbered-arrows'
 const RIGHT_BUTTON = 2
 const RIGHT_BUTTON_HELD = 2
 

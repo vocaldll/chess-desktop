@@ -34,19 +34,17 @@ describe('Chess.com Lichess review buttons', () => {
 
     installReviewButtons()
 
-    const buttons = document.querySelectorAll<HTMLButtonElement>(
-      '[data-chess-desktop-review-on-lichess]',
-    )
+    const buttons = document.querySelectorAll<HTMLButtonElement>('[data-review-on-lichess]')
     expect(buttons).toHaveLength(2)
     expect(buttons[0].textContent).toBe('Review on Lichess')
     expect(buttons[0].querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
-    expect(buttons[0].getAttribute('data-chess-desktop-review-on-lichess')).toBe('full')
-    expect(buttons[0].getAttribute('data-chess-desktop-game-url')).toBe(
+    expect(buttons[0].getAttribute('data-review-on-lichess')).toBe('full')
+    expect(buttons[0].getAttribute('data-review-game-url')).toBe(
       'http://localhost:3000/game/live/123',
     )
     expect(buttons[1].textContent).toBe('Lichess')
-    expect(buttons[1].getAttribute('data-chess-desktop-review-on-lichess')).toBe('compact')
-    expect(buttons[1].getAttribute('data-chess-desktop-game-url')).toBe(
+    expect(buttons[1].getAttribute('data-review-on-lichess')).toBe('compact')
+    expect(buttons[1].getAttribute('data-review-game-url')).toBe(
       'http://localhost:3000/game/daily/456',
     )
   })
@@ -61,7 +59,7 @@ describe('Chess.com Lichess review buttons', () => {
     )
 
     await vi.waitFor(() => {
-      expect(document.querySelectorAll('[data-chess-desktop-review-on-lichess]')).toHaveLength(1)
+      expect(document.querySelectorAll('[data-review-on-lichess]')).toHaveLength(1)
     })
   })
 

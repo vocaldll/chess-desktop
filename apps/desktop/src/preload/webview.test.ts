@@ -68,8 +68,8 @@ describe('guest webview preload', () => {
     history.replaceState({}, '', '/game/live/123')
     const pgn = '[Event "Live Chess"]\n[Result "1-0"]\n\n1. e4 e5 1-0'
     document.body.innerHTML = `
-      <button data-chess-desktop-review-on-lichess
-        data-chess-desktop-game-url="https://www.chess.com/game/live/123">Review on Lichess</button>
+      <button data-review-on-lichess
+        data-review-game-url="https://www.chess.com/game/live/123">Review on Lichess</button>
       <button aria-label="Share">Share</button>
     `
     document
@@ -81,7 +81,7 @@ describe('guest webview preload', () => {
         document.body.append(modal)
       })
 
-    document.querySelector<HTMLButtonElement>('[data-chess-desktop-review-on-lichess]')?.click()
+    document.querySelector<HTMLButtonElement>('[data-review-on-lichess]')?.click()
 
     await vi.waitFor(() => {
       expect(electron.sendToHost).toHaveBeenCalledWith('review-on-lichess', pgn)
@@ -91,11 +91,11 @@ describe('guest webview preload', () => {
   it('requests a history export without navigating the current page', () => {
     history.replaceState({}, '', '/analysis/game/live/123')
     document.body.innerHTML = `
-      <button data-chess-desktop-review-on-lichess
-        data-chess-desktop-game-url="https://www.chess.com/game/live/456">Review on Lichess</button>
+      <button data-review-on-lichess
+        data-review-game-url="https://www.chess.com/game/live/456">Review on Lichess</button>
     `
 
-    document.querySelector<HTMLButtonElement>('[data-chess-desktop-review-on-lichess]')?.click()
+    document.querySelector<HTMLButtonElement>('[data-review-on-lichess]')?.click()
 
     expect(electron.sendToHost.mock.calls).toEqual([
       ['review-on-lichess-started'],
@@ -107,8 +107,8 @@ describe('guest webview preload', () => {
     history.replaceState({}, '', '/game/live/123')
     const pgn = '[Event "Live Chess"]\n[Result "1-0"]\n\n1. e4 e5 1-0'
     document.body.innerHTML = `
-      <button data-chess-desktop-review-on-lichess
-        data-chess-desktop-game-url="https://www.chess.com/game/live/123">Review on Lichess</button>
+      <button data-review-on-lichess
+        data-review-game-url="https://www.chess.com/game/live/123">Review on Lichess</button>
       <button aria-label="Share">Share</button>
     `
     document
@@ -121,7 +121,7 @@ describe('guest webview preload', () => {
       })
 
     const button = document.querySelector<HTMLButtonElement>(
-      '[data-chess-desktop-review-on-lichess]',
+      '[data-review-on-lichess]',
     ) as HTMLButtonElement
     button.click()
 

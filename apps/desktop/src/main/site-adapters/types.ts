@@ -1,8 +1,8 @@
 import type { SiteId } from '../../shared/sites'
 
-export const SELF_MARKER = 'data-chess-desktop-self'
-export const SELF_LINK_MARKER = 'data-chess-desktop-me'
-export const OPPONENT_LINK_MARKER = 'data-chess-desktop-them'
+export const SELF_MARKER = 'data-own-side'
+export const SELF_LINK_MARKER = 'data-own-link'
+export const OPPONENT_LINK_MARKER = 'data-opponent-link'
 
 export interface OpponentRule {
   selectors: readonly string[]

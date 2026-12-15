@@ -2,12 +2,13 @@ import type { WebContents } from 'electron'
 import type { SiteId } from '../shared/sites'
 import { slateTheme } from '../shared/theme'
 import { InsertedCss } from './inserted-css'
+import { runPageScript } from './page-scripts'
 import { getSiteAdapter } from './site-adapters'
 
 const { colors, radii, fontSizes, fontWeights } = slateTheme
 
 const REVIEW_BUTTON_CSS = `
-  button[data-chess-desktop-review-on-lichess] {
+  button[data-review-on-lichess] {
     appearance: none;
     box-sizing: border-box;
     display: flex;
@@ -25,13 +26,13 @@ const REVIEW_BUTTON_CSS = `
     transition: background-color 120ms;
   }
 
-  button[data-chess-desktop-review-on-lichess] svg {
+  button[data-review-on-lichess] svg {
     width: 1.15em;
     height: 1.15em;
     flex: none;
   }
 
-  button[data-chess-desktop-review-on-lichess="compact"] {
+  button[data-review-on-lichess="compact"] {
     /* The history cell disables pointer events so clicks reach the row link. */
     pointer-events: auto;
     display: inline-flex;
@@ -42,20 +43,20 @@ const REVIEW_BUTTON_CSS = `
     font: ${fontWeights.semibold} ${fontSizes.sm}/1.3 system-ui, sans-serif;
   }
 
-  button[data-chess-desktop-review-on-lichess]:hover {
+  button[data-review-on-lichess]:hover {
     background: ${colors.controlHover};
   }
 
-  button[data-chess-desktop-review-on-lichess]:active {
+  button[data-review-on-lichess]:active {
     background: ${colors.controlActive};
   }
 
-  button[data-chess-desktop-review-on-lichess]:focus-visible {
+  button[data-review-on-lichess]:focus-visible {
     outline: 2px solid currentColor;
     outline-offset: 2px;
   }
 
-  button[data-chess-desktop-review-on-lichess]:disabled {
+  button[data-review-on-lichess]:disabled {
     opacity: 0.7;
     cursor: progress;
   }
@@ -73,7 +74,7 @@ type ReviewWindow = Window & {
 }
 
 export function installReviewButtons(logo: string): void {
-  const marker = 'data-chess-desktop-review-on-lichess'
+  const marker = 'data-review-on-lichess'
   const selector =
     'a[class*="cc-button-component"][href*="/analysis/game/"][aria-label="Game Review"], a.game-accuracy-review-button[href*="/analysis/game/"]'
   const stateWindow = window as ReviewWindow
@@ -141,7 +142,7 @@ export function installReviewButtons(logo: string): void {
     for (const link of document.querySelectorAll<HTMLAnchorElement>(selector)) {
       const game = gameUrl(link)
       const existing = actions.get(link)
-      if (existing?.getAttribute('data-chess-desktop-game-url') === game) {
+      if (existing?.getAttribute('data-review-game-url') === game) {
         continue
       }
 
@@ -159,7 +160,7 @@ export function installReviewButtons(logo: string): void {
       const button = document.createElement('button')
       button.type = 'button'
       button.setAttribute(marker, compact ? 'compact' : 'full')
-      button.setAttribute('data-chess-desktop-game-url', game)
+      button.setAttribute('data-review-game-url', game)
       button.setAttribute('aria-label', 'Review on Lichess')
       button.title = 'Import this game publicly on Lichess and request computer analysis'
       button.append(icon.cloneNode(true), compact ? 'Lichess' : 'Review on Lichess')
@@ -236,7 +237,7 @@ export function installReviewButtons(logo: string): void {
 export function removeReviewButtons(): void {
   const stateWindow = window as ReviewWindow
   stateWindow.__chessDesktopLichessReview?.destroy()
-  document.querySelectorAll('[data-chess-desktop-review-on-lichess]').forEach((button) => {
+  document.querySelectorAll('[data-review-on-lichess]').forEach((button) => {
     button.remove()
   })
 }
@@ -264,13 +265,11 @@ export function applyReviewOnLichess(
   const styleVersion = styles.start(contents)
 
   if (!enabled || !getSiteAdapter(siteId).capabilities.reviewOnLichess) {
-    contents.executeJavaScript(`(${removeReviewButtons.toString()})()`).catch(() => null)
+    runPageScript(contents, `(${removeReviewButtons.toString()})()`)
     return
   }
 
   styles.insert(contents, styleVersion, REVIEW_BUTTON_CSS)
 
-  contents
-    .executeJavaScript(`(${installReviewButtons.toString()})(${JSON.stringify(LICHESS_LOGO)})`)
-    .catch(() => null)
+  runPageScript(contents, `(${installReviewButtons.toString()})(${JSON.stringify(LICHESS_LOGO)})`)
 }

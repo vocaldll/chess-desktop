@@ -23,12 +23,6 @@ const SELF_SOURCES = [
 const READ_SELF = `
       const SELF_SOURCES = ${JSON.stringify(SELF_SOURCES)}
 
-      const fromGlobal = window.chesscom && window.chesscom.user && window.chesscom.user.username
-
-      if (typeof fromGlobal === 'string' && fromGlobal) {
-        return fromGlobal
-      }
-
       for (const selector of SELF_SOURCES) {
         let node = null
 

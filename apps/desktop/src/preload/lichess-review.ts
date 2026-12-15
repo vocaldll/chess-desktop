@@ -54,7 +54,7 @@ function onReviewClick(event: MouseEvent): void {
   event.preventDefault()
   event.stopImmediatePropagation()
 
-  const gameUrl = button.getAttribute('data-chess-desktop-game-url')
+  const gameUrl = button.getAttribute('data-review-game-url')
   if (isHistoryGame(gameUrl)) void startReview(button, gameUrl)
 }
 

@@ -1,5 +1,7 @@
 import { SITE_ORDER, type SiteId } from './sites'
 
+export const VOLUME_UPDATE_CHANNEL = 'volume:update'
+
 export const MIN_VOLUME = 0
 
 export const MAX_VOLUME = 100
