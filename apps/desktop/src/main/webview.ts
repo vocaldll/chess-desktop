@@ -10,14 +10,13 @@ import { applyChatVisibility } from './chat-visibility'
 import { rejectCookieBanners } from './consent'
 import { updatePresenceLocation } from './discord'
 import { openExternalUrl } from './external-links'
-import { clearGameAlerts, notifyGameStart } from './game-alerts'
+import { clearGameAlerts, type GameAlert, showGameNotification } from './game-alerts'
 import { probeGameMode, probeGameRole, probeOwnTurn } from './game-role'
 import { updatePlayingState } from './keep-awake'
 import { applyReviewOnLichess } from './lichess-review'
 import { isLichessReview } from './lichess-review-state'
 import { applyNumberedArrows } from './numbered-arrows'
 import { applyPlayerAnonymity } from './player-anonymity'
-import { getSiteAdapter } from './site-adapters'
 import { getSettings, setLastSiteUrl } from './store'
 
 const ABORTED_BY_USER = -3
@@ -125,29 +124,25 @@ function syncPlayingState(getWindow: GetWindow): void {
   updateActiveGameState(getWindow(), playing)
 }
 
-function requestAttention(window: BrowserWindow | null): void {
-  if (window && !window.isFocused() && getSettings().notificationsEnabled) {
-    window.flashFrame(true)
-  }
-}
-
-async function announceGame(
+async function alertPlayer(
   window: BrowserWindow | null,
   siteId: SiteId,
   contents: WebContents,
+  alert: GameAlert,
 ): Promise<void> {
-  const { activeSite, notificationsEnabled } = getSettings()
-  const { gameMode } = getSiteAdapter(siteId)
-  const visible = window?.isFocused() && siteId === activeSite
+  const { activeSite, notificationsEnabled, moveNotifications } = getSettings()
 
-  if (!window || visible || !notificationsEnabled || !gameMode) {
+  if (!window || (window.isFocused() && siteId === activeSite)) {
     return
   }
 
-  const mode = await probeGameMode(contents, gameMode)
+  if (!window.isFocused() && (notificationsEnabled || moveNotifications)) {
+    window.flashFrame(true)
+  }
 
-  if (!window.isDestroyed()) {
-    notifyGameStart(window, siteId, mode)
+  if (alert === 'start' ? notificationsEnabled : moveNotifications) {
+    const mode = await probeGameMode(contents, siteId)
+    if (!window.isDestroyed()) showGameNotification(window, siteId, alert, mode)
   }
 }
 
@@ -200,14 +195,10 @@ async function refreshGame(getWindow: GetWindow, siteId: SiteId, game: TrackedGa
     game.ownTurn = ownTurn
   }
 
-  const started = game.playing && !wasPlaying
-
-  if (started) {
-    void announceGame(getWindow(), siteId, contents)
-  }
-
-  if (started || (game.playing && game.ownTurn && !wasOwnTurn)) {
-    requestAttention(getWindow())
+  if (game.playing && !wasPlaying) {
+    void alertPlayer(getWindow(), siteId, contents, 'start')
+  } else if (game.playing && game.ownTurn && !wasOwnTurn) {
+    void alertPlayer(getWindow(), siteId, contents, 'move')
   }
 }
 

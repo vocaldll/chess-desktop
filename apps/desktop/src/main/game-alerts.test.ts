@@ -26,7 +26,7 @@ vi.mock('electron', () => ({
   },
 }))
 
-import { clearGameAlerts, notifyGameStart } from './game-alerts'
+import { clearGameAlerts, showGameNotification } from './game-alerts'
 
 function fakeWindow() {
   return {
@@ -39,7 +39,7 @@ function fakeWindow() {
   }
 }
 
-describe('game start notification', () => {
+describe('game notifications', () => {
   beforeEach(() => {
     notifications.length = 0
   })
@@ -48,14 +48,25 @@ describe('game start notification', () => {
     ['Blitz 5+5', 'Blitz 5+5 on Chess.com'],
     [null, 'Chess.com'],
   ])('describes the game mode %j', (mode, body) => {
-    notifyGameStart(fakeWindow() as never, 'chesscom', mode)
+    showGameNotification(fakeWindow() as never, 'chesscom', 'start', mode)
     expect(notifications[0].options).toMatchObject({ title: 'Your game has started', body })
     expect(notifications[0].show).toHaveBeenCalledOnce()
   })
 
+  it('replaces the previous notification', () => {
+    const window = fakeWindow()
+    showGameNotification(window as never, 'lichess', 'start', 'Rapid 10+5')
+    showGameNotification(window as never, 'lichess', 'move', 'Rapid 10+5')
+    expect(notifications[0].close).toHaveBeenCalledOnce()
+    expect(notifications[1].options).toMatchObject({
+      title: "It's your move",
+      body: 'Rapid 10+5 on Lichess',
+    })
+  })
+
   it('opens the game when clicked', () => {
     const window = fakeWindow()
-    notifyGameStart(window as never, 'chesscom', null)
+    showGameNotification(window as never, 'chesscom', 'move', null)
     notifications[0].click?.()
     expect(window.restore).toHaveBeenCalledOnce()
     expect(window.focus).toHaveBeenCalledOnce()
@@ -64,7 +75,7 @@ describe('game start notification', () => {
 
   it('is dismissed along with the taskbar flash', () => {
     const window = fakeWindow()
-    notifyGameStart(window as never, 'chesscom', null)
+    showGameNotification(window as never, 'chesscom', 'move', null)
     clearGameAlerts(window as never)
     expect(notifications[0].close).toHaveBeenCalledOnce()
     expect(window.flashFrame).toHaveBeenCalledWith(false)

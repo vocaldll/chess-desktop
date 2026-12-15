@@ -77,6 +77,7 @@ export function applySetting(
     case 'shortcutMessages':
     case 'automaticUpdates':
     case 'notificationsEnabled':
+    case 'moveNotifications':
     case 'anonymousErrorReporting':
     case 'onboardingCompleted':
     case 'shortcutOverrides':

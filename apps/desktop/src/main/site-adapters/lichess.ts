@@ -65,6 +65,12 @@ const OWN_TURN = `
       return Boolean(label) && document.title.startsWith(label)
 `
 
+const GAME_MODE = `
+      const setup = document.querySelector('.game__meta .setup')?.textContent ?? ''
+      const [clock, , mode] = setup.split('•').map((part) => part.trim())
+      return mode ? mode + ' ' + clock : null
+`
+
 export const lichessAdapter: SiteAdapter = {
   id: 'lichess',
   capabilities: {
@@ -82,8 +88,7 @@ export const lichessAdapter: SiteAdapter = {
     result: '.result-wrap .result, .status .result',
   },
   ownTurn: OWN_TURN,
-  // Lichess sends its own notification when a game starts.
-  gameMode: null,
+  gameMode: GAME_MODE,
   anonymity: {
     seatPrefix: '.ruser-',
     ratingSelectors: ['rating'],

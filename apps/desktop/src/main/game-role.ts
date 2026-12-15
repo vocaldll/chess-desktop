@@ -77,9 +77,10 @@ export async function probeOwnTurn(contents: WebContents, siteId: SiteId): Promi
   }
 }
 
-export async function probeGameMode(contents: WebContents, script: string): Promise<string | null> {
+export async function probeGameMode(contents: WebContents, siteId: SiteId): Promise<string | null> {
   try {
-    const mode: unknown = await contents.executeJavaScript(`(() => {${script}})()`)
+    const script = `(() => {${getSiteAdapter(siteId).gameMode}})()`
+    const mode: unknown = await contents.executeJavaScript(script)
     return typeof mode === 'string' ? mode : null
   } catch {
     return null

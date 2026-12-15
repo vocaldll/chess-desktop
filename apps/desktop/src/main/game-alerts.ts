@@ -2,29 +2,41 @@ import { type BrowserWindow, Notification } from 'electron'
 import { IPC } from '../shared/ipc-channels'
 import { SITES, type SiteId } from '../shared/sites'
 
-let gameStart: Notification | null = null
+export type GameAlert = 'start' | 'move'
 
-export function notifyGameStart(window: BrowserWindow, siteId: SiteId, mode: string | null): void {
+const TITLES: Record<GameAlert, string> = {
+  start: 'Your game has started',
+  move: "It's your move",
+}
+
+let current: Notification | null = null
+
+export function showGameNotification(
+  window: BrowserWindow,
+  siteId: SiteId,
+  alert: GameAlert,
+  mode: string | null,
+): void {
   const { name } = SITES[siteId]
 
-  gameStart?.close()
-  gameStart = new Notification({
-    title: 'Your game has started',
+  current?.close()
+  current = new Notification({
+    title: TITLES[alert],
     body: mode ? `${mode} on ${name}` : name,
-    // The site plays its own sound when a game starts.
+    // The site plays its own sounds for game starts and moves.
     silent: true,
   })
-  gameStart.on('click', () => {
+  current.on('click', () => {
     if (window.isDestroyed()) return
     if (window.isMinimized()) window.restore()
     window.focus()
     window.webContents.send(IPC.shortcuts.triggered, `switch-${siteId}`)
   })
-  gameStart.show()
+  current.show()
 }
 
 export function clearGameAlerts(window: BrowserWindow): void {
   window.flashFrame(false)
-  gameStart?.close()
-  gameStart = null
+  current?.close()
+  current = null
 }

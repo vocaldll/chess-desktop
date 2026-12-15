@@ -398,7 +398,8 @@
               <h3>General</h3>
               <div class="card">
                 {@render preference('alwaysOnTop', 'Always on top', 'Keep the window above other apps.')}
-                {@render preference('notificationsEnabled', 'Desktop notifications', "Get alerts when a game starts or it’s your move.")}
+                {@render preference('notificationsEnabled', 'Game start notifications', 'Get notified when a game starts.')}
+                {@render preference('moveNotifications', 'Move notifications', 'Get notified when it’s your move.')}
                 {@render preference('automaticUpdates', 'Automatic updates', 'Download and install new versions in the background.')}
               </div>
             </section>

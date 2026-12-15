@@ -2,7 +2,6 @@ import { JSDOM } from 'jsdom'
 import { describe, expect, it, vi } from 'vitest'
 import type { SiteId } from '../shared/sites'
 import { probeGameMode, probeGameRole, probeOwnTurn } from './game-role'
-import { getSiteAdapter } from './site-adapters'
 
 const contents = (result: unknown) => ({
   executeJavaScript: vi.fn().mockResolvedValue(result),
@@ -112,7 +111,7 @@ describe('game mode probing', () => {
     })
     window.eval(`document.querySelector('wc-chess-board').game = ${game}`)
     const webContents = { executeJavaScript: async (script: string) => window.eval(script) }
-    return probeGameMode(webContents as never, getSiteAdapter('chesscom').gameMode as string)
+    return probeGameMode(webContents as never, 'chesscom')
   }
 
   it.each([
@@ -141,5 +140,16 @@ describe('game mode probing', () => {
     ).toBeNull()
     expect(await gameMode('{ timeControl: { get: () => ({}) } }')).toBeNull()
     expect(await gameMode('undefined')).toBeNull()
+  })
+
+  it.each([
+    ['10+5 • Casual • Rapid', 'Rapid 10+5'],
+    ['3+2 • Rated • Chess960', 'Chess960 3+2'],
+    ['', null],
+  ])('reads the Lichess game setup %j', async (setup, text) => {
+    const html = `<div class="game__meta"><div class="setup">${setup}</div></div>`
+    const { window } = new JSDOM(html, { runScripts: 'outside-only' })
+    const webContents = { executeJavaScript: async (script: string) => window.eval(script) }
+    expect(await probeGameMode(webContents as never, 'lichess')).toBe(text)
   })
 })

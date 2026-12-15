@@ -18,6 +18,7 @@ export interface Settings {
   shortcutMessages: boolean
   automaticUpdates: boolean
   notificationsEnabled: boolean
+  moveNotifications: boolean
   discordRpcEnabled: boolean
   anonymousErrorReporting: boolean
   onboardingCompleted: boolean
@@ -40,6 +41,7 @@ export const defaultSettings: Settings = {
   shortcutMessages: true,
   automaticUpdates: true,
   notificationsEnabled: true,
+  moveNotifications: false,
   discordRpcEnabled: false,
   anonymousErrorReporting: true,
   onboardingCompleted: false,
