@@ -60,6 +60,7 @@ export function createMainWindow(): BrowserWindow {
     frame: false,
     titleBarStyle: 'hidden',
     backgroundColor: slateTheme.colors.background,
+    accentColor: slateTheme.colors.border,
     icon: developmentIcon(),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
