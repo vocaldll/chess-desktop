@@ -1,6 +1,4 @@
 <script lang="ts">
-  import Check from '@lucide/svelte/icons/check'
-  import Copy from '@lucide/svelte/icons/copy'
   import ZoomIn from '@lucide/svelte/icons/zoom-in'
   import ZoomOut from '@lucide/svelte/icons/zoom-out'
   import { normalizeSiteInput, SITES } from '$shared/sites'
@@ -9,8 +7,6 @@
   import { anchor, onboarding } from './onboarding.svelte'
   import SiteSwitcher from './SiteSwitcher.svelte'
   import { settings } from './settings.svelte'
-
-  const COPIED_FEEDBACK = 1400
 
   interface Props {
     editing?: boolean
@@ -22,10 +18,6 @@
   let field = $state<HTMLInputElement | null>(null)
   let draft = $state('')
   let rejected = $state(false)
-  let copied = $state(false)
-
-  let copiedTimer: ReturnType<typeof setTimeout> | undefined
-
   const site = $derived(SITES[onboarding.displayedSite])
   const zoom = $derived(settings.current.zoom[site.id])
 
@@ -59,10 +51,6 @@
     })
   )
 
-  $effect(() => {
-    return () => clearTimeout(copiedTimer)
-  })
-
   function onFocus(): void {
     editing = true
     field?.select()
@@ -93,19 +81,6 @@
 
   function resetZoom(): void {
     settings.setZoom(settings.current.activeSite, DEFAULT_ZOOM)
-  }
-
-  async function copyUrl(): Promise<void> {
-    if (!browser.url) {
-      return
-    }
-
-    await navigator.clipboard.writeText(browser.url)
-    copied = true
-    clearTimeout(copiedTimer)
-    copiedTimer = setTimeout(() => {
-      copied = false
-    }, COPIED_FEEDBACK)
   }
 </script>
 
@@ -150,22 +125,6 @@
         {zoom}%
       </button>
     {/if}
-
-    <button
-      type="button"
-      class="copy"
-      class:copied
-      title={copied ? 'Copied' : 'Copy address'}
-      aria-label={copied ? 'Copied' : 'Copy address'}
-      onclick={copyUrl}
-    >
-      <span class="icon idle" aria-hidden="true">
-        <Copy size={13} strokeWidth={1.8} />
-      </span>
-      <span class="icon done" aria-hidden="true">
-        <Check size={13} strokeWidth={2} />
-      </span>
-    </button>
   </div>
 </div>
 
@@ -256,7 +215,6 @@
     gap: 3px;
     flex: none;
     height: 20px;
-    margin-right: var(--cd-space-1);
     padding: 0 7px;
     border: 0;
     border-radius: 999px;
@@ -279,77 +237,5 @@
   .zoom:focus-visible {
     outline: 2px solid var(--cd-accent);
     outline-offset: -2px;
-  }
-
-  .copy {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 22px;
-    height: 22px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: var(--cd-text-subtle);
-    cursor: pointer;
-    transition:
-      background var(--cd-transition),
-      color var(--cd-transition);
-  }
-
-  :where(.urlbar:not(:hover, :focus-within)) .copy:where(:not(.copied)) {
-    opacity: 0;
-  }
-
-  .copy:hover {
-    background: var(--cd-surface-hover);
-    color: var(--cd-text);
-  }
-
-  .copy:focus-visible {
-    outline: 2px solid var(--cd-accent);
-    outline-offset: -2px;
-  }
-
-  .icon {
-    display: grid;
-    place-items: center;
-    grid-area: 1 / 1;
-    transition:
-      opacity 160ms ease,
-      transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-
-  .copy .done {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-
-  .copy .idle {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  .copy.copied .idle {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-
-  .copy.copied .done {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .icon {
-      transition: opacity 100ms ease;
-      transform: none;
-    }
-
-    .copy .done,
-    .copy.copied .idle {
-      transform: none;
-    }
   }
 </style>

@@ -53,26 +53,22 @@ describe('UrlBar', () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
-  it('focuses the address field from the shortcut command', async () => {
-    const user = userEvent.setup()
+  it('focuses the address field from the shortcut command', () => {
     render(UrlBar)
     const address = screen.getByRole('textbox', { name: 'Address' })
-    const copy = screen.getByRole('button', { name: 'Copy address' })
-    await user.click(copy)
-
     expect(address).not.toHaveFocus()
     shortcutListener?.('focus-address')
     expect(address).toHaveFocus()
   })
 
-  it('copies the current address', async () => {
+  it('resets the active site zoom from the percentage button', async () => {
     const user = userEvent.setup()
-    const writeText = vi.spyOn(navigator.clipboard, 'writeText')
+    settings.current.zoom.chesscom = 110
+    const reset = vi.spyOn(settings, 'setZoom').mockResolvedValue(undefined)
     render(UrlBar)
 
-    await user.click(screen.getByRole('button', { name: 'Copy address' }))
+    await user.click(screen.getByRole('button', { name: 'Zoom is 110 percent, click to reset' }))
 
-    expect(writeText).toHaveBeenCalledWith('https://www.chess.com/home')
-    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument()
+    expect(reset).toHaveBeenCalledWith('chesscom', 100)
   })
 })
