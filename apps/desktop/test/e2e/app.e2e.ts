@@ -98,6 +98,12 @@ describe('Chess Desktop', () => {
     await $('aria/Settings').click()
     const settingsDialog = $('[role="dialog"][aria-label="Settings"]')
     await expect(settingsDialog).toBeDisplayed()
+    await $('.titlebar [aria-label="Settings"]').click()
+    await expect(settingsDialog).not.toExist()
+    await $('.titlebar [aria-label="Settings"]').click()
+    await $('aria/Address').click()
+    await expect(settingsDialog).not.toExist()
+    await $('.titlebar [aria-label="Settings"]').click()
     const settingsLayout = await browser.execute(() => {
       const body = document.querySelector<HTMLElement>('.settings-body')
       if (!body) {

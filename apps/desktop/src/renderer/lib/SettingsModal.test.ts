@@ -26,7 +26,7 @@ it.each(['Later', 'Restart now'])('saves acceleration before choosing %s', async
   const { container } = render(SettingsModal, { open: true, onClose })
   const dialog = container.querySelector('dialog')
   if (!dialog) throw new Error('Missing restart dialog')
-  dialog.showModal = () => {
+  dialog.show = () => {
     dialog.open = true
   }
   dialog.close = () => {

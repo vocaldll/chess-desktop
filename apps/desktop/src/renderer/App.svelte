@@ -11,6 +11,7 @@
   import { notices } from './lib/notices.svelte'
   import OnboardingTour from './lib/OnboardingTour.svelte'
   import { onboarding } from './lib/onboarding.svelte'
+  import { overlays } from './lib/overlays.svelte'
   import ReleaseNotes from './lib/ReleaseNotes.svelte'
   import SettingsModal from './lib/SettingsModal.svelte'
   import SignInHelp from './lib/SignInHelp.svelte'
@@ -19,7 +20,6 @@
   import Titlebar from './lib/Titlebar.svelte'
   import { updates } from './lib/updates.svelte'
 
-  let settingsOpen = $state(false)
   let resolved = $state(false)
 
   $effect(() =>
@@ -154,9 +154,9 @@
   }))
 </script>
 
-<div class="workspace" inert={settingsOpen}>
+<div class="workspace">
   {#if resolved && !onboarding.pickingSite}
-    <Titlebar onOpenSettings={() => (settingsOpen = true)} />
+    <Titlebar />
   {/if}
 
   {#if resolved && (!onboarding.pickingSite || onboarding.replaying)}
@@ -164,13 +164,13 @@
   {/if}
 </div>
 
-<SettingsModal open={settingsOpen && !onboarding.replaying} onClose={() => (settingsOpen = false)} />
+<SettingsModal open={overlays.settings && !onboarding.replaying} onClose={() => (overlays.settings = false)} />
 <OnboardingTour />
 <Notice />
 <CloseGameModal />
 {#if browser.signIn}
   <SignInHelp provider={browser.signIn} onClose={() => (browser.signIn = null)} />
-{:else if resolved && updates.notes && !settingsOpen && !onboarding.active && !activeGame.playing}
+{:else if resolved && updates.notes && !overlays.settings && !onboarding.active && !activeGame.playing}
   <ReleaseNotes notes={updates.notes} onClose={() => (updates.notes = null)} />
 {/if}
 

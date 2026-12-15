@@ -12,17 +12,12 @@
   import { browser } from './browser.svelte'
   import { fullscreen } from './fullscreen.svelte'
   import { anchor } from './onboarding.svelte'
+  import { overlays } from './overlays.svelte'
   import { settings } from './settings.svelte'
   import UpdateButton from './UpdateButton.svelte'
   import UrlBar from './UrlBar.svelte'
   import { updates } from './updates.svelte'
   import VolumeControl from './VolumeControl.svelte'
-
-  interface Props {
-    onOpenSettings: () => void
-  }
-
-  let { onOpenSettings }: Props = $props()
 
   const ICON = 16
   const CONTROL_ICON = 12
@@ -37,6 +32,12 @@
     updates.downloadedVersion !== null
   )
   const reloadLabel = $derived(browser.isLoading ? 'Stop loading' : 'Reload')
+
+  function toggleSettings(): void {
+    const open = !overlays.settings
+    overlays.dismiss()
+    overlays.settings = open
+  }
 
   $effect(() => {
     window.api.window.isMaximized().then((value) => {
@@ -63,7 +64,7 @@
 
 {#if !fullscreen.active}
   <header class="titlebar" class:interactive={addressFocused} class:updating={showUpdate}>
-    <div class="group leading">
+    <div class="group leading" onclickcapture={() => overlays.dismiss()}>
       <button
         type="button"
         class="btn"
@@ -108,23 +109,30 @@
       </button>
     </div>
 
-    <div class="omnibox">
+    <div
+      class="omnibox"
+      onclickcapture={() => overlays.dismiss()}
+      onfocusin={() => overlays.dismiss()}
+    >
       <UrlBar bind:editing={addressFocused} />
     </div>
 
     <div class="group trailing">
-      {#if showUpdate}
-        <UpdateButton />
-      {/if}
+      <div class="group" onclickcapture={() => overlays.dismiss()}>
+        {#if showUpdate}
+          <UpdateButton />
+        {/if}
 
-      <VolumeControl />
+        <VolumeControl />
+      </div>
 
       <button
         type="button"
         class="btn"
         title="Settings"
         aria-label="Settings"
-        onclick={onOpenSettings}
+        aria-expanded={overlays.settings}
+        onclick={toggleSettings}
         use:anchor={'settings'}
       >
         <Settings size={ICON} strokeWidth={STROKE} />

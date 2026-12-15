@@ -18,6 +18,7 @@
   import Key from './Key.svelte'
   import GitHubMark from './marks/GitHubMark.svelte'
   import { onboarding } from './onboarding.svelte'
+  import { overlays, trapFocus } from './overlays.svelte'
   import { settings } from './settings.svelte'
   import Toggle from './Toggle.svelte'
   import UpdateButton from './UpdateButton.svelte'
@@ -33,6 +34,9 @@
   let { open, onClose }: Props = $props()
 
   let restartDialog = $state<ConfirmationDialog>()
+  let panel = $state<HTMLElement>()
+
+  $effect(() => panel?.focus())
 
   async function setHardwareAcceleration(value: boolean): Promise<void> {
     await settings.set('hardwareAcceleration', value)
@@ -220,6 +224,8 @@
 
     if (event.key === 'Escape') {
       onClose()
+    } else if (event.key === 'Tab' && panel) {
+      trapFocus(event, panel)
     }
   }
 </script>
@@ -246,10 +252,16 @@
 {/snippet}
 
 {#if open}
-  <div class="modal" role="dialog" aria-modal="true" aria-label={title}>
+  <div
+    class="modal"
+    role="dialog"
+    aria-modal="true"
+    aria-label={title}
+    inert={overlays.dialogs.length > 0}
+  >
     <button type="button" class="backdrop" aria-label="Close settings" onclick={onClose}></button>
 
-    <div class="panel">
+    <div class="panel" tabindex="-1" bind:this={panel}>
       <header>
         <div class="heading">
           <h2>{title}</h2>
@@ -459,12 +471,12 @@
 <style>
   .modal {
     position: fixed;
-    inset: 0;
+    inset: var(--cd-overlay-top) 0 0;
     z-index: 2000;
     display: grid;
     place-items: center;
     grid-template-rows: minmax(0, 1fr);
-    padding: 24px;
+    padding: 16px 24px;
   }
 
   .backdrop {
@@ -488,6 +500,7 @@
     border-radius: var(--cd-radius-xl);
     box-shadow: var(--cd-shadow-modal);
     overflow: hidden;
+    outline: none;
     animation: rise 160ms ease;
   }
 

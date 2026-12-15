@@ -4,6 +4,7 @@
   import { browser } from './browser.svelte'
   import FindBar from './FindBar.svelte'
   import { onboarding } from './onboarding.svelte'
+  import { overlays } from './overlays.svelte'
   import SiteFrame from './SiteFrame.svelte'
   import { settings } from './settings.svelte'
 
@@ -58,7 +59,7 @@
   })
 </script>
 
-<div class="content" hidden={onboarding.pickingSite}>
+<div class="content" hidden={onboarding.pickingSite} inert={overlays.open}>
   {#each mountedSites as siteId (siteId)}
     <SiteFrame {siteId} active={siteId === activeSite} />
   {/each}

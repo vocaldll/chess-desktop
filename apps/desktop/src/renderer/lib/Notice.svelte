@@ -91,7 +91,7 @@
     position: fixed;
     top: var(--cd-space-5);
     left: 50%;
-    z-index: 2500;
+    z-index: 5000;
     display: flex;
     max-width: min(640px, calc(100vw - 48px));
     align-items: center;
