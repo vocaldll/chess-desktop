@@ -174,7 +174,7 @@ export default function App() {
                 srcSet: '/app-settings-430.webp 430w, /app-settings-860.webp 860w',
                 label: 'Settings',
                 width: 860,
-                height: 499,
+                height: 555,
                 alt: 'Chess Desktop settings with Hide ratings and Number drawn arrows turned on',
               },
             ]}
