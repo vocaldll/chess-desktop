@@ -9,6 +9,8 @@
   --color-ink-muted: #adafb6;
   --color-brand: #a6d57f;
   --color-accent: #b7e192;
+  --color-windows: #0078d4;
+  --color-linux: #fcc624;
   --font-sans: "Segoe UI", system-ui, sans-serif;
   --font-display: "Space Grotesk", var(--font-sans);
 }

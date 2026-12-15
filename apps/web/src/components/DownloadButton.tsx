@@ -90,7 +90,7 @@ export default function DownloadButton() {
             aria-label="Download for Windows"
             onClick={() => setOpen(false)}
           >
-            <span className="download-option-icon">
+            <span className="download-option-icon text-windows">
               <WindowsMark />
             </span>
             <span className="min-w-0 flex-1">
@@ -105,7 +105,7 @@ export default function DownloadButton() {
             aria-label="Download for Linux x64"
             onClick={() => setOpen(false)}
           >
-            <span className="download-option-icon">
+            <span className="download-option-icon text-linux">
               <LinuxMark size={16} />
             </span>
             <span className="min-w-0 flex-1">
@@ -120,7 +120,7 @@ export default function DownloadButton() {
             aria-label="Download for Linux ARM64"
             onClick={() => setOpen(false)}
           >
-            <span className="download-option-icon">
+            <span className="download-option-icon text-linux">
               <LinuxMark size={16} />
             </span>
             <span className="min-w-0 flex-1">
