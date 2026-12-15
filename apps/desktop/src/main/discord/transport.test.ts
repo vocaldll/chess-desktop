@@ -94,6 +94,21 @@ describe('Discord IPC transport', () => {
     expect(onReady).toHaveBeenCalledOnce()
   })
 
+  it('drops a partial frame when the connection it came from fails', () => {
+    const first = new FakeSocket()
+    const second = new FakeSocket()
+    createConnection.mockReturnValueOnce(first).mockReturnValueOnce(second)
+    const onReady = vi.fn()
+    connect('client-123', { onReady, onClose: vi.fn() })
+
+    const ready = frame(OP_FRAME, { evt: 'READY' })
+    first.emit('data', ready.subarray(0, 5))
+    first.emit('error', new Error('broken pipe'))
+    second.emit('data', ready)
+
+    expect(onReady).toHaveBeenCalledOnce()
+  })
+
   it('ends locally without reporting a remote closure', () => {
     const socket = new FakeSocket()
     const onClose = vi.fn()
