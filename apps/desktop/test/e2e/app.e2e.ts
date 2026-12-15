@@ -93,6 +93,7 @@ describe('Chess Desktop', () => {
     expect(settingsLayout.columns).toBe(2)
     expect(settingsLayout.scrollHeight).toBeLessThanOrEqual(settingsLayout.clientHeight)
     await expect(settingsDialog.$('aria/Keyboard shortcuts')).toBeDisplayed()
+    await expect(settingsDialog.$('input[aria-label="Keep both sites loaded"]')).toBeSelected()
     await expect(
       settingsDialog.$('input[aria-label="Send anonymous crash reports"]'),
     ).toBeSelected()
@@ -120,12 +121,12 @@ describe('Chess Desktop', () => {
 
     await settingsDialog.$('button=Replay introduction').click()
     await expect(welcome).toBeDisplayed()
-    await expect($('.content')).not.toBeDisplayed()
+    await expect($('.workspace > .content')).not.toBeDisplayed()
     await $('.welcome .choice:first-child').click()
     await $('.card .skip').click()
     await expect(settingsDialog).toBeDisplayed()
     expect((await readSettings()).activeSite).toBe('lichess')
-    await expect($('.content')).toBeDisplayed()
+    await expect($('.workspace > .content')).toBeDisplayed()
 
     await settingsDialog.$('aria/Keyboard shortcuts').click()
     const shortcutsDialog = $('[role="dialog"][aria-label="Keyboard shortcuts"]')
