@@ -21,11 +21,9 @@
   import GitHubMark from './marks/GitHubMark.svelte'
   import { settings } from './settings.svelte'
   import Toggle from './Toggle.svelte'
-  import VolumeControl from './VolumeControl.svelte'
+  import { updates } from './updates.svelte'
 
   type SwitchKey = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings]
-
-  import { updates } from './updates.svelte'
 
   interface Props {
     open: boolean
@@ -514,7 +512,6 @@
             <section>
               <h3>General</h3>
               <div class="card">
-                <VolumeControl />
                 {@render preference('alwaysOnTop', 'Always on top', 'Keep the window above other apps.')}
                 {@render preference('notificationsEnabled', 'Desktop notifications', 'Allow Chess.com and Lichess to send notifications.')}
               </div>

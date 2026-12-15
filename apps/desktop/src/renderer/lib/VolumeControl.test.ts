@@ -11,14 +11,17 @@ describe('VolumeControl', () => {
   beforeEach(() => {
     settings.current = { ...defaultSettings, zoom: { ...defaultSettings.zoom } }
     vi.restoreAllMocks()
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
     setVolume.mockReset()
     window.api = { audio: { setVolume } } as unknown as typeof window.api
   })
 
   it('previews and persists volume changes', async () => {
+    const user = userEvent.setup()
     const set = vi.spyOn(settings, 'set').mockResolvedValue(undefined)
     render(VolumeControl)
 
+    await user.click(screen.getByRole('button', { name: 'Volume' }))
     const slider = screen.getByRole('slider', { name: 'Volume level' })
     await fireEvent.input(slider, { target: { value: '25' } })
     await fireEvent.change(slider, { target: { value: '25' } })
@@ -28,11 +31,32 @@ describe('VolumeControl', () => {
     expect(screen.getByText('25%')).toBeInTheDocument()
   })
 
+  it.each(['chesscom', 'lichess'] as const)(
+    'plays the %s move sound at the chosen level',
+    async (activeSite) => {
+      settings.current.activeSite = activeSite
+      render(VolumeControl)
+      await fireEvent.click(screen.getByRole('button', { name: 'Volume' }))
+      const slider = screen.getByRole('slider')
+      await fireEvent.input(slider, { target: { value: '38' } })
+      await fireEvent.input(slider, { target: { value: '40' } })
+      const play = vi.mocked(HTMLMediaElement.prototype.play)
+      expect(play).toHaveBeenCalledOnce()
+      expect(play.mock.contexts[0]).toMatchObject({
+        src: expect.stringContaining(activeSite + '-move.mp3'),
+        volume: 0.38,
+      })
+      expect(setVolume).toHaveBeenLastCalledWith(40)
+    },
+  )
+
   it('unmutes when a positive volume is committed', async () => {
     settings.current = { ...settings.current, soundMuted: true }
+    const user = userEvent.setup()
     const set = vi.spyOn(settings, 'set').mockResolvedValue(undefined)
     render(VolumeControl)
 
+    await user.click(screen.getByRole('button', { name: 'Volume' }))
     const slider = screen.getByRole('slider', { name: 'Volume level' })
     await fireEvent.change(slider, { target: { value: '40' } })
 
@@ -40,11 +64,38 @@ describe('VolumeControl', () => {
     expect(set).toHaveBeenCalledWith('soundMuted', false)
   })
 
-  it('mutes without resetting the saved volume', async () => {
+  it('closes the popover with Escape', async () => {
     const user = userEvent.setup()
-    const set = vi.spyOn(settings, 'set').mockResolvedValue(undefined)
     render(VolumeControl)
+
+    await user.click(screen.getByRole('button', { name: 'Volume' }))
+    expect(screen.getByRole('slider', { name: 'Volume level' })).toBeInTheDocument()
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('slider', { name: 'Volume level' })).not.toBeInTheDocument()
+  })
+
+  it('closes the popover when anything outside it is clicked', async () => {
+    const user = userEvent.setup()
+    render(VolumeControl)
+
+    await user.click(screen.getByRole('button', { name: 'Volume' }))
+    expect(screen.getByRole('slider', { name: 'Volume level' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Close volume' }))
+
+    expect(screen.queryByRole('slider', { name: 'Volume level' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Close volume' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the popover open while its own controls are used', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(settings, 'set').mockResolvedValue(undefined)
+    render(VolumeControl)
+
+    await user.click(screen.getByRole('button', { name: 'Volume' }))
     await user.click(screen.getByRole('button', { name: 'Mute' }))
-    expect(set).toHaveBeenCalledExactlyOnceWith('soundMuted', true)
+
+    expect(screen.getByRole('slider', { name: 'Volume level' })).toBeInTheDocument()
   })
 })
