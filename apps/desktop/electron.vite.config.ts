@@ -50,6 +50,8 @@ export default defineConfig({
   main: {
     plugins: sourceMapPlugins(),
     build: {
+      externalizeDeps: false,
+      license: { fileName: 'licenses.md' },
       sourcemap: buildSourceMaps ? 'hidden' : false,
       rollupOptions: {
         input: resolve(__dirname, 'src/main/index.ts'),
@@ -84,6 +86,7 @@ export default defineConfig({
       ...sourceMapPlugins(),
     ],
     build: {
+      minify: true,
       sourcemap: buildSourceMaps ? 'hidden' : false,
       rollupOptions: {
         input: resolve(__dirname, 'src/renderer/index.html'),

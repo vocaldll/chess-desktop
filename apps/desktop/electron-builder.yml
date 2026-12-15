@@ -9,6 +9,8 @@ directories:
 files:
   - out/**/*
   - package.json
+  # The build bundles every dependency into out.
+  - '!node_modules/**/*'
 
 win:
   artifactName: Chess-Desktop-Setup.${ext}
