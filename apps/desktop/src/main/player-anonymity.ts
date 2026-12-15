@@ -1,6 +1,7 @@
 import type { WebContents } from 'electron'
 import type { SiteId } from '../shared/sites'
 import { InsertedCss } from './inserted-css'
+import { runPageScript } from './page-scripts'
 import { type AnonymityAdapter, getSiteAdapter } from './site-adapters'
 import { SELF_MARKER } from './site-adapters/types'
 
@@ -296,14 +297,12 @@ export function applyPlayerAnonymity(
   const enabled = adapter.capabilities.playerAnonymity
   const anonymity = adapter.anonymity
 
-  contents
-    .executeJavaScript(
-      buildScript(anonymity)
-        .replace(OPPONENT_HIDDEN_TOKEN, String(enabled && opponentHidden))
-        .replace(RATINGS_HIDDEN_TOKEN, String(enabled && ratingsHidden)),
-      true,
-    )
-    .catch(() => null)
+  runPageScript(
+    contents,
+    buildScript(anonymity)
+      .replace(OPPONENT_HIDDEN_TOKEN, String(enabled && opponentHidden))
+      .replace(RATINGS_HIDDEN_TOKEN, String(enabled && ratingsHidden)),
+  )
 
   const css = [
     enabled && opponentHidden ? buildCSS(anonymity) : '',

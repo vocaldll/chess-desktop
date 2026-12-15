@@ -1,9 +1,12 @@
 <script lang="ts">
   import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right'
-  import CircleAlert from '@lucide/svelte/icons/circle-alert'
+  import Check from '@lucide/svelte/icons/check'
+  import Download from '@lucide/svelte/icons/download'
+  import LoaderCircle from '@lucide/svelte/icons/loader-circle'
   import Maximize from '@lucide/svelte/icons/maximize'
   import Pin from '@lucide/svelte/icons/pin'
   import PinOff from '@lucide/svelte/icons/pin-off'
+  import TriangleAlert from '@lucide/svelte/icons/triangle-alert'
   import Volume2 from '@lucide/svelte/icons/volume-2'
   import VolumeOff from '@lucide/svelte/icons/volume-off'
   import { fullscreen } from './fullscreen.svelte'
@@ -15,7 +18,10 @@
   const STROKE = 1.8
 
   const icons = {
-    'review-error': CircleAlert,
+    review: LoaderCircle,
+    error: TriangleAlert,
+    copied: Check,
+    saved: Download,
     fullscreen: Maximize,
     pin: Pin,
     'pin-off': PinOff,
@@ -37,6 +43,7 @@
 
     shown = current
     visible = true
+    if (current.icon === 'review') return
 
     const timer = setTimeout(() => {
       visible = false
@@ -59,7 +66,9 @@
       onclick={() => (visible = false)}
     >
       <span class="lead">
-        <Icon size={ICON} strokeWidth={STROKE} />
+        <span class="icon" class:spin={shown.icon === 'review'}>
+          <Icon size={ICON} strokeWidth={STROKE} />
+        </span>
         <span class="title">{shown.title}</span>
       </span>
 
@@ -82,15 +91,16 @@
     position: fixed;
     top: var(--cd-space-5);
     left: 50%;
-    z-index: 1500;
+    z-index: 5000;
     display: flex;
+    max-width: min(640px, calc(100vw - 48px));
     align-items: center;
     gap: var(--cd-space-3);
     padding: 10px var(--cd-space-4);
     border: 1px solid var(--cd-border);
-    border-radius: 999px;
-    background: var(--cd-surface);
-    box-shadow: var(--cd-shadow-modal);
+    border-radius: var(--cd-radius-lg);
+    background: var(--cd-surface-raised);
+    box-shadow: var(--cd-shadow-popover);
     font: inherit;
     white-space: nowrap;
     pointer-events: none;
@@ -113,14 +123,33 @@
 
   .lead {
     display: flex;
+    min-width: 0;
     align-items: center;
     gap: var(--cd-space-2);
     color: var(--cd-text);
   }
 
+  .icon {
+    display: flex;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .spin {
+      animation: spin 900ms linear infinite;
+    }
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
   .title {
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: var(--cd-font-size-sm);
-    font-weight: 600;
+    font-weight: var(--cd-font-weight-semibold);
   }
 
   .hint {

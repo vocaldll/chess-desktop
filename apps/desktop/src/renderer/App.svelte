@@ -11,17 +11,16 @@
   import { notices } from './lib/notices.svelte'
   import OnboardingTour from './lib/OnboardingTour.svelte'
   import { onboarding } from './lib/onboarding.svelte'
+  import { overlays } from './lib/overlays.svelte'
+  import ReleaseNotes from './lib/ReleaseNotes.svelte'
   import SettingsModal from './lib/SettingsModal.svelte'
+  import SignInHelp from './lib/SignInHelp.svelte'
   import SiteWebview from './lib/SiteWebview.svelte'
   import { settings } from './lib/settings.svelte'
   import Titlebar from './lib/Titlebar.svelte'
+  import { updates } from './lib/updates.svelte'
 
-  let settingsOpen = $state(false)
   let resolved = $state(false)
-
-  $effect(() => {
-    document.documentElement.dataset.theme = settings.current.theme
-  })
 
   $effect(() =>
     window.api.window.onFullscreenChange((value) => {
@@ -60,6 +59,8 @@
       }
     })
   )
+
+  $effect(() => window.api.notices.onShow(({ icon, title }) => notices.report(icon, title)))
 
   function changeZoom(direction: 1 | -1): void {
     const site = settings.current.activeSite
@@ -141,16 +142,42 @@
     })
   })
 
+  $effect(() => {
+    if (settings.loaded && settings.current.automaticUpdates && updates.checkResult?.status === 'available') {
+      updates.download()
+    }
+  })
+
   onMount(() => activeGame.connect())
+  onMount(() => window.api.webview.onSignInHelp((provider) => {
+    browser.signIn = provider
+  }))
 </script>
 
-<Titlebar onOpenSettings={() => (settingsOpen = true)} />
+<div class="workspace">
+  {#if resolved && !onboarding.pickingSite}
+    <Titlebar />
+  {/if}
 
-{#if resolved && !onboarding.pickingSite}
-  <SiteWebview />
-{/if}
+  {#if resolved && (!onboarding.pickingSite || onboarding.replaying)}
+    <SiteWebview />
+  {/if}
+</div>
 
-<SettingsModal open={settingsOpen} onClose={() => (settingsOpen = false)} />
+<SettingsModal open={overlays.settings && !onboarding.replaying} onClose={() => (overlays.settings = false)} />
 <OnboardingTour />
 <Notice />
 <CloseGameModal />
+{#if browser.signIn}
+  <SignInHelp provider={browser.signIn} onClose={() => (browser.signIn = null)} />
+{:else if resolved && updates.notes && !overlays.settings && !onboarding.active && !activeGame.playing}
+  <ReleaseNotes notes={updates.notes} onClose={() => (updates.notes = null)} />
+{/if}
+
+<style>
+  .workspace {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+</style>

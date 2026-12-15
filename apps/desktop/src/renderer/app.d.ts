@@ -7,6 +7,13 @@ declare global {
     api: DesktopApi
   }
 
+  interface Element {
+    setHTML(
+      html: string,
+      options?: { sanitizer?: { removeElements?: string[]; removeAttributes?: string[] } },
+    ): void
+  }
+
   namespace svelteHTML {
     interface IntrinsicElements {
       webview: {

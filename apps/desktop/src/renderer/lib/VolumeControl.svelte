@@ -2,7 +2,9 @@
   import Volume1 from '@lucide/svelte/icons/volume-1'
   import Volume2 from '@lucide/svelte/icons/volume-2'
   import VolumeX from '@lucide/svelte/icons/volume-x'
-  import { MAX_VOLUME, MIN_VOLUME } from '$shared/volume'
+  import { isVolumePercent, MAX_VOLUME, MIN_VOLUME } from '$shared/volume'
+  import chesscom from './chesscom-move.mp3?no-inline'
+  import lichess from './lichess-move.mp3?no-inline'
   import { anchor } from './onboarding.svelte'
   import { settings } from './settings.svelte'
 
@@ -11,8 +13,13 @@
   const STROKE = 1.8
   const HALF = 50
 
+  const sounds = { chesscom, lichess }
+  let sample: HTMLAudioElement | undefined
+  let lastPreview = -Infinity
+
   let volumeOpen = $state(false)
-  let level = $state(settings.current.volume)
+  let level = $state(settings.current.volume[settings.current.activeSite])
+  let levelSite = settings.current.activeSite
 
   const muted = $derived(settings.current.soundMuted)
   const silent = $derived(muted || level === MIN_VOLUME)
@@ -20,10 +27,11 @@
   const Icon = $derived(silent ? VolumeX : level < HALF ? Volume1 : Volume2)
 
   $effect(() => {
-    const stored = settings.current.volume
+    const { activeSite, volume } = settings.current
 
-    if (!volumeOpen) {
-      level = stored
+    if (!volumeOpen || activeSite !== levelSite) {
+      level = volume[activeSite]
+      levelSite = activeSite
     }
   })
 
@@ -45,19 +53,48 @@
     }
   })
 
+  function playMove(percent: number, dragging = false): void {
+    if (!percent) {
+      sample?.pause()
+      return
+    }
+
+    const now = performance.now()
+    if (dragging && now - lastPreview < 300) return
+    lastPreview = now
+    const src = sounds[settings.current.activeSite]
+    sample ??= new Audio()
+    if (sample.getAttribute('src') !== src) sample.src = src
+    sample.volume = percent / MAX_VOLUME
+    sample.currentTime = 0
+    void sample.play().catch(() => undefined)
+  }
+
   function preview(percent: number): void {
     window.api.audio.setVolume(percent)
+    playMove(percent, true)
   }
 
   function commit(percent: number): void {
-    settings.set('volume', percent)
+    if (performance.now() - lastPreview > 100) playMove(percent)
+    settings.setVolume(settings.current.activeSite, percent)
 
     if (muted && percent > MIN_VOLUME) {
       settings.set('soundMuted', false)
     }
   }
 
+  function applyPercentage(input: HTMLInputElement): void {
+    const percent = Number(input.value)
+    if (/^\d+$/.test(input.value) && isVolumePercent(percent) && percent !== level) {
+      level = percent
+      commit(level)
+    }
+    input.value = String(level)
+  }
+
   function toggleMute(): void {
+    playMove(muted ? level : 0)
     settings.set('soundMuted', !muted)
   }
 </script>
@@ -109,7 +146,24 @@
         onchange={(event) => commit(Number(event.currentTarget.value))}
       />
 
-      <span class="value">{level}%</span>
+      <label class="value">
+        <input
+          type="text"
+          inputmode="numeric"
+          aria-label="Volume percentage"
+          title="Enter a volume from 0 to 100"
+          value={level}
+          onfocus={(event) => event.currentTarget.select()}
+          onblur={(event) => applyPercentage(event.currentTarget)}
+          onkeydown={(event) => {
+            if (event.key === 'Escape') {
+              event.stopPropagation()
+              event.currentTarget.value = String(level)
+            }
+            if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur()
+          }}
+        />%
+      </label>
     </div>
   {/if}
 </div>
@@ -125,7 +179,7 @@
   .btn {
     display: grid;
     place-items: center;
-    width: 34px;
+    width: 28px;
     height: 28px;
     padding: 0;
     border: 0;
@@ -144,7 +198,7 @@
   }
 
   .btn:focus-visible {
-    outline: 2px solid var(--cd-accent);
+    outline: 2px solid var(--cd-focus-ring);
     outline-offset: -2px;
   }
 
@@ -167,10 +221,10 @@
     display: flex;
     align-items: center;
     gap: var(--cd-space-2);
-    width: 208px;
+    width: 236px;
     padding: 8px 10px;
     border: 1px solid var(--cd-border);
-    border-radius: var(--cd-radius);
+    border-radius: var(--cd-radius-lg);
     background: var(--cd-surface-raised);
     box-shadow: var(--cd-shadow-popover);
     animation: popover-in 120ms ease;
@@ -199,16 +253,16 @@
   }
 
   .mute:focus-visible {
-    outline: 2px solid var(--cd-accent);
+    outline: 2px solid var(--cd-focus-ring);
     outline-offset: -2px;
   }
 
   .slider {
     flex: 1;
     min-width: 0;
-    height: 4px;
+    height: 6px;
     margin: 0;
-    border-radius: 999px;
+    border-radius: var(--cd-radius-pill);
     background: linear-gradient(
       to right,
       var(--cd-accent) 0 var(--fill),
@@ -227,22 +281,48 @@
     width: 12px;
     height: 12px;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--cd-radius-pill);
     background: var(--cd-accent);
     appearance: none;
     cursor: pointer;
   }
 
   .slider:focus-visible {
-    outline: 2px solid var(--cd-accent);
+    outline: 2px solid var(--cd-focus-ring);
     outline-offset: 4px;
   }
 
   .value {
     flex: none;
-    width: 34px;
+    display: flex;
+    align-items: center;
+    cursor: text;
+    padding: 3px 4px;
+    border-radius: var(--cd-radius-sm);
     color: var(--cd-text-muted);
     font-size: var(--cd-font-size-sm);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .value:hover,
+  .value:focus-within {
+    color: var(--cd-text);
+    background: var(--cd-surface-hover);
+  }
+
+  .value:focus-within {
+    outline: 1px solid var(--cd-focus-ring);
+  }
+
+  .value input {
+    width: 3.5ch;
+    padding: 0;
+    border: 0;
+    outline: none;
+    color: inherit;
+    background: transparent;
+    font: inherit;
     font-variant-numeric: tabular-nums;
     text-align: right;
   }

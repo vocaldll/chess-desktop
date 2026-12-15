@@ -58,21 +58,22 @@ describe('settings IPC', () => {
   })
 
   it('rejects invalid values for known settings', () => {
-    expect(() => handler(IPC.settings.set)({}, 'volume', 101)).toThrow(
+    expect(() => handler(IPC.settings.set)({}, 'volume', { chesscom: 101, lichess: 50 })).toThrow(
       'Invalid value for setting: volume',
     )
     expect(mocks.setSetting).not.toHaveBeenCalled()
   })
 
   it('persists valid settings and applies the resulting state', () => {
-    const updated = { ...defaultSettings, volume: 40 }
+    const volume = { chesscom: 40, lichess: 70 }
+    const updated = { ...defaultSettings, volume }
     const window = { id: 'window' }
     mocks.setSetting.mockReturnValue(updated)
     mocks.handle.mockClear()
     registerSettingsIpc(mocks, () => window as never)
 
-    expect(handler(IPC.settings.set)({}, 'volume', 40)).toBe(updated)
-    expect(mocks.setSetting).toHaveBeenCalledWith('volume', 40)
+    expect(handler(IPC.settings.set)({}, 'volume', volume)).toBe(updated)
+    expect(mocks.setSetting).toHaveBeenCalledWith('volume', volume)
     expect(mocks.applySetting).toHaveBeenCalledWith(window, updated, 'volume')
     expect(mocks.setErrorReportingEnabled).not.toHaveBeenCalled()
   })

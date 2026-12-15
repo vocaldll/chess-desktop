@@ -74,6 +74,16 @@ describe('supporting IPC services', () => {
     expect(mocks.openExternal).toHaveBeenCalledWith('https://github.com/vocaldll/chess-desktop')
   })
 
+  it('opens only the fixed Chess.com help and account destinations', () => {
+    registerLinksIpc(mocks)
+    registered(mocks.on, IPC.links.signInGuide)({}, 'https://example.com')
+    expect(mocks.openExternal).toHaveBeenCalledWith(
+      expect.stringMatching(/^https:\/\/support\.chess\.com\/en\/articles\/15905869-/),
+    )
+    registered(mocks.on, IPC.links.accountSettings)({}, 'https://example.com')
+    expect(mocks.openExternal).toHaveBeenLastCalledWith('https://www.chess.com/settings/account')
+  })
+
   it('validates and imports review PGNs', async () => {
     const pgn = '[Event "Live Chess"]\n[Result "1-0"]\n\n1. e4 e5 1-0'
     const url = 'https://lichess.org/AbCd1234'

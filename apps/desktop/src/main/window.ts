@@ -1,11 +1,19 @@
 import { join } from 'node:path'
-import { backgroundColors } from '@chess-desktop/tokens'
-import { app, BrowserWindow, type IpcMainEvent, ipcMain, type Rectangle, screen } from 'electron'
+import {
+  app,
+  autoUpdater,
+  BrowserWindow,
+  type IpcMainEvent,
+  ipcMain,
+  nativeTheme,
+  type Rectangle,
+  screen,
+} from 'electron'
 import { IPC } from '../shared/ipc-channels'
+import { slateTheme } from '../shared/theme'
+import { confirmLeavingGame } from './close-confirmation'
 import { isAppRenderer } from './ipc/renderer'
-import { getSettings, getWindowBounds, setWindowBounds } from './store'
-import { applyTheme } from './theme'
-import { hasOngoingGame } from './webview'
+import { getSettings, getWindowBounds, minimumWindowSize, setWindowBounds } from './store'
 
 function developmentIcon(): string | undefined {
   return app.isPackaged ? undefined : join(__dirname, '../../resources/icon.ico')
@@ -43,17 +51,17 @@ function resolveBounds(): Rectangle {
 export function createMainWindow(): BrowserWindow {
   const bounds = resolveBounds()
   const wasMaximized = getWindowBounds().isMaximized
-  const { theme } = getSettings()
-  applyTheme(theme)
+  nativeTheme.themeSource = slateTheme.colorScheme
 
   const window = new BrowserWindow({
     ...bounds,
-    minWidth: 800,
-    minHeight: 600,
+    minWidth: Math.min(minimumWindowSize.width, bounds.width),
+    minHeight: Math.min(minimumWindowSize.height, bounds.height),
     show: false,
     frame: false,
     titleBarStyle: 'hidden',
-    backgroundColor: backgroundColors[theme],
+    backgroundColor: slateTheme.colors.background,
+    accentColor: slateTheme.colors.border,
     icon: developmentIcon(),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -93,18 +101,11 @@ export function createMainWindow(): BrowserWindow {
     window.webContents.send(IPC.window.fullscreenChanged, false)
   })
 
-  let confirmingClose = false
-  let awaitingCloseResponse = false
   let closeConfirmed = false
   let restarting = false
 
   const restart = (event: IpcMainEvent): void => {
-    if (
-      !isAppRenderer(event, window) ||
-      confirmingClose ||
-      awaitingCloseResponse ||
-      closeConfirmed
-    ) {
+    if (!isAppRenderer(event, window) || closeConfirmed) {
       return
     }
 
@@ -112,24 +113,16 @@ export function createMainWindow(): BrowserWindow {
     window.close()
   }
 
-  const respondToClose = (event: IpcMainEvent, confirmed: unknown): void => {
-    if (!isAppRenderer(event, window) || !awaitingCloseResponse || typeof confirmed !== 'boolean') {
-      return
-    }
-
-    awaitingCloseResponse = false
-    restarting = restarting && confirmed
-    if (confirmed) {
-      closeConfirmed = true
-      window.close()
-    }
+  // The installer is already running by now and would close the app during a second confirmation.
+  const closeForUpdate = (): void => {
+    closeConfirmed = true
   }
 
-  ipcMain.on(IPC.window.respondToClose, respondToClose)
   ipcMain.on(IPC.window.restart, restart)
+  autoUpdater.on('before-quit-for-update', closeForUpdate)
   window.once('closed', () => {
-    ipcMain.removeListener(IPC.window.respondToClose, respondToClose)
     ipcMain.removeListener(IPC.window.restart, restart)
+    autoUpdater.removeListener('before-quit-for-update', closeForUpdate)
     if (restarting) {
       app.relaunch()
     }
@@ -138,28 +131,21 @@ export function createMainWindow(): BrowserWindow {
   window.on('close', async (event) => {
     if (!closeConfirmed) {
       event.preventDefault()
-      if (confirmingClose || awaitingCloseResponse) {
+
+      try {
+        closeConfirmed = await confirmLeavingGame(window)
+      } catch (error) {
+        console.error('Failed to confirm window close:', error)
+      }
+
+      if (window.isDestroyed()) {
         return
       }
 
-      confirmingClose = true
-      try {
-        const playing = await hasOngoingGame()
-        if (window.isDestroyed()) {
-          return
-        }
-        if (playing) {
-          awaitingCloseResponse = true
-          window.webContents.send(IPC.window.closeRequested)
-        } else {
-          closeConfirmed = true
-          window.close()
-        }
-      } catch (error) {
+      if (closeConfirmed) {
+        window.close()
+      } else {
         restarting = false
-        console.error('Failed to confirm window close:', error)
-      } finally {
-        confirmingClose = false
       }
       return
     }

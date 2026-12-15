@@ -1,5 +1,6 @@
 import type { WebContents } from 'electron'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { SITES } from '../shared/sites'
 
 const mocks = vi.hoisted(() => ({
   appOn: vi.fn(),
@@ -14,6 +15,10 @@ const mocks = vi.hoisted(() => ({
   rejectCookieBanners: vi.fn(),
   updatePresenceLocation: vi.fn(),
   probeGameRole: vi.fn(),
+  probeOwnTurn: vi.fn(),
+  probeGameMode: vi.fn(),
+  showGameNotification: vi.fn(),
+  clearGameAlerts: vi.fn(),
   updatePlayingState: vi.fn(),
 }))
 
@@ -31,7 +36,15 @@ vi.mock('./audio', () => ({ applyVolume: mocks.applyVolume }))
 vi.mock('./chat-visibility', () => ({ applyChatVisibility: mocks.applyChatVisibility }))
 vi.mock('./consent', () => ({ rejectCookieBanners: mocks.rejectCookieBanners }))
 vi.mock('./discord', () => ({ updatePresenceLocation: mocks.updatePresenceLocation }))
-vi.mock('./game-role', () => ({ probeGameRole: mocks.probeGameRole }))
+vi.mock('./game-role', () => ({
+  probeGameRole: mocks.probeGameRole,
+  probeOwnTurn: mocks.probeOwnTurn,
+  probeGameMode: mocks.probeGameMode,
+}))
+vi.mock('./game-alerts', () => ({
+  showGameNotification: mocks.showGameNotification,
+  clearGameAlerts: mocks.clearGameAlerts,
+}))
 vi.mock('./keep-awake', () => ({ updatePlayingState: mocks.updatePlayingState }))
 vi.mock('./player-anonymity', () => ({ applyPlayerAnonymity: mocks.applyPlayerAnonymity }))
 vi.mock('./numbered-arrows', () => ({ applyNumberedArrows: mocks.applyNumberedArrows }))
@@ -41,10 +54,8 @@ type Handler = (...args: unknown[]) => void
 
 class FakeContents {
   readonly handlers = new Map<string, Handler[]>()
-  userAgent = ''
-  readonly setUserAgent = vi.fn((value: string) => {
-    this.userAgent = value
-  })
+  readonly setUserAgent = vi.fn()
+  readonly isLoadingMainFrame = vi.fn().mockReturnValue(false)
   readonly setAudioMuted = vi.fn()
   readonly setWindowOpenHandler = vi.fn()
   readonly setZoomFactor = vi.fn()
@@ -70,10 +81,6 @@ class FakeContents {
     return this.url
   }
 
-  getUserAgent(): string {
-    return this.userAgent
-  }
-
   on(event: string, handler: Handler): this {
     const handlers = this.handlers.get(event) ?? []
     handlers.push(handler)
@@ -90,7 +97,13 @@ class FakeContents {
 
 async function configure(contents: FakeContents, send = vi.fn()) {
   const webview = await import('./webview')
-  const window = { webContents: { send } }
+  const window = {
+    webContents: { send },
+    isFocused: vi.fn().mockReturnValue(true),
+    isDestroyed: vi.fn().mockReturnValue(false),
+    flashFrame: vi.fn(),
+    on: vi.fn(),
+  }
   webview.registerWebviewHandling(() => window as never)
 
   const created = mocks.appOn.mock.calls.find(([event]) => event === 'web-contents-created')?.[1]
@@ -99,8 +112,10 @@ async function configure(contents: FakeContents, send = vi.fn()) {
   }
 
   created({}, contents as unknown as WebContents)
-  return { send, webview }
+  return { send, webview, window }
 }
+
+Object.defineProperty(process.versions, 'chrome', { value: '156.0.8078.129' })
 
 describe('webview event scoping', () => {
   beforeEach(() => {
@@ -115,10 +130,21 @@ describe('webview event scoping', () => {
       hideRatings: true,
       numberedArrows: true,
       reviewOnLichess: true,
-      volume: 100,
+      volume: { chesscom: 100, lichess: 60 },
       zoom: { chesscom: 100, lichess: 100 },
     })
     mocks.probeGameRole.mockResolvedValue('unknown')
+    mocks.probeOwnTurn.mockResolvedValue(false)
+    mocks.probeGameMode.mockResolvedValue('Blitz 5+5')
+  })
+
+  it('reports only the major browser version, like Chrome', async () => {
+    const contents = new FakeContents()
+    await configure(contents)
+
+    expect(contents.setUserAgent).toHaveBeenCalledWith(
+      expect.stringMatching(/ Chrome\/156\.0\.0\.0 Safari\/537\.36$/),
+    )
   })
 
   it('forwards only current main-frame load failures', async () => {
@@ -150,6 +176,20 @@ describe('webview event scoping', () => {
     expect(await webview.hasOngoingGame()).toBe(false)
     mocks.probeGameRole.mockResolvedValue('spectating')
     expect(await webview.hasOngoingGame()).toBe(false)
+  })
+
+  it('keeps an unresolved or live background game until it is safe to release', async () => {
+    const contents = new FakeContents()
+    contents.url = 'https://www.chess.com/game/live/123456'
+    const { webview } = await configure(contents)
+    mocks.getSettings.mockReturnValue({ activeSite: 'lichess' })
+    mocks.probeGameRole
+      .mockResolvedValueOnce('unknown')
+      .mockResolvedValueOnce('playing')
+      .mockResolvedValueOnce('finished')
+    expect(await webview.canUnloadSite('chesscom')).toBe(false)
+    expect(await webview.canUnloadSite('chesscom')).toBe(false)
+    expect(await webview.canUnloadSite('chesscom')).toBe(true)
   })
 
   it('does not probe destroyed webviews when checking ongoing games', async () => {
@@ -210,7 +250,7 @@ describe('webview event scoping', () => {
       hideRatings: true,
       numberedArrows: true,
       reviewOnLichess: true,
-      volume: 100,
+      volume: { chesscom: 100, lichess: 60 },
       zoom: { chesscom: 100, lichess: 100 },
     }
     mocks.getSettings.mockReturnValue(settings)
@@ -227,6 +267,11 @@ describe('webview event scoping', () => {
     settings.activeSite = 'lichess'
     webview.activateSite({ webContents: { send } } as never)
     expect(webview.getSiteWebContents()).toBe(lichess)
+
+    chesscom.emit('dom-ready')
+    lichess.emit('dom-ready')
+    expect(mocks.applyVolume).toHaveBeenCalledWith(chesscom, 100)
+    expect(mocks.applyVolume).toHaveBeenCalledWith(lichess, 60)
 
     send.mockClear()
     chesscom.emit('did-start-loading')
@@ -259,6 +304,13 @@ describe('webview event scoping', () => {
     params.src = 'https://www.chess.com/puzzles'
     host.emit('will-attach-webview', {}, preferences, params)
     expect(params.src).toBe('https://www.chess.com/puzzles')
+
+    preferences.partition = SITES.lichess.partition
+    host.emit('will-attach-webview', {}, preferences, params)
+    expect(params.src).toBe(SITES.lichess.startUrl)
+    params.src = 'https://lichess.org/training'
+    host.emit('will-attach-webview', {}, preferences, params)
+    expect(params.src).toBe('https://lichess.org/training')
   })
 
   it('keeps same-site popups internal and sends external URLs to the browser', async () => {
@@ -339,6 +391,157 @@ describe('webview event scoping', () => {
     contents.emit('destroyed')
   })
 
+  it('keeps tracking a game after switching sites until it ends', async () => {
+    vi.useFakeTimers()
+    try {
+      const settings = { ...mocks.getSettings(), activeSite: 'chesscom' }
+      mocks.getSettings.mockReturnValue(settings)
+      const chesscom = new FakeContents()
+      const lichess = new FakeContents()
+      chesscom.url = 'https://www.chess.com/game/123'
+      lichess.url = 'https://lichess.org/'
+      const { webview, send, window } = await configure(chesscom)
+      await configure(lichess, send)
+
+      mocks.probeGameRole.mockResolvedValue('playing')
+      chesscom.emit('did-navigate', {}, chesscom.url)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(mocks.updatePlayingState).toHaveBeenLastCalledWith(true)
+
+      settings.activeSite = 'lichess'
+      webview.activateSite(window as never)
+      lichess.emit('did-navigate', {}, 'https://lichess.org/training')
+      expect(mocks.updatePlayingState).toHaveBeenLastCalledWith(true)
+      expect(mocks.updatePresenceLocation).toHaveBeenLastCalledWith(
+        'lichess',
+        'https://lichess.org/training',
+        'unknown',
+      )
+
+      mocks.probeGameRole.mockResolvedValue('finished')
+      await vi.advanceTimersByTimeAsync(6_000)
+      expect(mocks.updatePlayingState).toHaveBeenLastCalledWith(false)
+      expect(mocks.updatePresenceLocation).not.toHaveBeenCalledWith(
+        'chesscom',
+        chesscom.url,
+        'finished',
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  describe('game alerts', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+      mocks.getSettings.mockReturnValue({ ...mocks.getSettings(), notificationsEnabled: true })
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    async function startGame(focused: boolean, url = 'https://www.chess.com/game/123') {
+      const contents = new FakeContents()
+      contents.url = url
+      mocks.probeGameRole.mockResolvedValue('playing')
+      const { webview, window } = await configure(contents)
+      window.isFocused.mockReturnValue(focused)
+      webview.registerGameAlerts(window as never)
+      contents.emit('did-navigate', {}, contents.url)
+      await vi.advanceTimersByTimeAsync(0)
+      const leave = async () => {
+        window.isFocused.mockReturnValue(false)
+        window.on.mock.calls.find(([event]) => event === 'blur')?.[1]()
+        await vi.advanceTimersByTimeAsync(0)
+      }
+      return { window, leave }
+    }
+
+    it('flashes and announces a game that starts in the background', async () => {
+      const { window } = await startGame(false)
+      expect(window.flashFrame).toHaveBeenCalledExactlyOnceWith(true)
+      expect(mocks.showGameNotification).toHaveBeenCalledExactlyOnceWith(
+        window,
+        'chesscom',
+        'start',
+        'Blitz 5+5',
+      )
+    })
+
+    it('announces a game on the site that is not on screen', async () => {
+      mocks.getSettings.mockReturnValue({ ...mocks.getSettings(), activeSite: 'lichess' })
+      await startGame(true)
+      expect(mocks.showGameNotification).toHaveBeenCalledOnce()
+    })
+
+    it('stays quiet while the window is focused', async () => {
+      const { window } = await startGame(true)
+      mocks.probeOwnTurn.mockResolvedValue(true)
+      await vi.advanceTimersByTimeAsync(3_000)
+      expect(window.flashFrame).not.toHaveBeenCalled()
+      expect(mocks.showGameNotification).not.toHaveBeenCalled()
+    })
+
+    it('flashes once each time the opponent moves', async () => {
+      const { window, leave } = await startGame(true)
+      await leave()
+      mocks.probeOwnTurn.mockResolvedValue(true)
+      await vi.advanceTimersByTimeAsync(9_000)
+      expect(window.flashFrame).toHaveBeenCalledExactlyOnceWith(true)
+      expect(mocks.showGameNotification).not.toHaveBeenCalled()
+    })
+
+    it('notifies about moves but not game starts when only moves are enabled', async () => {
+      mocks.getSettings.mockReturnValue({
+        ...mocks.getSettings(),
+        notificationsEnabled: false,
+        moveNotifications: true,
+      })
+      const { window } = await startGame(false)
+      expect(mocks.showGameNotification).not.toHaveBeenCalled()
+      mocks.probeOwnTurn.mockResolvedValue(true)
+      await vi.advanceTimersByTimeAsync(3_000)
+      expect(mocks.showGameNotification).toHaveBeenCalledExactlyOnceWith(
+        window,
+        'chesscom',
+        'move',
+        'Blitz 5+5',
+      )
+    })
+
+    it('notices a reply to a move made just before leaving', async () => {
+      mocks.probeOwnTurn.mockResolvedValue(true)
+      const { window, leave } = await startGame(true)
+      mocks.probeOwnTurn.mockResolvedValue(false)
+      await leave()
+      mocks.probeOwnTurn.mockResolvedValue(true)
+      await vi.advanceTimersByTimeAsync(3_000)
+      expect(window.flashFrame).toHaveBeenCalledExactlyOnceWith(true)
+    })
+
+    it('does not flash for a turn that was already visible', async () => {
+      mocks.probeOwnTurn.mockResolvedValue(true)
+      const { window, leave } = await startGame(true)
+      await leave()
+      await vi.advanceTimersByTimeAsync(6_000)
+      expect(window.flashFrame).not.toHaveBeenCalled()
+    })
+
+    it('stays quiet when both notification settings are off', async () => {
+      mocks.getSettings.mockReturnValue({ ...mocks.getSettings(), notificationsEnabled: false })
+      const { window } = await startGame(false)
+      expect(window.flashFrame).not.toHaveBeenCalled()
+      expect(mocks.showGameNotification).not.toHaveBeenCalled()
+    })
+
+    it('clears alerts when the window is focused', async () => {
+      const { window } = await startGame(false)
+      window.on.mock.calls.find(([event]) => event === 'focus')?.[1]()
+      expect(mocks.clearGameAlerts).toHaveBeenCalledExactlyOnceWith(window)
+    })
+  })
+
   it('keeps imported Lichess boards in the reviewing state without probing', async () => {
     const contents = new FakeContents()
     contents.url = 'https://lichess.org/Ab12Cd34'
@@ -360,37 +563,30 @@ describe('webview event scoping', () => {
     expect(mocks.probeGameRole).not.toHaveBeenCalled()
   })
 
-  it('keeps Google sign-in in the app as Firefox without injecting site scripts', async () => {
+  it.each([
+    ['/login/google', 'Google'],
+    ['/login-facebook', 'Facebook'],
+    ['/login/apple/?next=/play', 'Apple'],
+  ])('shows login help for %s without leaving Chess.com', async (path, provider) => {
     const contents = new FakeContents()
-    await configure(contents)
-    const googleUrl = 'https://accounts.google.com/o/oauth2/v2/auth?client_id=chess'
+    const { send } = await configure(contents)
+    const url = new URL(path, contents.url).href
     const event = { preventDefault: vi.fn() }
-
-    contents.emit('will-navigate', event, googleUrl)
-    expect(event.preventDefault).not.toHaveBeenCalled()
+    contents.emit('will-navigate', event, url)
+    expect(event.preventDefault).toHaveBeenCalledOnce()
+    expect(send).toHaveBeenCalledWith('webview:sign-in-help', provider)
+    const popup = contents.setWindowOpenHandler.mock.calls[0][0]
+    expect(popup({ url })).toEqual({ action: 'deny' })
+    expect(send).toHaveBeenCalledTimes(2)
+    expect(contents.loadURL).not.toHaveBeenCalled()
     expect(mocks.openExternal).not.toHaveBeenCalled()
-
-    contents.emit('did-start-navigation', {
-      url: googleUrl,
-      isMainFrame: true,
-      isSameDocument: false,
-    })
-    expect(contents.userAgent).toContain('Firefox/')
-
-    contents.url = googleUrl
-    contents.emit('dom-ready')
-    expect(mocks.applyChatVisibility).not.toHaveBeenCalled()
-    expect(mocks.rejectCookieBanners).not.toHaveBeenCalled()
-
-    contents.emit('did-start-navigation', {
-      url: 'https://www.chess.com/login/google/redirect?code=abc',
-      isMainFrame: true,
-      isSameDocument: false,
-    })
-    expect(contents.userAgent).toContain('Chrome/')
   })
 
   it.each([
+    ['https://accounts.google.com/', true],
+    ['https://chess.com/login/google', true],
+    ['https://www.chess.com/login/google/redirect', false],
+    ['https://www.chess.com/login', false],
     ['https://example.com/', true],
     ['https://lichess.org/', true],
     ['http://www.chess.com/', true],
@@ -403,25 +599,5 @@ describe('webview event scoping', () => {
     expect(event.preventDefault).toHaveBeenCalledTimes(blocked ? 1 : 0)
     expect(contents.loadURL).not.toHaveBeenCalled()
     expect(mocks.openExternal).not.toHaveBeenCalled()
-  })
-
-  it('restarts redirects that cross into Google sign-in under the matching user agent', async () => {
-    const contents = new FakeContents()
-    await configure(contents)
-    const googleUrl = 'https://accounts.google.com/o/oauth2/v2/auth?client_id=chess'
-    const crossing = { url: googleUrl, isMainFrame: true, preventDefault: vi.fn() }
-
-    contents.emit('will-redirect', crossing)
-    expect(crossing.preventDefault).toHaveBeenCalledOnce()
-    expect(contents.loadURL).toHaveBeenCalledWith(googleUrl)
-
-    contents.emit('did-start-navigation', {
-      url: googleUrl,
-      isMainFrame: true,
-      isSameDocument: false,
-    })
-    const withinGoogle = { url: googleUrl, isMainFrame: true, preventDefault: vi.fn() }
-    contents.emit('will-redirect', withinGoogle)
-    expect(withinGoogle.preventDefault).not.toHaveBeenCalled()
   })
 })

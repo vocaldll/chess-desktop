@@ -160,7 +160,7 @@
     gap: var(--cd-space-1);
     padding: var(--cd-space-1) var(--cd-space-2) var(--cd-space-1) var(--cd-space-4);
     border: 1px solid var(--cd-border);
-    border-radius: 999px;
+    border-radius: var(--cd-radius-lg);
     background: var(--cd-surface);
     box-shadow: var(--cd-shadow-popover);
     animation: find-in 160ms ease;
@@ -235,7 +235,7 @@
   }
 
   .icon:focus-visible {
-    outline: 2px solid var(--cd-accent);
+    outline: 2px solid var(--cd-focus-ring);
     outline-offset: -2px;
   }
 

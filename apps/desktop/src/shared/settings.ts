@@ -1,14 +1,13 @@
 import { coerceShortcutOverrides, isShortcutOverrides, type ShortcutOverrides } from './shortcuts'
 import { DEFAULT_SITE, isSiteId, type SiteId } from './sites'
-import { DEFAULT_THEME, isTheme, type Theme } from './theme'
-import { DEFAULT_VOLUME, isVolumePercent } from './volume'
+import { coerceSiteVolume, isSiteVolume, type SiteVolume } from './volume'
 import { coerceSiteZoom, isSiteZoom, type SiteZoom } from './zoom'
 
 export interface Settings {
   activeSite: SiteId
-  theme: Theme
   soundMuted: boolean
-  volume: number
+  volume: SiteVolume
+  keepSitesLoaded: boolean
   hardwareAcceleration: boolean
   alwaysOnTop: boolean
   hideChat: boolean
@@ -16,7 +15,10 @@ export interface Settings {
   hideRatings: boolean
   numberedArrows: boolean
   reviewOnLichess: boolean
+  shortcutMessages: boolean
+  automaticUpdates: boolean
   notificationsEnabled: boolean
+  moveNotifications: boolean
   discordRpcEnabled: boolean
   anonymousErrorReporting: boolean
   onboardingCompleted: boolean
@@ -26,9 +28,9 @@ export interface Settings {
 
 export const defaultSettings: Settings = {
   activeSite: DEFAULT_SITE,
-  theme: DEFAULT_THEME,
   soundMuted: false,
-  volume: DEFAULT_VOLUME,
+  volume: coerceSiteVolume(null),
+  keepSitesLoaded: true,
   hardwareAcceleration: true,
   alwaysOnTop: false,
   hideChat: false,
@@ -36,7 +38,10 @@ export const defaultSettings: Settings = {
   hideRatings: false,
   numberedArrows: false,
   reviewOnLichess: true,
+  shortcutMessages: true,
+  automaticUpdates: true,
   notificationsEnabled: true,
+  moveNotifications: false,
   discordRpcEnabled: false,
   anonymousErrorReporting: true,
   onboardingCompleted: false,
@@ -58,16 +63,12 @@ export function isValidSettingValue<K extends SettingKey>(
     return isSiteId(value)
   }
 
-  if (key === 'theme') {
-    return isTheme(value)
-  }
-
   if (key === 'zoom') {
     return isSiteZoom(value)
   }
 
   if (key === 'volume') {
-    return isVolumePercent(value)
+    return isSiteVolume(value)
   }
 
   if (key === 'shortcutOverrides') {
@@ -88,6 +89,7 @@ export function coerceSettings(raw: unknown): Settings {
     }
   }
 
+  result.volume = coerceSiteVolume(source.volume)
   result.zoom = coerceSiteZoom(source.zoom)
   result.shortcutOverrides = coerceShortcutOverrides(source.shortcutOverrides)
 

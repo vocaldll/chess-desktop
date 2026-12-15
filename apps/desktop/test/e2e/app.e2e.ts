@@ -2,6 +2,7 @@ import { $, browser, expect } from '@wdio/globals'
 
 interface TestSettings {
   activeSite: string
+  anonymousErrorReporting: boolean
   onboardingCompleted: boolean
   shortcutOverrides: Record<
     string,
@@ -22,17 +23,43 @@ async function readSettings(): Promise<TestSettings> {
 }
 
 describe('Chess Desktop', () => {
+  it('asks sites not to sell or share personal data', async () => {
+    const enabled = await browser.execute(
+      () => (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl,
+    )
+    expect(enabled).toBe(true)
+  })
+
   it('completes onboarding and restores the selected site after a reload', async () => {
     const welcome = $('[role="dialog"][aria-label="Welcome"]')
     await expect(welcome).toBeDisplayed()
     await expect($('h2=Where do you play?')).toBeDisplayed()
-    await expect($('aria/Settings')).toBeDisplayed()
-    await expect($('aria/Back')).toBeDisabled()
+    await expect($('.titlebar')).not.toExist()
+    const welcomeText = await $('.welcome p').getText()
     await expect($('.crash-consent input')).toBeSelected()
 
     await $('.welcome .choice:nth-child(2)').click()
     await expect($('h2=Switch sites anytime')).toBeDisplayed()
-    await $('.card .skip').click()
+    await expect($('aria/Settings')).toBeDisplayed()
+    await expect($('.titlebar [aria-label="Back"]')).toBeDisabled()
+    await $('.card').$('button=Next').click()
+    await expect($('h2=Jump straight to a page')).toBeDisplayed()
+    await browser.waitUntil(
+      () =>
+        browser.execute(() => {
+          const spot = document.querySelector('.spotlight')?.getBoundingClientRect()
+          const bar = document.querySelector('.urlbar')?.getBoundingClientRect()
+          const switcher = document.querySelector('.switcher')?.getBoundingClientRect()
+          return (
+            !!spot && !!bar && !!switcher && spot.left >= switcher.right && spot.right >= bar.right
+          )
+        }),
+      {
+        timeoutMsg:
+          'Address spotlight should span the URL and its actions, excluding the site switcher',
+      },
+    )
+    await $('.card').$('button=Skip').click()
     await welcome.waitForExist({ reverse: true })
 
     await browser.waitUntil(async () => {
@@ -44,11 +71,11 @@ describe('Chess Desktop', () => {
     await expect(address).toHaveValue('https://lichess.org/')
 
     const dragGap = await browser.execute(() => {
-      const reload = document.querySelector('.titlebar [aria-label="Reload"]')
+      const home = document.querySelector('.titlebar [aria-label="Home"]')
       const address = document.querySelector('.omnibox')
-      if (!reload || !address) throw new Error('Missing titlebar controls')
+      if (!home || !address) throw new Error('Missing titlebar controls')
 
-      const button = reload.getBoundingClientRect()
+      const button = home.getBoundingClientRect()
       const x = (button.right + address.getBoundingClientRect().left) / 2
       const gap = document.elementFromPoint(x, button.top + button.height / 2)
       return gap && getComputedStyle(gap).getPropertyValue('-webkit-app-region')
@@ -58,7 +85,7 @@ describe('Chess Desktop', () => {
     await browser.electron.execute((electron) => {
       const window = electron.BrowserWindow.getAllWindows()[0]
       window?.unmaximize()
-      window?.setSize(800, 600)
+      window?.setSize(1024, 720)
     })
 
     const titlebarLayout = await browser.execute(() => {
@@ -78,24 +105,28 @@ describe('Chess Desktop', () => {
     await $('aria/Settings').click()
     const settingsDialog = $('[role="dialog"][aria-label="Settings"]')
     await expect(settingsDialog).toBeDisplayed()
+    await $('.titlebar [aria-label="Settings"]').click()
+    await expect(settingsDialog).not.toExist()
+    await $('.titlebar [aria-label="Settings"]').click()
+    await $('aria/Address').click()
+    await expect(settingsDialog).not.toExist()
+    await $('.titlebar [aria-label="Settings"]').click()
     const settingsLayout = await browser.execute(() => {
       const body = document.querySelector<HTMLElement>('.settings-body')
-      const grids = Array.from(document.querySelectorAll<HTMLElement>('.settings-section-grid'))
-      if (!body || grids.length === 0) {
+      if (!body) {
         throw new Error('Settings layout not found')
       }
 
       return {
         clientHeight: body.clientHeight,
-        columnCounts: grids.map(
-          (grid) => getComputedStyle(grid).gridTemplateColumns.split(' ').length,
-        ),
+        columns: getComputedStyle(body).gridTemplateColumns.split(' ').length,
         scrollHeight: body.scrollHeight,
       }
     })
-    expect(settingsLayout.columnCounts).toEqual([2, 2, 2, 2])
+    expect(settingsLayout.columns).toBe(2)
     expect(settingsLayout.scrollHeight).toBeLessThanOrEqual(settingsLayout.clientHeight)
     await expect(settingsDialog.$('aria/Keyboard shortcuts')).toBeDisplayed()
+    await expect(settingsDialog.$('input[aria-label="Keep both sites loaded"]')).toBeSelected()
     await expect(
       settingsDialog.$('input[aria-label="Send anonymous crash reports"]'),
     ).toBeSelected()
@@ -121,6 +152,49 @@ describe('Chess Desktop', () => {
       'Discord status detection is still being tested and may sometimes be inaccurate.',
     )
 
+    const automatic = settingsDialog.$('input[aria-label="Automatic updates"]')
+    const simulate = settingsDialog.$('input[aria-label="Simulate update"]')
+    const update = settingsDialog.$('.update-check')
+    const titleUpdate = $('.titlebar .update-check')
+    await automatic.click()
+    await expect(automatic).not.toBeSelected()
+    await simulate.click()
+    await expect(update).toHaveText('Download update')
+    await expect(titleUpdate).toHaveText('Download update')
+    await update.click()
+    await expect(update).toBeDisabled()
+    await expect(titleUpdate).toHaveText('Downloading…')
+    await expect(update).toHaveText('Restart to update', { wait: 6000 })
+    await update.click()
+    await expect(simulate).not.toBeSelected()
+    await automatic.click()
+    await expect(automatic).toBeSelected()
+    await simulate.click()
+    await expect(update).toHaveText('Downloading…')
+    await simulate.click()
+    await expect(titleUpdate).not.toExist()
+
+    await settingsDialog.$('button=Replay introduction').click()
+    await expect(welcome).toBeDisplayed()
+    await expect($('.titlebar')).not.toExist()
+    await expect($('.workspace > .content')).not.toBeDisplayed()
+    await expect($('.welcome p')).toHaveText(welcomeText)
+    await $('.crash-consent input').click()
+    await $('.welcome .choice:first-child').click()
+    await expect($('.titlebar [aria-label="Chess.com"]')).toHaveAttribute('aria-pressed', 'true')
+    await expect($('.titlebar [aria-label="Address"]')).toHaveValue('https://www.chess.com/')
+    await $('.card').$('button=Back').click()
+    await expect($('.crash-consent input')).not.toBeSelected()
+    await $('.welcome .choice:first-child').click()
+    await $('.card').$('button=Skip').click()
+    await expect(settingsDialog).toBeDisplayed()
+    expect(await readSettings()).toMatchObject({
+      activeSite: 'lichess',
+      anonymousErrorReporting: true,
+    })
+    await expect($('.titlebar [aria-label="Lichess"]')).toHaveAttribute('aria-pressed', 'true')
+    await expect($('.workspace > .content')).toBeDisplayed()
+
     await settingsDialog.$('aria/Keyboard shortcuts').click()
     const shortcutsDialog = $('[role="dialog"][aria-label="Keyboard shortcuts"]')
     const shortcutLayout = await browser.execute(() => {
@@ -131,14 +205,11 @@ describe('Chess Desktop', () => {
 
       const styles = getComputedStyle(body)
       return {
-        hasOverflow: body.scrollHeight > body.clientHeight,
-        scrollbarColor: styles.scrollbarColor,
-        scrollbarWidth: styles.scrollbarWidth,
+        hasOverflow: body.scrollHeight > body.clientHeight || body.scrollWidth > body.clientWidth,
+        columns: styles.gridTemplateColumns.split(' ').length,
       }
     })
-    expect(shortcutLayout.hasOverflow).toBe(true)
-    expect(shortcutLayout.scrollbarColor).not.toBe('auto')
-    expect(shortcutLayout.scrollbarWidth).toBe('thin')
+    expect(shortcutLayout).toEqual({ hasOverflow: false, columns: 2 })
 
     await shortcutsDialog.$('aria/Edit reload the page shortcut 1').click()
     const recordingHintLayout = await browser.execute(() => {
@@ -169,8 +240,8 @@ describe('Chess Desktop', () => {
       return reload?.['0']?.key === 'k' && reload?.['1']?.key === 'j'
     })
 
-    await settingsDialog.$('aria/Close').click()
-    await settingsDialog.waitForExist({ reverse: true })
+    await shortcutsDialog.$('aria/Close').click()
+    await shortcutsDialog.waitForExist({ reverse: true })
 
     await browser.refresh()
     await expect($('aria/Address')).toHaveValue('https://lichess.org/')

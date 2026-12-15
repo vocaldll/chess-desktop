@@ -217,9 +217,6 @@ importers:
         specifier: ^6.8.11
         version: 6.8.11(supports-color@8.1.1)
     devDependencies:
-      '@chess-desktop/tokens':
-        specifier: workspace:*
-        version: link:../../packages/tokens
       '@lucide/svelte':
         specifier: ^1.89.0
         version: 1.89.0(svelte@5.60.2)

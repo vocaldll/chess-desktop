@@ -1,10 +1,10 @@
 import type { WebContents } from 'electron'
-import { isVolumePercent } from '../shared/volume'
+import { isVolumePercent, VOLUME_UPDATE_CHANNEL } from '../shared/volume'
 
 export function applyVolume(contents: WebContents | null, percent: unknown): void {
-  if (!contents || !isVolumePercent(percent)) {
+  if (!contents || contents.isDestroyed() || !isVolumePercent(percent)) {
     return
   }
 
-  contents.executeJavaScript(`window.__chessDesktopVolume?.(${percent})`).catch(() => null)
+  contents.send(VOLUME_UPDATE_CHANNEL, percent)
 }

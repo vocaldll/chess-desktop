@@ -1,5 +1,12 @@
-@import "@chess-desktop/tokens/tokens.css";
-@import "@chess-desktop/tokens/themes.css";
+:root {
+  --cd-titlebar-height: 40px;
+  --cd-overlay-top: 0px;
+  --cd-backdrop: linear-gradient(160deg, var(--cd-backdrop-top), var(--cd-backdrop-bottom));
+}
+
+:root:has(.titlebar) {
+  --cd-overlay-top: var(--cd-titlebar-height);
+}
 
 *,
 *::before,
@@ -14,10 +21,10 @@ body {
 }
 
 body {
-  background: var(--cd-background);
+  background-color: var(--cd-background);
   color: var(--cd-text);
   font-family: var(--cd-font-sans);
-  font-size: var(--cd-font-size);
+  font-size: var(--cd-font-size-base);
   overflow: hidden;
   user-select: none;
   cursor: default;
@@ -27,8 +34,57 @@ body {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  background: var(--cd-backdrop);
 }
 
 button {
   font-family: inherit;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--cd-radius-lg);
+  background: var(--cd-control);
+  color: var(--cd-control-text);
+  font-size: var(--cd-font-size-sm);
+  font-weight: var(--cd-font-weight-semibold);
+  cursor: pointer;
+  transition:
+    background var(--cd-transition),
+    color var(--cd-transition);
+}
+
+.button:hover {
+  background: var(--cd-control-hover);
+}
+
+.button:active {
+  background: var(--cd-control-active);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--cd-focus-ring);
+  outline-offset: 2px;
+}
+
+.button.quiet {
+  background: transparent;
+  color: var(--cd-text-muted);
+}
+
+.button.quiet:hover {
+  background: var(--cd-surface-raised);
+  color: var(--cd-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
 }

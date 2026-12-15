@@ -83,13 +83,15 @@
   })
 
   async function pick(id: SiteId): Promise<void> {
-    await settings.set('activeSite', id)
+    if (onboarding.replaying) onboarding.previewSite = id
+    else await settings.set('activeSite', id)
     onboarding.next()
   }
 
   function setErrorReporting(event: Event): void {
     const input = event.currentTarget as HTMLInputElement
-    void settings.set('anonymousErrorReporting', input.checked)
+    onboarding.errorReporting = input.checked
+    if (!onboarding.replaying) void settings.set('anonymousErrorReporting', input.checked)
   }
 
   function onKeydown(event: KeyboardEvent): void {
@@ -102,7 +104,11 @@
       return
     }
 
-    if (!onboarding.pickingSite && (event.key === 'Enter' || event.key === 'ArrowRight')) {
+    if (onboarding.pickingSite || event.defaultPrevented) return
+
+    if (event.key === 'ArrowLeft') {
+      onboarding.back()
+    } else if (event.key === 'ArrowRight' || (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement))) {
       onboarding.next()
     }
   }
@@ -112,11 +118,8 @@
 
 {#if onboarding.active}
   <div class="onboarding" role="dialog" aria-label="Welcome">
-    <div class="blocker content"></div>
-    <div class="blocker chrome" style="width: {controlStripLeft}px"></div>
-
     {#if onboarding.pickingSite}
-      <div class="scrim"></div>
+      <div class="welcome-backdrop"></div>
 
       <div class="welcome">
         <h2>{onboarding.step.title}</h2>
@@ -135,7 +138,7 @@
         <label class="crash-consent">
           <input
             type="checkbox"
-            checked={settings.current.anonymousErrorReporting}
+            checked={onboarding.errorReporting}
             onchange={setErrorReporting}
           />
           <span>
@@ -147,12 +150,14 @@
           </span>
         </label>
 
-        <button type="button" class="skip" onclick={() => onboarding.finish()}>
+        <button type="button" class="button quiet" onclick={() => onboarding.finish()}>
           Skip the introduction
         </button>
       </div>
     {:else if geometry}
       {@const step = onboarding.step}
+      <div class="blocker content"></div>
+      <div class="blocker chrome" style="width: {controlStripLeft}px"></div>
       <div
         class="spotlight"
         style="left: {geometry.spot.left}px; top: {geometry.spot.top}px; width: {geometry.spot
@@ -196,8 +201,9 @@
             </div>
 
             <div class="actions">
-              <button type="button" class="skip" onclick={() => onboarding.finish()}>Skip</button>
-              <button type="button" class="next" onclick={() => onboarding.next()}>
+              <button type="button" class="button quiet" onclick={() => onboarding.finish()}>Skip</button>
+              <button type="button" class="button quiet" onclick={() => onboarding.back()}>Back</button>
+              <button type="button" class="button" onclick={() => onboarding.next()}>
                 {onboarding.isLast ? 'Done' : 'Next'}
               </button>
             </div>
@@ -232,19 +238,19 @@
     -webkit-app-region: drag;
   }
 
-  .scrim {
+  .welcome-backdrop {
     position: absolute;
     inset: 0;
-    background: rgba(0, 0, 0, 0.62);
-    pointer-events: none;
-    animation: fade 140ms ease;
+    background: var(--cd-backdrop);
+    -webkit-app-region: drag;
+    pointer-events: auto;
   }
 
   .spotlight {
     position: absolute;
     box-shadow:
       0 0 0 2px var(--cd-accent-soft),
-      0 0 0 9999px rgba(0, 0, 0, 0.62);
+      0 0 0 9999px var(--cd-spotlight);
     outline: 1px solid var(--cd-accent);
     pointer-events: none;
     transition:
@@ -265,12 +271,12 @@
   }
 
   .head {
-    fill: var(--cd-accent);
+    fill: var(--cd-brand);
   }
 
   .line {
     fill: none;
-    stroke: var(--cd-accent);
+    stroke: var(--cd-brand);
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
     animation: draw 420ms 120ms ease forwards;
@@ -281,7 +287,7 @@
     position: absolute;
     background: var(--cd-surface);
     border: 1px solid var(--cd-border);
-    border-radius: var(--cd-radius-lg);
+    border-radius: var(--cd-radius-xl);
     box-shadow: var(--cd-shadow-modal);
     pointer-events: auto;
     -webkit-app-region: no-drag;
@@ -305,8 +311,8 @@
 
   h2 {
     margin: 0 0 var(--cd-space-2);
-    font-size: var(--cd-font-size-lg);
-    font-weight: 600;
+    font-size: var(--cd-font-size-xl);
+    font-weight: var(--cd-font-weight-semibold);
   }
 
   p {
@@ -317,7 +323,7 @@
   }
 
   .welcome p {
-    font-size: var(--cd-font-size);
+    font-size: var(--cd-font-size-base);
   }
 
   .choices {
@@ -334,12 +340,12 @@
     gap: var(--cd-space-3);
     padding: var(--cd-space-5) var(--cd-space-3);
     border: 1px solid var(--cd-border);
-    border-radius: var(--cd-radius);
+    border-radius: var(--cd-radius-lg);
     background: var(--cd-surface-raised);
     color: var(--cd-text);
     font-family: inherit;
-    font-size: var(--cd-font-size);
-    font-weight: 600;
+    font-size: var(--cd-font-size-base);
+    font-weight: var(--cd-font-weight-semibold);
     cursor: pointer;
     transition:
       background var(--cd-transition),
@@ -348,11 +354,11 @@
 
   .choice:hover {
     background: var(--cd-surface-hover);
-    border-color: var(--cd-text-subtle);
+    border-color: var(--cd-brand);
   }
 
   .choice:focus-visible {
-    outline: 2px solid var(--cd-accent);
+    outline: 2px solid var(--cd-focus-ring);
     outline-offset: 2px;
   }
 
@@ -376,7 +382,7 @@
     height: 14px;
     margin: 0;
     border: 1px solid var(--cd-text-subtle);
-    border-radius: 3px;
+    border-radius: var(--cd-radius-xs);
     background: var(--cd-surface-raised);
     cursor: pointer;
   }
@@ -391,8 +397,8 @@
   }
 
   .crash-consent input:checked {
-    border-color: var(--cd-text-subtle);
-    background: var(--cd-text-subtle);
+    border-color: var(--cd-brand);
+    background: var(--cd-brand);
   }
 
   .crash-consent input:checked::before {
@@ -406,18 +412,18 @@
 
   .crash-consent strong {
     font-size: var(--cd-font-size-sm);
-    font-weight: 600;
+    font-weight: var(--cd-font-weight-semibold);
   }
 
   .crash-consent small {
     margin-top: 3px;
     color: var(--cd-text-muted);
-    font-size: 11px;
+    font-size: var(--cd-font-size-xs);
     line-height: 1.4;
   }
 
   .crash-consent:has(input:focus-visible) {
-    outline: 2px solid var(--cd-accent);
+    outline: 2px solid var(--cd-focus-ring);
     outline-offset: 2px;
   }
 
@@ -445,7 +451,7 @@
   }
 
   .dot.active {
-    background: var(--cd-accent);
+    background: var(--cd-brand);
     opacity: 1;
   }
 
@@ -453,51 +459,6 @@
     display: flex;
     align-items: center;
     gap: var(--cd-space-2);
-  }
-
-  .skip {
-    padding: 6px 10px;
-    border: 0;
-    border-radius: var(--cd-radius-sm);
-    background: transparent;
-    color: var(--cd-text-muted);
-    font-family: inherit;
-    font-size: var(--cd-font-size-sm);
-    cursor: pointer;
-    transition: color var(--cd-transition);
-  }
-
-  .skip:hover {
-    color: var(--cd-text);
-  }
-
-  .next {
-    padding: 6px 16px;
-    border: 0;
-    border-radius: var(--cd-radius-sm);
-    background: var(--cd-accent);
-    color: var(--cd-accent-contrast);
-    font-family: inherit;
-    font-size: var(--cd-font-size-sm);
-    font-weight: 600;
-    cursor: pointer;
-    transition: background var(--cd-transition);
-  }
-
-  .next:hover {
-    background: var(--cd-accent-hover);
-  }
-
-  .skip:focus-visible,
-  .next:focus-visible {
-    outline: 2px solid var(--cd-accent);
-    outline-offset: 2px;
-  }
-
-  @keyframes fade {
-    from {
-      opacity: 0;
-    }
   }
 
   @keyframes rise {
@@ -522,8 +483,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .welcome,
-    .card,
-    .scrim {
+    .card {
       animation: none;
     }
 

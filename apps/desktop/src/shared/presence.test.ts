@@ -9,6 +9,9 @@ describe('game-role requirements', () => {
     ['chesscom', 'https://www.chess.com/play/computer'],
     ['lichess', 'https://lichess.org/Ab12Cd34'],
     ['lichess', 'https://lichess.org/Ab12Cd34Ef56'],
+    ['lichess', 'https://lichess.org/game/Ab12Cd34'],
+    ['lichess', 'https://lichess.org/game/Ab12Cd34/black'],
+    ['lichess', 'https://lichess.org/game/Ab12Cd34Ef56'],
   ] as const)('requires a role probe for %s URL %s', (siteId, url) => {
     expect(needsGameRole(siteId, url)).toBe(true)
   })
@@ -38,6 +41,7 @@ describe('playing state', () => {
   it('requires a playing role for spectator-shaped URLs', () => {
     const url = 'https://lichess.org/Ab12Cd34'
     expect(isPlayingGame('lichess', url, 'playing')).toBe(true)
+    expect(isPlayingGame('lichess', 'https://lichess.org/game/Ab12Cd34', 'playing')).toBe(true)
     expect(isPlayingGame('lichess', url, 'spectating')).toBe(false)
   })
 
@@ -76,6 +80,8 @@ describe('presence descriptions', () => {
     ['lichess', 'https://lichess.org/Ab12Cd34Ef56', 'spectating', 'Reviewing a game'],
     ['lichess', 'https://lichess.org/Ab12Cd34Ef56', 'aborted', 'Browsing'],
     ['lichess', 'https://lichess.org/Ab12Cd34', 'aborted', 'Browsing'],
+    ['lichess', 'https://lichess.org/game/Ab12Cd34', 'playing', 'Playing a game'],
+    ['lichess', 'https://lichess.org/game/Ab12Cd34', 'spectating', 'Watching a game'],
     ['lichess', 'https://lichess.org/Ab12Cd34', 'spectating', 'Watching a game'],
     ['lichess', 'https://lichess.org/Ab12Cd34', 'finished', 'Reviewing a game'],
     ['lichess', 'https://lichess.org/paste', 'reviewing', 'Reviewing a game'],

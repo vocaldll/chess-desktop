@@ -42,6 +42,7 @@ describe('preload API', () => {
       'activeGame',
       'audio',
       'links',
+      'notices',
       'reviewOnLichess',
       'settings',
       'shortcuts',
@@ -61,7 +62,7 @@ describe('preload API', () => {
     api.shortcuts.setRecording(true)
     api.audio.setVolume(45)
     api.links.openRepository()
-    api.updates.install()
+    api.updates.download()
     await api.window.isMaximized()
     await api.activeGame.isPlaying()
     await api.settings.getAll()
@@ -70,6 +71,7 @@ describe('preload API', () => {
     await api.reviewOnLichess.start('[Event "Live Chess"]')
     await api.updates.getInfo()
     await api.updates.check()
+    await api.updates.install()
 
     expect(mocks.send.mock.calls).toEqual([
       [IPC.window.minimize],
@@ -79,7 +81,7 @@ describe('preload API', () => {
       [IPC.shortcuts.recording, true],
       [IPC.audio.setVolume, 45],
       [IPC.links.openRepository],
-      [IPC.updates.install],
+      [IPC.updates.download],
     ])
     expect(mocks.invoke.mock.calls).toEqual([
       [IPC.window.isMaximized],
@@ -90,6 +92,7 @@ describe('preload API', () => {
       [IPC.reviewOnLichess.start, '[Event "Live Chess"]'],
       [IPC.updates.info],
       [IPC.updates.check],
+      [IPC.updates.install],
     ])
   })
 

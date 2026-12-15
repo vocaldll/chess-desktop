@@ -1,14 +1,16 @@
 import { hookupIpc as hookupSentryIpc } from '@sentry/electron/preload-namespaced'
 import { contextBridge, ipcRenderer } from 'electron'
 import {
+  type AppNotice,
   type AppUpdateCheckResult,
   type AppUpdateInfo,
   IPC,
+  type ReleaseNotes,
   type WebviewLoadError,
 } from '../shared/ipc-channels'
 import type { SettingKey, Settings } from '../shared/settings'
 import type { ShortcutCommand } from '../shared/shortcuts'
-import type { LastSiteUrls } from '../shared/sites'
+import type { LastSiteUrls, SignInProvider, SiteId } from '../shared/sites'
 
 type Unsubscribe = () => void
 
@@ -60,22 +62,35 @@ const api = {
     setVolume: (percent: number): void => ipcRenderer.send(IPC.audio.setVolume, percent),
   },
   links: {
+    signInGuide: (): void => ipcRenderer.send(IPC.links.signInGuide),
+    accountSettings: (): void => ipcRenderer.send(IPC.links.accountSettings),
     openRepository: (): void => ipcRenderer.send(IPC.links.openRepository),
   },
   webview: {
+    canUnload: (site: SiteId): Promise<boolean> => ipcRenderer.invoke(IPC.webview.canUnload, site),
+    onSignInHelp: (listener: (provider: SignInProvider) => void): Unsubscribe =>
+      subscribe(IPC.webview.signInHelp, listener),
     getLastSiteUrls: (): Promise<LastSiteUrls> => ipcRenderer.invoke(IPC.webview.getLastSiteUrls),
     onLoadStart: (listener: () => void): Unsubscribe => subscribe(IPC.webview.loadStart, listener),
     onLoadStop: (listener: () => void): Unsubscribe => subscribe(IPC.webview.loadStop, listener),
     onLoadError: (listener: (error: WebviewLoadError) => void): Unsubscribe =>
       subscribe(IPC.webview.loadError, listener),
   },
+  notices: {
+    onShow: (listener: (notice: AppNotice) => void): Unsubscribe =>
+      subscribe(IPC.notices.show, listener),
+  },
   reviewOnLichess: {
-    start: (pgn: string): Promise<string> => ipcRenderer.invoke(IPC.reviewOnLichess.start, pgn),
+    start: (source: string): Promise<string> =>
+      ipcRenderer.invoke(IPC.reviewOnLichess.start, source),
   },
   updates: {
+    notes: (): Promise<ReleaseNotes | null> => ipcRenderer.invoke(IPC.updates.notes),
+    openLink: (url: string): void => ipcRenderer.send(IPC.updates.openLink, url),
     getInfo: (): Promise<AppUpdateInfo> => ipcRenderer.invoke(IPC.updates.info),
     check: (): Promise<AppUpdateCheckResult> => ipcRenderer.invoke(IPC.updates.check),
-    install: (): void => ipcRenderer.send(IPC.updates.install),
+    download: (): void => ipcRenderer.send(IPC.updates.download),
+    install: (): Promise<boolean> => ipcRenderer.invoke(IPC.updates.install),
     onAvailable: (listener: (version: string) => void): Unsubscribe =>
       subscribe(IPC.updates.available, listener),
     onFailed: (listener: () => void): Unsubscribe => subscribe(IPC.updates.failed, listener),

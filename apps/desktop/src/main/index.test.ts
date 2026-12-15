@@ -28,6 +28,7 @@ vi.mock('electron', () => ({
   app: {
     isPackaged: false,
     on: mocks.appOn,
+    commandLine: { appendSwitch: vi.fn() },
     disableHardwareAcceleration: mocks.disableHardwareAcceleration,
     quit: mocks.quit,
     requestSingleInstanceLock: vi.fn().mockReturnValue(true),
@@ -39,8 +40,10 @@ vi.mock('electron', () => ({
   BrowserWindow: { getAllWindows: vi.fn().mockReturnValue([]) },
   Menu: { setApplicationMenu: vi.fn() },
 }))
+vi.mock('./client-hints', () => ({ registerClientHints: vi.fn() }))
 vi.mock('./context-menu', () => ({ registerContextMenus: mocks.registerContextMenus }))
 vi.mock('./discord', () => ({ shutdownPresence: vi.fn() }))
+vi.mock('./downloads', () => ({ registerDownloads: vi.fn() }))
 vi.mock('./error-reporting', () => ({ initializeErrorReporting: vi.fn() }))
 vi.mock('./ipc', () => ({ registerIpc: mocks.registerIpc }))
 vi.mock('./keep-awake', () => ({ shutdownKeepAwake: vi.fn() }))
@@ -56,6 +59,7 @@ vi.mock('./webview', () => ({
   browserUserAgent: vi.fn().mockReturnValue('test-agent'),
   hardenWebviewAttachment: vi.fn(),
   registerAppCommands: vi.fn(),
+  registerGameAlerts: vi.fn(),
   registerWebviewHandling: mocks.registerWebviewHandling,
 }))
 vi.mock('./window', () => ({ createMainWindow: vi.fn() }))

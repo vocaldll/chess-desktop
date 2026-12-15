@@ -1,8 +1,8 @@
 export const REVIEW_ON_LICHESS_CHANNEL = 'review-on-lichess'
-export const REVIEW_ON_LICHESS_CONTINUE_CHANNEL = 'review-on-lichess-continue'
+export const REVIEW_ON_LICHESS_STARTED_CHANNEL = 'review-on-lichess-started'
+export const REVIEW_ON_LICHESS_FINISHED_CHANNEL = 'review-on-lichess-finished'
 export const REVIEW_ON_LICHESS_FAILED_CHANNEL = 'review-on-lichess-failed'
-export const REVIEW_ON_LICHESS_NAVIGATE_CHANNEL = 'review-on-lichess-navigate'
-export const REVIEW_ON_LICHESS_MARKER = 'data-chess-desktop-review-on-lichess'
+export const REVIEW_ON_LICHESS_MARKER = 'data-review-on-lichess'
 export const LICHESS_IMPORT_URL = 'https://lichess.org/paste'
 
 const MAX_PGN_LENGTH = 1_000_000
@@ -17,11 +17,19 @@ export function isReviewPgn(value: unknown): value is string {
   )
 }
 
+export function isHistoryGame(value: unknown): value is string {
+  return (
+    typeof value === 'string' && /^https:\/\/(?:www\.)?chess\.com\/game\/[a-z-]+\/\d+$/.test(value)
+  )
+}
+
 export function chesscomGameKey(value: string): string | null {
   try {
     const url = new URL(value, 'https://www.chess.com')
-    const match = url.pathname.match(/^\/(?:analysis\/)?game\/([a-z-]+)\/(\d+)/)
-    return match ? `${match[1]}/${match[2]}` : null
+    const match = url.pathname.match(
+      /^\/(?:analysis\/game\/(?:[a-z-]+\/)?|game\/(?:[a-z-]+\/)?|[a-z-]+\/game\/)(\d+)(?:\/|$)/,
+    )
+    return match?.[1] ?? null
   } catch {
     return null
   }

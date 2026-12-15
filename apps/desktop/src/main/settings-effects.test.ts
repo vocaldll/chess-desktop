@@ -10,7 +10,6 @@ const mocks = vi.hoisted(() => ({
   applyPresenceSettings: vi.fn(),
   activateSite: vi.fn(),
   getSiteWebContents: vi.fn(),
-  applyTheme: vi.fn(),
 }))
 
 vi.mock('./audio', () => ({ applyVolume: mocks.applyVolume }))
@@ -19,7 +18,6 @@ vi.mock('./discord', () => ({ applyPresenceSettings: mocks.applyPresenceSettings
 vi.mock('./player-anonymity', () => ({ applyPlayerAnonymity: mocks.applyPlayerAnonymity }))
 vi.mock('./numbered-arrows', () => ({ applyNumberedArrows: mocks.applyNumberedArrows }))
 vi.mock('./lichess-review', () => ({ applyReviewOnLichess: mocks.applyReviewOnLichess }))
-vi.mock('./theme', () => ({ applyTheme: mocks.applyTheme }))
 vi.mock('./webview', () => ({
   activateSite: mocks.activateSite,
   getSiteWebContents: mocks.getSiteWebContents,
@@ -45,7 +43,7 @@ describe('applySettings', () => {
       hideRatings: true,
       numberedArrows: true,
       reviewOnLichess: false,
-      volume: 35,
+      volume: { chesscom: 70, lichess: 35 },
       zoom: { chesscom: 80, lichess: 125 },
     }
     mocks.getSiteWebContents.mockReturnValue(contents)
@@ -68,7 +66,7 @@ describe('applySettings', () => {
 
     applySettings(null, defaultSettings)
 
-    expect(mocks.applyVolume).toHaveBeenCalledWith(null, defaultSettings.volume)
+    expect(mocks.applyVolume).toHaveBeenCalledWith(null, defaultSettings.volume.chesscom)
     expect(mocks.applyChatVisibility).toHaveBeenCalledWith(
       null,
       defaultSettings.activeSite,
@@ -96,7 +94,7 @@ describe('applySettings', () => {
   it('applies only the effect associated with an individual setting', () => {
     const window = { setAlwaysOnTop: vi.fn() }
     const contents = { setAudioMuted: vi.fn(), setZoomFactor: vi.fn() }
-    const settings = { ...defaultSettings, volume: 35 }
+    const settings = { ...defaultSettings, volume: { chesscom: 35, lichess: 70 } }
     mocks.getSiteWebContents.mockReturnValue(contents)
 
     applySetting(window as never, settings, 'volume')
@@ -112,14 +110,18 @@ describe('applySettings', () => {
     expect(mocks.applyPresenceSettings).not.toHaveBeenCalled()
   })
 
-  it('applies a theme change to the native theme and window background', () => {
-    const window = { setBackgroundColor: vi.fn() }
-    const settings = { ...defaultSettings, theme: 'light' as const }
+  it('gives each loaded site its own volume', () => {
+    const pages = { chesscom: { id: 1 }, lichess: { id: 2 } }
+    mocks.getSiteWebContents.mockImplementation((site: 'chesscom' | 'lichess' = 'chesscom') => {
+      return pages[site]
+    })
 
-    applySetting(window as never, settings, 'theme')
+    applySetting(null, { ...defaultSettings, volume: { chesscom: 35, lichess: 70 } }, 'volume')
 
-    expect(mocks.applyTheme).toHaveBeenCalledWith('light')
-    expect(window.setBackgroundColor).toHaveBeenCalledWith('#ededed')
+    expect(mocks.applyVolume.mock.calls).toEqual([
+      [pages.chesscom, 35],
+      [pages.lichess, 70],
+    ])
   })
 
   it('defers active-site webview effects until the new webview is ready', () => {

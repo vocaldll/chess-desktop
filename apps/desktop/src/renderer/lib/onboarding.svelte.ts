@@ -1,4 +1,5 @@
 import type { Action } from 'svelte/action'
+import type { SiteId } from '$shared/sites'
 import { settings } from './settings.svelte'
 
 export type AnchorId = 'switcher' | 'address' | 'volume' | 'settings' | 'controlStrip'
@@ -14,25 +15,25 @@ export const STEPS: readonly OnboardingStep[] = [
   {
     id: 'welcome',
     title: 'Where do you play?',
-    body: 'Pick the site you want to open on launch. You can change this at any time.',
+    body: 'Choose where to start. Next time, Chess Desktop opens the site you used last.',
   },
   {
     id: 'switcher',
     anchor: 'switcher',
     title: 'Switch sites anytime',
-    body: 'Both sites stay signed in on their own session, and each one remembers the last page you were on.',
+    body: 'Use the pawn and knight to switch between sites. Each site keeps you signed in and remembers your last page.',
   },
   {
     id: 'address',
     anchor: 'address',
     title: 'Jump straight to a page',
-    body: 'Type a path like /puzzles and press Enter. Addresses outside the active site are rejected instead of loaded.',
+    body: 'Type a path like /puzzles and press Enter. Click Home to return to the start page.',
   },
   {
     id: 'volume',
     anchor: 'volume',
     title: 'Control the sound',
-    body: 'Adjust the volume or mute the app without changing the sound on the rest of your computer.',
+    body: 'Each site keeps its own volume, and muting silences both. The rest of your computer is not affected.',
   },
   {
     id: 'settings',
@@ -44,8 +45,15 @@ export const STEPS: readonly OnboardingStep[] = [
 
 class Onboarding {
   active = $state(false)
+  replaying = $state(false)
+  previewSite = $state<SiteId | null>(null)
+  errorReporting = $state(false)
   index = $state(0)
   anchors = $state<Partial<Record<AnchorId, HTMLElement>>>({})
+
+  get displayedSite(): SiteId {
+    return this.previewSite ?? settings.current.activeSite
+  }
 
   get step(): OnboardingStep {
     return STEPS[this.index]
@@ -59,9 +67,15 @@ class Onboarding {
     return this.active && !this.step.anchor
   }
 
-  start(): void {
+  start(replaying = false): void {
+    this.replaying = replaying
+    this.errorReporting = settings.current.anonymousErrorReporting
     this.index = 0
     this.active = true
+  }
+
+  back(): void {
+    if (this.index > 0) this.index -= 1
   }
 
   next(): void {
@@ -75,7 +89,9 @@ class Onboarding {
 
   finish(): void {
     this.active = false
-    settings.set('onboardingCompleted', true)
+    if (!this.replaying) void settings.set('onboardingCompleted', true)
+    this.previewSite = null
+    this.replaying = false
   }
 }
 

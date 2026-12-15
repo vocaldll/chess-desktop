@@ -10,6 +10,7 @@ import {
   type LastSiteUrls,
   type SiteId,
 } from '../shared/sites'
+import { showNotice } from './notices'
 
 export interface WindowBounds {
   width: number
@@ -20,10 +21,13 @@ export interface WindowBounds {
 }
 
 interface PersistedState {
+  lastVersion?: string
   settings: Settings
   window: WindowBounds
   lastSiteUrls: LastSiteUrls
 }
+
+export const minimumWindowSize = { width: 1024, height: 720 }
 
 const defaultWindowBounds: WindowBounds = {
   width: 1280,
@@ -35,6 +39,7 @@ const WRITE_DELAY = 500
 
 let cached: PersistedState | null = null
 let dirty = false
+let saveFailed = false
 let writeTimer: NodeJS.Timeout | null = null
 let flushPromise: Promise<void> | null = null
 
@@ -52,8 +57,8 @@ function coerceWindowBounds(raw: unknown): WindowBounds {
     typeof value === 'number' && Number.isFinite(value) ? value : fallback
 
   return {
-    width: Math.max(800, numberOr(source.width, defaultWindowBounds.width)),
-    height: Math.max(600, numberOr(source.height, defaultWindowBounds.height)),
+    width: Math.max(minimumWindowSize.width, numberOr(source.width, defaultWindowBounds.width)),
+    height: Math.max(minimumWindowSize.height, numberOr(source.height, defaultWindowBounds.height)),
     x: typeof source.x === 'number' && Number.isFinite(source.x) ? source.x : undefined,
     y: typeof source.y === 'number' && Number.isFinite(source.y) ? source.y : undefined,
     isMaximized: source.isMaximized === true,
@@ -68,6 +73,7 @@ function read(): PersistedState {
   try {
     const raw = JSON.parse(readFileSync(statePath(), 'utf8')) as Record<string, unknown>
     cached = {
+      lastVersion: typeof raw.lastVersion === 'string' ? raw.lastVersion : undefined,
       settings: coerceSettings(raw.settings),
       window: coerceWindowBounds(raw.window),
       lastSiteUrls: coerceLastSiteUrls(raw.lastSiteUrls),
@@ -101,7 +107,11 @@ function scheduleWrite(): void {
 
   writeTimer = setTimeout(() => {
     writeTimer = null
-    void flushState().catch((error) => console.error('Failed to persist state:', error))
+    void flushState().catch((error) => {
+      console.error('Failed to persist state:', error)
+      if (!saveFailed) showNotice('error', "Couldn't save your settings")
+      saveFailed = true
+    })
   }, WRITE_DELAY)
   writeTimer.unref()
 }
@@ -114,6 +124,7 @@ async function performFlush(): Promise<void> {
 
       try {
         await write(serialized)
+        saveFailed = false
       } catch (error) {
         dirty = true
         throw error
@@ -135,6 +146,15 @@ export function flushState(): Promise<void> {
   }
 
   return flushPromise
+}
+
+export function lastVersion(): string | undefined {
+  return read().lastVersion
+}
+
+export function recordVersion(version: string): void {
+  read().lastVersion = version
+  scheduleWrite()
 }
 
 export function getSettings(): Settings {

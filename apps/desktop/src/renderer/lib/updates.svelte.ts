@@ -1,4 +1,5 @@
-import type { AppUpdateCheckResult, AppUpdateInfo } from '$shared/ipc-channels'
+import type { AppUpdateCheckResult, AppUpdateInfo, ReleaseNotes } from '$shared/ipc-channels'
+import { notices } from './notices.svelte'
 
 class UpdateStore {
   info = $state<AppUpdateInfo | null>(null)
@@ -7,6 +8,10 @@ class UpdateStore {
   checking = $state(false)
   downloadedVersion = $state<string | null>(null)
   installing = $state(false)
+  notes = $state<ReleaseNotes | null>(null)
+  loadingNotes = $state(false)
+  simulating = $state(false)
+  private simulation?: ReturnType<typeof setTimeout>
 
   constructor() {
     window.api.updates.onAvailable((version) => {
@@ -14,20 +19,26 @@ class UpdateStore {
     })
 
     window.api.updates.onFailed(() => {
+      if (this.checkResult?.status === 'downloading') {
+        notices.report('error', "Couldn't download the update")
+      }
       this.checking = false
       this.checkResult = { status: 'error' }
     })
 
     window.api.updates.onDownloaded((version) => {
       this.downloadedVersion = version
-      this.checkResult = { status: 'available', version }
+      this.checkResult = null
     })
 
     window.api.updates.onInstallFailed(() => {
       this.installing = false
+      notices.report('error', "Couldn't install the update")
     })
 
-    void this.loadInfo()
+    void this.loadInfo().then(() => {
+      if (this.info?.development === false) void this.showNotes()
+    })
   }
 
   async loadInfo(): Promise<void> {
@@ -36,12 +47,56 @@ class UpdateStore {
     try {
       const info = await window.api.updates.getInfo()
       this.info = info
+      if (info.pendingUpdate) this.checkResult = info.pendingUpdate
       if (info.downloadedVersion) {
         this.downloadedVersion = info.downloadedVersion
       }
     } catch {
       this.infoFailed = true
     }
+  }
+
+  async showNotes(): Promise<void> {
+    this.loadingNotes = true
+    try {
+      this.notes = await window.api.updates.notes()
+      if (!this.notes && this.info?.development) {
+        this.notes = { version: '', html: 'The latest release has no notes.' }
+      }
+    } catch {
+      if (this.info?.development)
+        this.notes = { version: '', html: 'Could not load the release notes.' }
+    } finally {
+      this.loadingNotes = false
+    }
+  }
+
+  simulate(enabled: boolean): void {
+    if (!this.info?.development) return
+    clearTimeout(this.simulation)
+    this.simulating = enabled
+    this.downloadedVersion = null
+    this.checkResult = null
+    if (!enabled) return
+    const [major, minor] = this.info.version.split('.')
+    const version = `${major}.${Number(minor) + 1}.0`
+    this.checkResult = { status: 'available', version }
+  }
+
+  download(): void {
+    if (this.checkResult?.status !== 'available' || this.downloadedVersion) return
+    const { version } = this.checkResult
+    this.checkResult = { status: 'downloading', version }
+
+    if (!this.simulating) {
+      window.api.updates.download()
+      return
+    }
+
+    this.simulation = setTimeout(() => {
+      this.downloadedVersion = version
+      this.checkResult = null
+    }, 3000)
   }
 
   async check(): Promise<void> {
@@ -59,15 +114,24 @@ class UpdateStore {
     } finally {
       this.checking = false
     }
+
+    if (this.checkResult?.status === 'error') {
+      notices.report('error', "Couldn't check for updates")
+    }
   }
 
-  install(): void {
+  async install(): Promise<void> {
     if (!this.downloadedVersion || this.installing) {
       return
     }
 
+    if (this.simulating) {
+      this.simulate(false)
+      return
+    }
+
     this.installing = true
-    window.api.updates.install()
+    this.installing = await window.api.updates.install().catch(() => false)
   }
 }
 

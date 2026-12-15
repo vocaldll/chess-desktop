@@ -1,10 +1,12 @@
 import { app, BrowserWindow, Menu } from 'electron'
+import { registerClientHints } from './client-hints'
 import { registerContextMenus } from './context-menu'
 import { shutdownPresence } from './discord'
+import { registerDownloads } from './downloads'
 import { initializeErrorReporting } from './error-reporting'
-import { registerGoogleSignInHeaders } from './google-sign-in'
 import { registerIpc } from './ipc'
 import { shutdownKeepAwake } from './keep-awake'
+import { registerNotices } from './notices'
 import { registerPermissions } from './permissions'
 import { applySettings } from './settings-effects'
 import { registerShortcuts } from './shortcuts'
@@ -14,6 +16,7 @@ import {
   browserUserAgent,
   hardenWebviewAttachment,
   registerAppCommands,
+  registerGameAlerts,
   registerWebviewHandling,
 } from './webview'
 import { createMainWindow } from './window'
@@ -45,6 +48,7 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.setAppUserModelId('app.chessdesktop.client')
   app.userAgentFallback = browserUserAgent()
+  app.commandLine.appendSwitch('enable-features', 'GlobalPrivacyControlForce')
 
   app.on('second-instance', () => {
     const window = getWindow()
@@ -58,6 +62,7 @@ if (!app.requestSingleInstanceLock()) {
     window.focus()
   })
 
+  registerNotices(getWindow)
   registerWebviewHandling(getWindow)
   registerShortcuts(getWindow)
   registerContextMenus(getWindow)
@@ -66,7 +71,8 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null)
     registerPermissions()
-    registerGoogleSignInHeaders()
+    registerClientHints(getWindow)
+    registerDownloads()
     createWindow()
     startAutoUpdates(getWindow)
 
@@ -106,6 +112,7 @@ function createWindow(): void {
   mainWindow = createMainWindow()
   hardenWebviewAttachment(mainWindow.webContents)
   registerAppCommands(mainWindow)
+  registerGameAlerts(mainWindow)
   applySettings(mainWindow, getSettings())
 
   mainWindow.on('closed', () => {

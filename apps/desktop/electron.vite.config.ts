@@ -5,7 +5,6 @@ import { sentryVitePlugin } from '@sentry/vite-plugin'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { defineConfig } from 'electron-vite'
 
-const tokens = resolve(__dirname, '../../packages/tokens/src')
 const packageVersion = (
   JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8')) as { version: string }
 ).version
@@ -49,9 +48,6 @@ const nodeExternals = [
 
 export default defineConfig({
   main: {
-    resolve: {
-      alias: { '@chess-desktop/tokens': tokens },
-    },
     plugins: sourceMapPlugins(),
     build: {
       sourcemap: buildSourceMaps ? 'hidden' : false,
@@ -79,7 +75,6 @@ export default defineConfig({
     root: resolve(__dirname, 'src/renderer'),
     resolve: {
       alias: {
-        '@chess-desktop/tokens': tokens,
         $lib: resolve(__dirname, 'src/renderer/lib'),
         $shared: resolve(__dirname, 'src/shared'),
       },

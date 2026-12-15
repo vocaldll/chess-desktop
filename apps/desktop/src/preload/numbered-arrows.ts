@@ -3,9 +3,10 @@ import {
   NUMBERED_ARROWS_UPDATE_CHANNEL,
   type NumberedArrowsUpdate,
 } from '../shared/numbered-arrows'
+import { slateTheme } from '../shared/theme'
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg'
-const OVERLAY_ATTRIBUTE = 'data-chess-desktop-numbered-arrows'
+const OVERLAY_ATTRIBUTE = 'data-numbered-arrows'
 const RIGHT_BUTTON = 2
 const RIGHT_BUTTON_HELD = 2
 
@@ -362,14 +363,14 @@ export class NumberedArrowsController {
     text.setAttribute('data-arrow-number', String(number))
     text.setAttribute('x', String(position.x))
     text.setAttribute('y', String(position.y))
-    text.setAttribute('fill', '#fff')
+    text.setAttribute('fill', slateTheme.colors.arrowLabel)
     text.setAttribute('font-family', 'system-ui, sans-serif')
     text.setAttribute('font-size', String(fontSize))
     text.setAttribute('font-weight', '800')
     text.setAttribute('text-anchor', 'middle')
     text.setAttribute('dominant-baseline', 'central')
     text.setAttribute('paint-order', 'stroke')
-    text.setAttribute('stroke', '#000')
+    text.setAttribute('stroke', slateTheme.colors.arrowLabelOutline)
     text.setAttribute('stroke-width', String(fontSize * 0.12))
     text.setAttribute('stroke-linejoin', 'round')
     text.textContent = String(number)

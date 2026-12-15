@@ -26,7 +26,7 @@ it.each(['Later', 'Restart now'])('saves acceleration before choosing %s', async
   const { container } = render(SettingsModal, { open: true, onClose })
   const dialog = container.querySelector('dialog')
   if (!dialog) throw new Error('Missing restart dialog')
-  dialog.showModal = () => {
+  dialog.show = () => {
     dialog.open = true
   }
   dialog.close = () => {
@@ -45,30 +45,15 @@ it.each(['Later', 'Restart now'])('saves acceleration before choosing %s', async
   expect(restart).toHaveBeenCalledTimes(choice === 'Restart now' ? 1 : 0)
 })
 
-it('picks a theme from the palette menu without closing settings', async () => {
+it('keeps shortcut messages with the keyboard shortcuts', async () => {
   const user = userEvent.setup()
-  const onClose = vi.fn()
-  vi.stubGlobal('api', {
-    settings: {
-      set: async (key: string, value: string) => ({ ...defaultSettings, [key]: value }),
-    },
-    shortcuts: { setRecording: vi.fn() },
-  })
-  render(SettingsModal, { open: true, onClose })
+  const set = vi.fn(async (key: string, value: boolean) => ({ ...defaultSettings, [key]: value }))
+  vi.stubGlobal('api', { settings: { set }, shortcuts: { setRecording: vi.fn() } })
+  render(SettingsModal, { open: true, onClose: vi.fn() })
 
-  await user.click(screen.getByRole('button', { name: 'Theme' }))
-  expect(screen.getByRole('menuitemradio', { name: 'Dark' })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  )
-  await user.click(screen.getByRole('menuitemradio', { name: 'OLED' }))
+  expect(screen.queryByRole('checkbox', { name: 'Shortcut messages' })).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Keyboard shortcuts' }))
+  await user.click(screen.getByRole('checkbox', { name: 'Shortcut messages' }))
 
-  expect(settings.current.theme).toBe('oled')
-  expect(screen.queryByRole('menu', { name: 'Theme' })).not.toBeInTheDocument()
-
-  await user.click(screen.getByRole('button', { name: 'Theme' }))
-  await user.keyboard('{Escape}')
-
-  expect(screen.queryByRole('menu', { name: 'Theme' })).not.toBeInTheDocument()
-  expect(onClose).not.toHaveBeenCalled()
+  expect(set).toHaveBeenCalledWith('shortcutMessages', false)
 })

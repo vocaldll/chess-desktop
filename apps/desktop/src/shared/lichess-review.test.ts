@@ -23,9 +23,17 @@ describe('Lichess review handoff', () => {
     expect(lichessGameKey('https://lichess.org/game/export')).toBeNull()
   })
 
-  it('matches Chess.com analysis and game URLs without a handoff parameter', () => {
-    expect(chesscomGameKey('https://www.chess.com/analysis/game/live/123')).toBe('live/123')
-    expect(chesscomGameKey('https://www.chess.com/game/live/123')).toBe('live/123')
+  it('matches a Chess.com game across its analysis and game URL forms', () => {
+    for (const url of [
+      'https://www.chess.com/analysis/game/live/123/review?tab=review',
+      'https://www.chess.com/game/live/123',
+      'https://www.chess.com/game/123',
+      'https://www.chess.com/live/game/123',
+      'https://www.chess.com/game/daily/123',
+    ]) {
+      expect(chesscomGameKey(url)).toBe('123')
+    }
+    expect(chesscomGameKey('https://www.chess.com/game/live/1234')).toBe('1234')
     expect(chesscomGameKey('https://www.chess.com/home')).toBeNull()
   })
 })

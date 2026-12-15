@@ -2,24 +2,22 @@
   import ArrowLeft from '@lucide/svelte/icons/arrow-left'
   import ArrowRight from '@lucide/svelte/icons/arrow-right'
   import Copy from '@lucide/svelte/icons/copy'
+  import House from '@lucide/svelte/icons/house'
   import Minus from '@lucide/svelte/icons/minus'
   import RotateCw from '@lucide/svelte/icons/rotate-cw'
   import Settings from '@lucide/svelte/icons/settings'
   import Square from '@lucide/svelte/icons/square'
   import X from '@lucide/svelte/icons/x'
+  import { SITES } from '$shared/sites'
   import { browser } from './browser.svelte'
   import { fullscreen } from './fullscreen.svelte'
   import { anchor } from './onboarding.svelte'
-  import ProgressBar from './ProgressBar.svelte'
+  import { overlays } from './overlays.svelte'
+  import { settings } from './settings.svelte'
+  import UpdateButton from './UpdateButton.svelte'
   import UrlBar from './UrlBar.svelte'
   import { updates } from './updates.svelte'
   import VolumeControl from './VolumeControl.svelte'
-
-  interface Props {
-    onOpenSettings: () => void
-  }
-
-  let { onOpenSettings }: Props = $props()
 
   const ICON = 16
   const CONTROL_ICON = 12
@@ -28,9 +26,18 @@
 
   let isMaximized = $state(false)
   let addressFocused = $state(false)
-  let spinning = $state(false)
+  const showUpdate = $derived(
+    updates.checkResult?.status === 'available' ||
+    updates.checkResult?.status === 'downloading' ||
+    updates.downloadedVersion !== null
+  )
+  const reloadLabel = $derived(browser.isLoading ? 'Stop loading' : 'Reload')
 
-  let stopAtRevolution = false
+  function toggleSettings(): void {
+    const open = !overlays.settings
+    overlays.dismiss()
+    overlays.settings = open
+  }
 
   $effect(() => {
     window.api.window.isMaximized().then((value) => {
@@ -45,7 +52,7 @@
   $effect(() =>
     window.api.shortcuts.onCommand((command) => {
       if (command === 'reload') {
-        reload()
+        browser.reload()
       } else if (command === 'back') {
         browser.back()
       } else if (command === 'forward') {
@@ -53,27 +60,11 @@
       }
     })
   )
-
-  $effect(() => {
-    stopAtRevolution = !browser.isLoading
-  })
-
-  function reload(): void {
-    spinning = true
-    stopAtRevolution = true
-    browser.reload()
-  }
-
-  function onRevolution(): void {
-    if (stopAtRevolution) {
-      spinning = false
-    }
-  }
 </script>
 
 {#if !fullscreen.active}
-  <header class="titlebar" class:interactive={addressFocused}>
-    <div class="group leading">
+  <header class="titlebar" class:interactive={addressFocused} class:updating={showUpdate}>
+    <div class="group leading" onclickcapture={() => overlays.dismiss()}>
       <button
         type="button"
         class="btn"
@@ -94,46 +85,58 @@
       >
         <ArrowRight size={ICON} strokeWidth={STROKE} />
       </button>
-      <button type="button" class="btn" title="Reload" aria-label="Reload" onclick={reload}>
-        <span class="spin" class:spinning={spinning} onanimationiteration={onRevolution}>
+      <button
+        type="button"
+        class="btn"
+        title={reloadLabel}
+        aria-label={reloadLabel}
+        onclick={() => browser.isLoading ? browser.element?.stop() : browser.reload()}
+      >
+        {#if browser.isLoading}
+          <X size={ICON} strokeWidth={STROKE} />
+        {:else}
           <RotateCw size={ICON} strokeWidth={STROKE} />
-        </span>
+        {/if}
+      </button>
+      <button
+        type="button"
+        class="btn"
+        title="Home"
+        aria-label="Home"
+        onclick={() => browser.navigate(SITES[settings.current.activeSite].startUrl)}
+      >
+        <House size={ICON} strokeWidth={STROKE} />
       </button>
     </div>
 
-    <div class="omnibox">
+    <div
+      class="omnibox"
+      onclickcapture={() => overlays.dismiss()}
+      onfocusin={() => overlays.dismiss()}
+    >
       <UrlBar bind:editing={addressFocused} />
     </div>
 
     <div class="group trailing">
-      {#if updates.downloadedVersion !== null}
-        <button
-          type="button"
-          class="update"
-          class:installing={updates.installing}
-          title={`Restart to update to version ${updates.downloadedVersion}`}
-          disabled={updates.installing}
-          onclick={() => updates.install()}
-        >
-          <span class="update-dot"></span>
-          {updates.installing ? 'Restarting' : 'Restart to update'}
-        </button>
-      {/if}
+      <div class="group" onclickcapture={() => overlays.dismiss()}>
+        {#if showUpdate}
+          <UpdateButton />
+        {/if}
 
-      <VolumeControl />
+        <VolumeControl />
+      </div>
 
       <button
         type="button"
         class="btn"
         title="Settings"
         aria-label="Settings"
-        onclick={onOpenSettings}
+        aria-expanded={overlays.settings}
+        onclick={toggleSettings}
         use:anchor={'settings'}
       >
         <Settings size={ICON} strokeWidth={STROKE} />
       </button>
-
-      <div class="divider"></div>
 
       <button
         type="button"
@@ -168,27 +171,29 @@
         <X size={CONTROL_ICON} strokeWidth={CONTROL_STROKE} />
       </button>
     </div>
-
-    <ProgressBar />
   </header>
 {/if}
 
 <style>
   .titlebar {
-    --omnibox-width: 520px;
+    --side-width: 192px;
+    --omnibox-width: min(520px, 52vw);
 
     position: relative;
     display: grid;
     grid-template-columns:
-      minmax(max-content, 1fr)
+      minmax(var(--side-width), 1fr)
       minmax(0, calc(var(--omnibox-width) + var(--cd-space-4) * 2))
-      minmax(max-content, 1fr);
+      minmax(var(--side-width), 1fr);
     align-items: center;
     flex: 0 0 var(--cd-titlebar-height);
     height: var(--cd-titlebar-height);
-    background: var(--cd-surface);
-    border-bottom: 1px solid var(--cd-border);
+    background: transparent;
     -webkit-app-region: drag;
+  }
+
+  .titlebar.updating {
+    --side-width: 310px;
   }
 
   .titlebar.interactive {
@@ -218,6 +223,8 @@
 
   .trailing {
     justify-self: end;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .omnibox {
@@ -231,7 +238,8 @@
   .btn {
     display: grid;
     place-items: center;
-    width: 34px;
+    flex: none;
+    width: 28px;
     height: 28px;
     padding: 0;
     border: 0;
@@ -244,7 +252,7 @@
       color var(--cd-transition);
   }
 
-  .btn:hover:not(:disabled) {
+  .btn:hover:where(:enabled) {
     background: var(--cd-surface-hover);
     color: var(--cd-text);
   }
@@ -256,112 +264,18 @@
   }
 
   .btn:focus-visible {
-    outline: 2px solid var(--cd-accent);
+    outline: 2px solid var(--cd-focus-ring);
     outline-offset: -2px;
   }
-
-  .spin {
-    display: grid;
-    place-items: center;
-  }
-
-  .spin.spinning {
-    animation: spin 700ms linear infinite;
-  }
-
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-
-  .divider {
-    width: 1px;
-    height: 18px;
-    margin: 0 var(--cd-space-2);
-    background: var(--cd-border);
-  }
-
-  .update {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 24px;
-    margin-right: var(--cd-space-2);
-    padding: 0 10px;
-    border: 1px solid var(--cd-border);
-    border-radius: 999px;
-    background: var(--cd-surface-raised);
-    color: var(--cd-text-muted);
-    font-size: var(--cd-font-size-sm);
-    font-family: inherit;
-    white-space: nowrap;
-    cursor: pointer;
-    animation: update-in 160ms ease;
-    transition:
-      background var(--cd-transition),
-      color var(--cd-transition);
-  }
-
-  .update:hover:not(:disabled) {
-    background: var(--cd-surface-hover);
-    color: var(--cd-text);
-  }
-
-  .update:disabled {
-    cursor: default;
-  }
-
-  .update:focus-visible {
-    outline: 2px solid var(--cd-accent);
-    outline-offset: -2px;
-  }
-
-  .update-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: var(--cd-brand);
-  }
-
-  .update.installing .update-dot {
-    animation: pulse 900ms ease-in-out infinite;
-  }
-
-  @keyframes update-in {
-    from {
-      opacity: 0;
-      transform: translateY(-3px);
-    }
-  }
-
-  @keyframes pulse {
-    50% {
-      opacity: 0.25;
-    }
-  }
-
 
   .control {
-    width: 44px;
+    width: 36px;
     height: var(--cd-titlebar-height);
     border-radius: 0;
   }
 
-  .close:hover:not(:disabled) {
+  .close:hover:where(:enabled) {
     background: var(--cd-danger);
-    color: #fff;
+    color: var(--cd-danger-contrast);
   }
-
-  @media (prefers-reduced-motion: reduce) {
-    .spin.spinning {
-      animation: none;
-    }
-
-    .update,
-    .update.installing .update-dot {
-      animation: none;
-    }
-  }
-
 </style>

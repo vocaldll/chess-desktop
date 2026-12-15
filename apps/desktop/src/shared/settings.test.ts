@@ -6,10 +6,6 @@ describe('setting keys and values', () => {
     expect(defaultSettings.reviewOnLichess).toBe(true)
   })
 
-  it('uses the dark theme by default', () => {
-    expect(defaultSettings.theme).toBe('dark')
-  })
-
   it('disables numbered arrows by default', () => {
     expect(defaultSettings.numberedArrows).toBe(false)
   })
@@ -30,10 +26,8 @@ describe('setting keys and values', () => {
   it('validates specialized values', () => {
     expect(isValidSettingValue('activeSite', 'lichess')).toBe(true)
     expect(isValidSettingValue('activeSite', 'other')).toBe(false)
-    expect(isValidSettingValue('theme', 'oled')).toBe(true)
-    expect(isValidSettingValue('theme', 'blue')).toBe(false)
-    expect(isValidSettingValue('volume', 25)).toBe(true)
-    expect(isValidSettingValue('volume', 25.5)).toBe(false)
+    expect(isValidSettingValue('volume', { chesscom: 25, lichess: 60 })).toBe(true)
+    expect(isValidSettingValue('volume', 25)).toBe(false)
     expect(isValidSettingValue('zoom', { chesscom: 90, lichess: 110 })).toBe(true)
     expect(isValidSettingValue('zoom', { chesscom: 90 })).toBe(false)
     expect(
@@ -69,18 +63,21 @@ describe('settings coercion', () => {
   it('preserves valid settings', () => {
     const source = {
       activeSite: 'lichess',
-      theme: 'light',
       soundMuted: true,
-      volume: 42,
+      volume: { chesscom: 42, lichess: 70 },
       alwaysOnTop: true,
       hideChat: true,
       hideOpponent: true,
       hideRatings: true,
       numberedArrows: true,
       reviewOnLichess: false,
+      shortcutMessages: false,
+      automaticUpdates: false,
       notificationsEnabled: false,
+      moveNotifications: true,
       discordRpcEnabled: true,
       anonymousErrorReporting: false,
+      keepSitesLoaded: false,
       hardwareAcceleration: false,
       onboardingCompleted: true,
       shortcutOverrides: {

@@ -1,6 +1,6 @@
-import { backgroundColors } from '@chess-desktop/tokens'
 import type { BrowserWindow } from 'electron'
 import type { SettingKey, Settings } from '../shared/settings'
+import { SITE_ORDER } from '../shared/sites'
 import { toZoomFactor } from '../shared/zoom'
 import { applyVolume } from './audio'
 import { applyChatVisibility } from './chat-visibility'
@@ -8,7 +8,6 @@ import { applyPresenceSettings } from './discord'
 import { applyReviewOnLichess } from './lichess-review'
 import { applyNumberedArrows } from './numbered-arrows'
 import { applyPlayerAnonymity } from './player-anonymity'
-import { applyTheme } from './theme'
 import { activateSite, getSiteWebContents } from './webview'
 
 export function applySettings(window: BrowserWindow | null, settings: Settings): void {
@@ -17,7 +16,7 @@ export function applySettings(window: BrowserWindow | null, settings: Settings):
   const contents = getSiteWebContents()
   contents?.setAudioMuted(settings.soundMuted)
   contents?.setZoomFactor(toZoomFactor(settings.zoom[settings.activeSite]))
-  applyVolume(contents, settings.volume)
+  applyVolume(contents, settings.volume[settings.activeSite])
   applyChatVisibility(contents, settings.activeSite, settings.hideChat)
   applyPlayerAnonymity(contents, settings.activeSite, settings.hideOpponent, settings.hideRatings)
   applyNumberedArrows(contents, settings.activeSite, settings.numberedArrows)
@@ -37,10 +36,13 @@ export function applySetting(
       window?.setAlwaysOnTop(settings.alwaysOnTop)
       return
     case 'soundMuted':
-      contents?.setAudioMuted(settings.soundMuted)
-      return
     case 'volume':
-      applyVolume(contents, settings.volume)
+      for (const site of SITE_ORDER) {
+        const page = getSiteWebContents(site)
+        if (!page) continue
+        if (key === 'soundMuted') page.setAudioMuted(settings.soundMuted)
+        else applyVolume(page, settings.volume[site])
+      }
       return
     case 'zoom':
       contents?.setZoomFactor(toZoomFactor(settings.zoom[settings.activeSite]))
@@ -63,10 +65,6 @@ export function applySetting(
     case 'reviewOnLichess':
       applyReviewOnLichess(contents, settings.activeSite, settings.reviewOnLichess)
       return
-    case 'theme':
-      applyTheme(settings.theme)
-      window?.setBackgroundColor(backgroundColors[settings.theme])
-      return
     case 'activeSite':
       activateSite(window)
       applyPresenceSettings(settings)
@@ -74,8 +72,12 @@ export function applySetting(
     case 'discordRpcEnabled':
       applyPresenceSettings(settings)
       return
+    case 'keepSitesLoaded':
     case 'hardwareAcceleration':
+    case 'shortcutMessages':
+    case 'automaticUpdates':
     case 'notificationsEnabled':
+    case 'moveNotifications':
     case 'anonymousErrorReporting':
     case 'onboardingCompleted':
     case 'shortcutOverrides':

@@ -14,14 +14,16 @@ const mocks = vi.hoisted(() => ({
   getSettings: vi.fn(),
   getWindowBounds: vi.fn(),
   setWindowBounds: vi.fn(),
-  hasOngoingGame: vi.fn(),
+  confirmLeavingGame: vi.fn(),
+  updaterOn: vi.fn(),
   ipcOn: vi.fn(),
   ipcRemoveListener: vi.fn(),
-  applyTheme: vi.fn(),
 }))
 
 vi.mock('electron', () => ({
   app: mocks.app,
+  autoUpdater: { on: mocks.updaterOn, removeListener: vi.fn() },
+  nativeTheme: { themeSource: 'system' },
   ipcMain: { on: mocks.ipcOn, removeListener: mocks.ipcRemoveListener },
   BrowserWindow: class {
     readonly handlers = new Map<string, (...args: unknown[]) => void>()
@@ -53,13 +55,13 @@ vi.mock('electron', () => ({
     getPrimaryDisplay: mocks.getPrimaryDisplay,
   },
 }))
-vi.mock('./store', () => ({
+vi.mock('./store', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./store')>()),
   getSettings: mocks.getSettings,
   getWindowBounds: mocks.getWindowBounds,
   setWindowBounds: mocks.setWindowBounds,
 }))
-vi.mock('./webview', () => ({ hasOngoingGame: mocks.hasOngoingGame }))
-vi.mock('./theme', () => ({ applyTheme: mocks.applyTheme }))
+vi.mock('./close-confirmation', () => ({ confirmLeavingGame: mocks.confirmLeavingGame }))
 
 import { createMainWindow } from './window'
 
@@ -91,7 +93,7 @@ describe('main window', () => {
     vi.clearAllMocks()
     vi.unstubAllEnvs()
     mocks.app.isPackaged = false
-    mocks.hasOngoingGame.mockReturnValue(false)
+    mocks.confirmLeavingGame.mockResolvedValue(true)
     mocks.getSettings.mockReturnValue(defaultSettings)
     mocks.getWindowBounds.mockReturnValue({
       width: 1200,
@@ -116,9 +118,12 @@ describe('main window', () => {
       expect.objectContaining({
         width: 1000,
         height: 700,
+        minWidth: 1000,
+        minHeight: 700,
         x: 0,
         y: 0,
         frame: false,
+        backgroundColor: '#141619',
         icon: join(__dirname, '../../resources/icon.ico'),
         webPreferences: expect.objectContaining({
           webviewTag: true,
@@ -132,24 +137,10 @@ describe('main window', () => {
     expect(window.loadFile).toHaveBeenCalledOnce()
   })
 
-  it('applies the saved theme before creating the window', () => {
-    mocks.getSettings.mockReturnValue({ ...defaultSettings, theme: 'light' })
-
-    createMainWindow()
-
-    expect(mocks.applyTheme).toHaveBeenCalledWith('light')
-    expect(mocks.applyTheme.mock.invocationCallOrder[0]).toBeLessThan(
-      mocks.constructWindow.mock.invocationCallOrder[0],
-    )
-    expect(mocks.constructWindow).toHaveBeenCalledWith(
-      expect.objectContaining({ backgroundColor: '#ededed' }),
-    )
-  })
-
   it('restores a fitting saved position and maximized state', () => {
     mocks.getWindowBounds.mockReturnValue({
-      width: 900,
-      height: 600,
+      width: 1100,
+      height: 760,
       x: 100,
       y: 50,
       isMaximized: true,
@@ -161,7 +152,14 @@ describe('main window', () => {
     const window = createMainWindow() as unknown as ReturnType<typeof fakeWindow>
 
     expect(mocks.constructWindow).toHaveBeenCalledWith(
-      expect.objectContaining({ width: 900, height: 600, x: 100, y: 50 }),
+      expect.objectContaining({
+        width: 1100,
+        height: 760,
+        minWidth: 1024,
+        minHeight: 720,
+        x: 100,
+        y: 50,
+      }),
     )
     expect(window.maximize).toHaveBeenCalledOnce()
   })
@@ -202,86 +200,53 @@ describe('main window', () => {
     expect(window.loadFile).not.toHaveBeenCalled()
   })
 
-  it('closes without a prompt when no game is active', async () => {
+  it('closes and saves bounds once leaving is confirmed', async () => {
     const window = createMainWindow() as unknown as ReturnType<typeof fakeWindow>
     const event = { preventDefault: vi.fn() }
 
-    await window.handlers.get('close')?.(event)
-
-    expect(window.close).toHaveBeenCalledOnce()
-    expect(window.webContents.send).not.toHaveBeenCalledWith(IPC.window.closeRequested)
-    expect(mocks.setWindowBounds).toHaveBeenCalledOnce()
-  })
-
-  it.each([true, false])('only relaunches after a confirmed restart (%s)', async (confirmed) => {
-    mocks.hasOngoingGame.mockReturnValue(true)
-    const window = createMainWindow() as unknown as ReturnType<typeof fakeWindow>
-    const event = { sender: window.webContents }
-    mocks.ipcOn.mock.calls.find(([channel]) => channel === IPC.window.restart)?.[1](event)
-    await vi.waitFor(() =>
-      expect(window.webContents.send).toHaveBeenCalledWith(IPC.window.closeRequested),
-    )
-    expect(mocks.app.relaunch).not.toHaveBeenCalled()
-    mocks.ipcOn.mock.calls[0][1](event, confirmed)
-    window.handlers.get('closed')?.()
-    expect(mocks.app.relaunch).toHaveBeenCalledTimes(confirmed ? 1 : 0)
-  })
-
-  it('keeps the game open when the confirmation is cancelled', async () => {
-    mocks.hasOngoingGame.mockReturnValue(true)
-    const window = createMainWindow() as unknown as ReturnType<typeof fakeWindow>
-    const event = { preventDefault: vi.fn() }
     await window.handlers.get('close')?.(event)
 
     expect(event.preventDefault).toHaveBeenCalledOnce()
-    expect(window.webContents.send).toHaveBeenCalledWith(IPC.window.closeRequested)
-    const respond = mocks.ipcOn.mock.calls[0][1]
-    respond({ sender: window.webContents }, false)
-    expect(window.close).not.toHaveBeenCalled()
-    expect(mocks.setWindowBounds).not.toHaveBeenCalled()
-
-    await window.handlers.get('close')?.(event)
-    expect(window.webContents.send).toHaveBeenCalledTimes(2)
-  })
-
-  it('closes and saves bounds after a response from the app renderer', async () => {
-    mocks.hasOngoingGame.mockReturnValue(true)
-    const window = createMainWindow() as unknown as ReturnType<typeof fakeWindow>
-    await window.handlers.get('close')?.({ preventDefault: vi.fn() })
-    mocks.ipcOn.mock.calls[0][1]({ sender: window.webContents }, true)
-
     expect(window.close).toHaveBeenCalledOnce()
-    expect(window.webContents.send).toHaveBeenCalledOnce()
     expect(mocks.setWindowBounds).toHaveBeenCalledOnce()
   })
 
-  it('ignores unsolicited, invalid, and foreign close responses', async () => {
-    mocks.hasOngoingGame.mockReturnValue(true)
-    const window = createMainWindow() as unknown as ReturnType<typeof fakeWindow>
-    const respond = mocks.ipcOn.mock.calls[0][1]
-    respond({ sender: window.webContents }, true)
-    await window.handlers.get('close')?.({ preventDefault: vi.fn() })
-    respond({ sender: {} }, true)
-    respond({ sender: window.webContents }, 'true')
-    expect(window.close).not.toHaveBeenCalled()
-    respond({ sender: window.webContents }, true)
-    expect(window.close).toHaveBeenCalledOnce()
-  })
-
-  it('does not request duplicate confirmations and cleans up its listener', async () => {
-    mocks.hasOngoingGame.mockReturnValue(true)
+  it('stays open when the player keeps playing', async () => {
+    mocks.confirmLeavingGame.mockResolvedValue(false)
     const window = createMainWindow() as unknown as ReturnType<typeof fakeWindow>
     const event = { preventDefault: vi.fn() }
-    window.handlers.get('close')?.(event)
+
     await window.handlers.get('close')?.(event)
-    await window.handlers.get('close')?.(event)
-    expect(event.preventDefault).toHaveBeenCalledTimes(3)
-    expect(window.webContents.send).toHaveBeenCalledOnce()
+
+    expect(event.preventDefault).toHaveBeenCalledOnce()
+    expect(window.close).not.toHaveBeenCalled()
+    expect(mocks.setWindowBounds).not.toHaveBeenCalled()
+  })
+
+  it.each([true, false])('only relaunches after a confirmed restart (%s)', async (confirmed) => {
+    mocks.confirmLeavingGame.mockResolvedValue(confirmed)
+    const window = createMainWindow() as unknown as ReturnType<typeof fakeWindow>
+    const restart = mocks.ipcOn.mock.calls.find(([channel]) => channel === IPC.window.restart)?.[1]
+
+    restart({ sender: window.webContents })
+    await vi.waitFor(() => expect(window.close).toHaveBeenCalledTimes(confirmed ? 2 : 1))
     window.handlers.get('closed')?.()
-    expect(mocks.ipcRemoveListener).toHaveBeenCalledWith(
-      IPC.window.respondToClose,
-      mocks.ipcOn.mock.calls[0][1],
-    )
+
+    expect(mocks.app.relaunch).toHaveBeenCalledTimes(confirmed ? 1 : 0)
+  })
+
+  it('closes for an update without asking again', () => {
+    const window = createMainWindow() as unknown as ReturnType<typeof fakeWindow>
+    const event = { preventDefault: vi.fn() }
+    const [name, closeForUpdate] = mocks.updaterOn.mock.calls[0]
+    expect(name).toBe('before-quit-for-update')
+
+    closeForUpdate()
+    window.handlers.get('close')?.(event)
+
+    expect(event.preventDefault).not.toHaveBeenCalled()
+    expect(mocks.confirmLeavingGame).not.toHaveBeenCalled()
+    expect(mocks.setWindowBounds).toHaveBeenCalledOnce()
   })
 
   it('lets the packaged executable provide its application icon', () => {

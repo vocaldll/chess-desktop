@@ -9,7 +9,13 @@ import {
 } from 'electron'
 import { isOpenableExternally } from '../shared/sites'
 import { openExternalUrl } from './external-links'
+import { showNotice } from './notices'
 import { getSiteWebContents } from './webview'
+
+function copyLink(url: string): void {
+  clipboard.writeText(url)
+  showNotice('copied', 'Link copied')
+}
 
 function buildTemplate(
   contents: WebContents,
@@ -55,7 +61,46 @@ function buildTemplate(
 
     items.push({
       label: 'Copy link address',
-      click: () => clipboard.writeText(params.linkURL),
+      click: () => copyLink(params.linkURL),
+    })
+  }
+
+  if (params.mediaType === 'image' && params.hasImageContents) {
+    if (items.length) items.push({ type: 'separator' })
+    items.push({
+      label: 'Copy image',
+      click: () => {
+        contents.copyImageAt(params.x, params.y)
+        showNotice('copied', 'Image copied')
+      },
+    })
+    if (/^https?:\/\//i.test(params.srcURL)) {
+      items.push({ label: 'Save image as…', click: () => contents.downloadURL(params.srcURL) })
+    }
+  }
+
+  if (!items.length && contents.getType() === 'webview') {
+    const history = contents.navigationHistory
+    items.push(
+      { label: 'Back', enabled: history.canGoBack(), click: () => history.goBack() },
+      { label: 'Forward', enabled: history.canGoForward(), click: () => history.goForward() },
+      { label: 'Reload', click: () => contents.reload() },
+    )
+    const page = contents.getURL()
+    if (/^https?:\/\//i.test(page)) {
+      items.push(
+        { type: 'separator' },
+        { label: 'Open page in browser', click: () => openExternalUrl(page) },
+        { label: 'Copy page link', click: () => copyLink(page) },
+      )
+    }
+  }
+
+  if (!app.isPackaged) {
+    if (items.length) items.push({ type: 'separator' })
+    items.push({
+      label: 'Inspect element',
+      click: () => contents.inspectElement(params.x, params.y),
     })
   }
 
@@ -72,11 +117,13 @@ export function registerContextMenus(getWindow: () => BrowserWindow | null): voi
 
     contents.on('context-menu', (_contextEvent, params) => {
       const window = getWindow()
+      if (!window || (type === 'window' && contents !== window.webContents)) return
+
       const currentPageURL =
         type === 'window' && params.isEditable ? getSiteWebContents()?.getURL() : undefined
       const template = buildTemplate(contents, params, currentPageURL)
 
-      if (!window || template.length === 0) {
+      if (template.length === 0) {
         return
       }
 

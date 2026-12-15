@@ -3,14 +3,14 @@ import { describe, expect, it, vi } from 'vitest'
 import type { SiteId } from '../shared/sites'
 import { applyPlayerAnonymity } from './player-anonymity'
 
-const SELF_MARKER = 'data-chess-desktop-self'
+const SELF_MARKER = 'data-own-side'
 
 function contents(key = 'style-key') {
   return {
     isDestroyed: vi.fn().mockReturnValue(false),
     insertCSS: vi.fn().mockResolvedValue(key),
     removeInsertedCSS: vi.fn().mockResolvedValue(undefined),
-    executeJavaScript: vi.fn().mockResolvedValue(undefined),
+    executeJavaScriptInIsolatedWorld: vi.fn().mockResolvedValue(undefined),
   }
 }
 
@@ -79,7 +79,7 @@ function chesscomPage(
 function taggedChatAuthors(dom: JSDOM): string[] {
   return [
     ...dom.window.document.querySelectorAll(
-      '.user-tagline-chat-component[data-chess-desktop-them] .user-username-component',
+      '.user-tagline-chat-component[data-opponent-link] .user-username-component',
     ),
   ].map((node) => (node.textContent ?? '').trim())
 }
@@ -117,27 +117,27 @@ function lichessPage(
 }
 
 function opponentLinks(dom: JSDOM, scope: string): string[] {
-  return [
-    ...dom.window.document.querySelectorAll(`${scope} a.user-link[data-chess-desktop-them]`),
-  ].map((node) => node.getAttribute('href') ?? '')
+  return [...dom.window.document.querySelectorAll(`${scope} a.user-link[data-opponent-link]`)].map(
+    (node) => node.getAttribute('href') ?? '',
+  )
 }
 
 function markedLinks(dom: JSDOM): string[] {
-  return [...dom.window.document.querySelectorAll('a.user-link[data-chess-desktop-me]')].map(
+  return [...dom.window.document.querySelectorAll('a.user-link[data-own-link]')].map(
     (node) => node.getAttribute('href') ?? '',
   )
 }
 
 function anonymizedLinks(dom: JSDOM, scope: string): string[] {
-  return [
-    ...dom.window.document.querySelectorAll(`${scope} a.user-link:not([data-chess-desktop-me])`),
-  ].map((node) => node.getAttribute('href') ?? '')
+  return [...dom.window.document.querySelectorAll(`${scope} a.user-link:not([data-own-link])`)].map(
+    (node) => node.getAttribute('href') ?? '',
+  )
 }
 
 function scriptFor(siteId: SiteId, opponentHidden: boolean, ratingsHidden = false): string {
   const webContents = contents()
   applyPlayerAnonymity(webContents as never, siteId, opponentHidden, ratingsHidden)
-  return webContents.executeJavaScript.mock.calls[0][0] as string
+  return webContents.executeJavaScriptInIsolatedWorld.mock.calls[0][1][0].code as string
 }
 
 function cssFor(siteId: SiteId): string {
@@ -199,7 +199,7 @@ describe('player anonymity styling', () => {
     applyPlayerAnonymity(webContents as never, siteId, true, false)
 
     await vi.waitFor(() => expect(webContents.insertCSS).toHaveBeenCalledOnce())
-    expect(webContents.executeJavaScript).toHaveBeenCalledOnce()
+    expect(webContents.executeJavaScriptInIsolatedWorld).toHaveBeenCalledOnce()
   })
 
   it.each([
@@ -250,7 +250,9 @@ describe('player anonymity styling', () => {
 
     applyPlayerAnonymity(webContents as never, 'lichess', false, true)
 
-    expect(webContents.executeJavaScript.mock.calls[0][0]).toContain('(false, true)')
+    expect(webContents.executeJavaScriptInIsolatedWorld.mock.calls[0][1][0].code).toContain(
+      '(false, true)',
+    )
   })
 
   it('anonymizes both Chess.com players while the self marker is unset', () => {
@@ -288,7 +290,9 @@ describe('player anonymity styling', () => {
     applyPlayerAnonymity(webContents as never, 'chesscom', false, false)
 
     expect(webContents.removeInsertedCSS).toHaveBeenCalledWith('style-key')
-    expect(webContents.executeJavaScript.mock.calls[1][0]).toContain('(false, false)')
+    expect(webContents.executeJavaScriptInIsolatedWorld.mock.calls[1][1][0].code).toContain(
+      '(false, false)',
+    )
   })
 
   it('removes the inserted override when ratings are shown again', async () => {
@@ -322,7 +326,7 @@ describe('player anonymity styling', () => {
     applyPlayerAnonymity(webContents as never, 'chesscom', true, false)
 
     expect(webContents.insertCSS).not.toHaveBeenCalled()
-    expect(webContents.executeJavaScript).not.toHaveBeenCalled()
+    expect(webContents.executeJavaScriptInIsolatedWorld).not.toHaveBeenCalled()
   })
 })
 
@@ -500,8 +504,8 @@ describe('Lichess name surfaces outside the seats', () => {
   it('covers the scoped link selectors in the override', () => {
     const css = cssFor('lichess')
 
-    expect(css).toContain('.game__meta a.user-link:not([data-chess-desktop-me])')
-    expect(css).toContain('.crosstable a.user-link:not([data-chess-desktop-me])')
+    expect(css).toContain('.game__meta a.user-link:not([data-own-link])')
+    expect(css).toContain('.crosstable a.user-link:not([data-own-link])')
     expect(css).toContain('font-size: 0.9rem;')
     expect(css).toContain('font-size: 1rem;')
   })
@@ -519,7 +523,7 @@ describe('Lichess name surfaces outside the seats', () => {
     const dom = render(chesscomPage('TestRival', 'TestSelf'), 'chesscom')
 
     expect(markedLinks(dom)).toEqual([])
-    expect(cssFor('chesscom')).not.toContain('data-chess-desktop-me')
+    expect(cssFor('chesscom')).not.toContain('data-own-link')
   })
 })
 
@@ -536,7 +540,7 @@ describe('Chess.com chat authorship', () => {
     const dom = render(chesscomPage('TestRival', 'TestSelf', 'TestSelf', chatters), 'chesscom')
     const authors = [
       ...dom.window.document.querySelectorAll(
-        '.user-tagline-chat-component:not([data-chess-desktop-them]) .user-username-component',
+        '.user-tagline-chat-component:not([data-opponent-link]) .user-username-component',
       ),
     ].map((node) => (node.textContent ?? '').trim())
 
@@ -568,7 +572,7 @@ describe('Chess.com chat authorship', () => {
   it('replaces the author with a colon so it matches the native format', () => {
     const css = cssFor('chesscom')
 
-    expect(css).toContain('.user-tagline-chat-component[data-chess-desktop-them]')
+    expect(css).toContain('.user-tagline-chat-component[data-opponent-link]')
     expect(css).toContain("content: 'Opponent:';")
     expect(css).toContain('.user-tagline-chat-flair')
   })
@@ -601,7 +605,7 @@ describe('Chess.com game messages', () => {
     const over = document.querySelector('.game-over-message-component')
     const tagged = [
       ...document.querySelectorAll(
-        '.game-start-message-component a[data-chess-desktop-them], .game-over-message-component a[data-chess-desktop-them], .game-rate-sport-message-component a[data-chess-desktop-them]',
+        '.game-start-message-component a[data-opponent-link], .game-over-message-component a[data-opponent-link], .game-rate-sport-message-component a[data-opponent-link]',
       ),
     ].map((node) => node.textContent)
 
@@ -615,9 +619,9 @@ describe('Chess.com game messages', () => {
   it('styles tagged message links as Opponent', () => {
     const css = cssFor('chesscom')
 
-    expect(css).toContain('.game-start-message-component a.user-username[data-chess-desktop-them]')
+    expect(css).toContain('.game-start-message-component a.user-username[data-opponent-link]')
     expect(css).toContain(
-      '.game-rate-sport-message-component a.user-username[data-chess-desktop-them]::after',
+      '.game-rate-sport-message-component a.user-username[data-opponent-link]::after',
     )
     expect(css).toContain("content: 'Opponent';")
   })
@@ -627,7 +631,7 @@ describe('Chess.com game messages', () => {
     const dom = render(chesscomPage('TestRival', 'TestSelf', 'TestSelf', [], messages), 'chesscom')
     const over = dom.window.document.querySelector('.game-over-message-component')
 
-    expect(over?.querySelector('a[data-chess-desktop-them]')?.textContent).toBe('TestRival')
+    expect(over?.querySelector('a[data-opponent-link]')?.textContent).toBe('TestRival')
     expect(over?.textContent).not.toContain('1927')
   })
 
@@ -646,7 +650,7 @@ describe('Chess.com game messages', () => {
     expect(document.querySelector('.game-over-message-component')?.textContent).toContain(
       'Your new Rapid rating is 1952 (+8).',
     )
-    expect(document.querySelectorAll('[data-chess-desktop-them]')).toHaveLength(0)
+    expect(document.querySelectorAll('[data-opponent-link]')).toHaveLength(0)
   })
 
   it('redacts messages inserted after ratings are hidden', async () => {
@@ -699,8 +703,8 @@ describe('Lichess chat authorship', () => {
     const dom = render(lichessPage('TestRival', 'TestSelf', 'TestSelf', chatters), 'lichess')
     const watcher = dom.window.document.querySelector('.mchat a[href="/@/TestWatcher"]')
 
-    expect(watcher?.hasAttribute('data-chess-desktop-them')).toBe(false)
-    expect(watcher?.hasAttribute('data-chess-desktop-me')).toBe(false)
+    expect(watcher?.hasAttribute('data-opponent-link')).toBe(false)
+    expect(watcher?.hasAttribute('data-own-link')).toBe(false)
   })
 
   it('tags nobody in the chat while spectating', () => {
@@ -731,7 +735,7 @@ describe('Lichess chat authorship', () => {
   it('scopes the chat rule to the opponent rather than every stranger', () => {
     const css = cssFor('lichess')
 
-    expect(css).toContain('.mchat a.user-link[data-chess-desktop-them]')
+    expect(css).toContain('.mchat a.user-link[data-opponent-link]')
     expect(css).not.toContain('.mchat a.user-link:not(')
   })
 })

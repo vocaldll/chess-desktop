@@ -17,6 +17,7 @@ export interface SiteWebviewElement extends HTMLElement {
   goBack(): void
   goForward(): void
   reload(): void
+  isLoading(): boolean
   stop(): void
   canGoBack(): boolean
   canGoForward(): boolean

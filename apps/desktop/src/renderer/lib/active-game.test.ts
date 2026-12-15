@@ -13,6 +13,7 @@ describe('active game sessions', () => {
 
   it('retains the current site when switching during a game', async () => {
     vi.spyOn(settings, 'set').mockResolvedValue(undefined)
+    settings.current.keepSitesLoaded = false
     activeGame.playing = true
 
     await activeGame.switchTo('lichess')
@@ -21,8 +22,14 @@ describe('active game sessions', () => {
     expect(settings.set).toHaveBeenCalledWith('activeSite', 'lichess')
   })
 
+  it('keeps visited sites loaded by default', async () => {
+    vi.spyOn(settings, 'set').mockResolvedValue(undefined)
+    await activeGame.switchTo('lichess')
+    expect(activeGame.retainedSites).toEqual(['chesscom'])
+  })
+
   it('releases a retained site when leaving it outside a game', async () => {
-    settings.current.activeSite = 'chesscom'
+    settings.current.keepSitesLoaded = false
     activeGame.retainedSites = ['chesscom']
     vi.spyOn(settings, 'set').mockResolvedValue(undefined)
 

@@ -1,6 +1,6 @@
-import { render } from '@testing-library/svelte'
+import { render, waitFor } from '@testing-library/svelte'
 import { tick } from 'svelte'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultSettings } from '$shared/settings'
 import { activeGame } from './active-game.svelte'
 import { notices } from './notices.svelte'
@@ -16,6 +16,7 @@ describe('SiteWebview', () => {
         onCommand: () => () => undefined,
       },
       webview: {
+        canUnload: async () => true,
         onLoadStart: () => () => undefined,
         onLoadStop: () => () => undefined,
         onLoadError: () => () => undefined,
@@ -31,6 +32,34 @@ describe('SiteWebview', () => {
         Object.assign(new Event('ipc-message'), { channel: 'review-on-lichess-failed', args: [] }),
       )
     expect(notices.current?.title).toContain("Couldn't read this game")
+  })
+
+  it('reuses the same live pages when switching back and forth', async () => {
+    const { container } = render(SiteWebview)
+    const chesscom = container.querySelector('webview')
+    const set = vi.spyOn(settings, 'set').mockImplementation(async (key, value) => {
+      settings.current = { ...settings.current, [key]: value }
+      await tick()
+    })
+    try {
+      await activeGame.switchTo('lichess')
+      const lichess = container.querySelector('.active')
+      await activeGame.switchTo('chesscom')
+      expect(container.querySelector('.active')).toBe(chesscom)
+      await activeGame.switchTo('lichess')
+      expect(container.querySelector('.active')).toBe(lichess)
+    } finally {
+      set.mockRestore()
+    }
+  })
+
+  it('releases idle sites when keeping both sites loaded is disabled', async () => {
+    activeGame.retainedSites = ['lichess']
+    const { container } = render(SiteWebview)
+    expect(container.querySelectorAll('webview')).toHaveLength(2)
+    settings.current.keepSitesLoaded = false
+    await waitFor(() => expect(container.querySelectorAll('webview')).toHaveLength(1))
+    expect(container.querySelector('webview')).toHaveAttribute('src', 'https://www.chess.com/')
   })
 
   it('keeps a retained game webview mounted while another site is active', async () => {

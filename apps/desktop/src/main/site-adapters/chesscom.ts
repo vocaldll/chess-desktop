@@ -1,10 +1,11 @@
+import { slateTheme } from '../../shared/theme'
 import { OPPONENT_LINK_MARKER, type OpponentRule, type SiteAdapter } from './types'
 
 const PLACEHOLDER_AVATAR = 'https://www.chess.com/bundles/web/images/black_400.png'
 const USERNAME = '[data-test-element="user-tagline-username"]'
 
 const PLACEHOLDER_AVATAR_BODY = [
-  'background-color: rgba(128, 128, 128, 0.25);',
+  `background-color: ${slateTheme.colors.placeholder};`,
   `background-image: url("${PLACEHOLDER_AVATAR}");`,
   'background-size: cover;',
   'background-position: center;',
@@ -21,12 +22,6 @@ const SELF_SOURCES = [
 
 const READ_SELF = `
       const SELF_SOURCES = ${JSON.stringify(SELF_SOURCES)}
-
-      const fromGlobal = window.chesscom && window.chesscom.user && window.chesscom.user.username
-
-      if (typeof fromGlobal === 'string' && fromGlobal) {
-        return fromGlobal
-      }
 
       for (const selector of SELF_SOURCES) {
         let node = null
@@ -182,6 +177,28 @@ const LINK_RULES: readonly OpponentRule[] = [
   },
 ]
 
+const OWN_TURN = `
+      const game = document.querySelector('wc-chess-board')?.game
+      return Boolean(game) && game.getTurn() === game.getPlayingAs()
+`
+
+const GAME_MODE = `
+      const game = document.querySelector('wc-chess-board')?.game
+      const time = game?.timeControl?.get()
+      if (!time) return null
+
+      const type = game.timeControl.getType()
+      const seconds = time.baseTime / 1000
+      const increment = time.increment / 1000
+      const base = seconds < 60 ? seconds + ' sec' : seconds / 60 + (increment ? '' : ' min')
+
+      return [
+        game.getHeaders().Variant,
+        type.charAt(0).toUpperCase() + type.slice(1),
+        increment ? base + '+' + increment : base
+      ].filter(Boolean).join(' ')
+`
+
 export const chessComAdapter: SiteAdapter = {
   id: 'chesscom',
   capabilities: {
@@ -200,6 +217,8 @@ export const chessComAdapter: SiteAdapter = {
     finished: null,
     result: null,
   },
+  ownTurn: OWN_TURN,
+  gameMode: GAME_MODE,
   anonymity: {
     seatPrefix: '.player-',
     ratingSelectors: ['[class*="cc-user-rating"]', '.rating-score-component'],

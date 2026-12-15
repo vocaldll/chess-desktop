@@ -1,10 +1,10 @@
 <script lang="ts">
   import ArrowLeft from '@lucide/svelte/icons/arrow-left'
-  import Check from '@lucide/svelte/icons/check'
+  import Info from '@lucide/svelte/icons/info'
   import Keyboard from '@lucide/svelte/icons/keyboard'
-  import Palette from '@lucide/svelte/icons/palette'
   import RotateCw from '@lucide/svelte/icons/rotate-cw'
   import X from '@lucide/svelte/icons/x'
+  import type { Settings } from '$shared/settings'
   import {
     normalizeShortcutKey,
     resolveShortcutChord,
@@ -14,13 +14,17 @@
     type ShortcutBinding,
     shortcutChordMatchesBinding
   } from '$shared/shortcuts'
-  import { THEMES, type Theme } from '$shared/theme'
   import ConfirmationDialog from './ConfirmationDialog.svelte'
   import Key from './Key.svelte'
   import GitHubMark from './marks/GitHubMark.svelte'
+  import { onboarding } from './onboarding.svelte'
+  import { overlays, trapFocus } from './overlays.svelte'
   import { settings } from './settings.svelte'
   import Toggle from './Toggle.svelte'
+  import UpdateButton from './UpdateButton.svelte'
   import { updates } from './updates.svelte'
+
+  type SwitchKey = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings]
 
   interface Props {
     open: boolean
@@ -30,6 +34,9 @@
   let { open, onClose }: Props = $props()
 
   let restartDialog = $state<ConfirmationDialog>()
+  let panel = $state<HTMLElement>()
+
+  $effect(() => panel?.focus())
 
   async function setHardwareAcceleration(value: boolean): Promise<void> {
     await settings.set('hardwareAcceleration', value)
@@ -49,8 +56,10 @@
     index: number
   }
 
+  const split = Math.ceil(SHORTCUTS.length / 2)
+  const shortcutColumns = [SHORTCUTS.slice(0, split), SHORTCUTS.slice(split)]
+
   let showShortcuts = $state(false)
-  let themeMenuOpen = $state(false)
   let editingShortcut = $state<EditingShortcut | null>(null)
   let recordingError = $state('')
 
@@ -64,84 +73,10 @@
   const hasShortcutOverrides = $derived(
     Object.keys(settings.current.shortcutOverrides).length > 0
   )
-  const updateButtonDisabled = $derived(
-    updates.downloadedVersion
-      ? updates.installing
-      : updates.checking ||
-          !updates.info?.canCheck ||
-          updates.checkResult?.status === 'available' ||
-          updates.checkResult?.status === 'unsupported'
-  )
-  const updateButtonLabel = $derived.by(() => {
-    if (updates.installing) {
-      return 'Restarting'
-    }
-
-    if (updates.downloadedVersion) {
-      return 'Restart to update'
-    }
-
-    if (updates.checking) {
-      return 'Checking…'
-    }
-
-    if (updates.checkResult?.status === 'current') {
-      return 'Up to date'
-    }
-
-    if (updates.checkResult?.status === 'available') {
-      return 'Downloading…'
-    }
-
-    if (updates.checkResult?.status === 'error') {
-      return 'Try again'
-    }
-
-    if (updates.checkResult?.status === 'unsupported') {
-      return 'Unavailable'
-    }
-
-    return 'Check for updates'
-  })
-  const updateButtonTitle = $derived.by(() => {
-    if (updates.downloadedVersion) {
-      return `Restart to update to version ${updates.downloadedVersion}`
-    }
-
-    if (updates.checking) {
-      return 'Checking for updates'
-    }
-
-    if (updates.infoFailed) {
-      return 'Update information is unavailable'
-    }
-
-    if (
-      updates.checkResult?.status === 'unsupported' ||
-      (updates.info && !updates.info.canCheck)
-    ) {
-      return 'Update checks are unavailable for this build'
-    }
-
-    if (updates.checkResult?.status === 'available') {
-      return `Version ${updates.checkResult.version} is downloading in the background`
-    }
-
-    if (updates.checkResult?.status === 'error') {
-      return "Couldn't check for updates"
-    }
-
-    if (updates.checkResult?.status === 'current') {
-      return "You're up to date"
-    }
-
-    return 'Check for updates'
-  })
 
   $effect(() => {
     if (open) {
       showShortcuts = false
-      themeMenuOpen = false
       editingShortcut = null
       recordingError = ''
       if (!updates.info) {
@@ -160,19 +95,6 @@
       }
     }
   })
-
-  function selectTheme(theme: Theme): void {
-    themeMenuOpen = false
-    void settings.set('theme', theme)
-  }
-
-  function onUpdateClick(): void {
-    if (updates.downloadedVersion) {
-      updates.install()
-    } else {
-      void updates.check()
-    }
-  }
 
   function chordFor(shortcut: Shortcut, index: number) {
     return resolveShortcutChord(shortcut, index, settings.current.shortcutOverrides)
@@ -301,22 +223,45 @@
     }
 
     if (event.key === 'Escape') {
-      if (themeMenuOpen) {
-        themeMenuOpen = false
-      } else {
-        onClose()
-      }
+      onClose()
+    } else if (event.key === 'Tab' && panel) {
+      trapFocus(event, panel)
     }
   }
 </script>
 
 <svelte:window onkeydown={onKeydown} />
 
+{#snippet preference(key: SwitchKey, label: string, description: string, beta?: string)}
+  <div class="row">
+    <div class="info">
+      <div class="label">
+        {label}
+        {#if beta}
+          <span class="beta" role="note" title={beta} aria-label={`Beta: ${beta}`}>BETA</span>
+        {/if}
+      </div>
+      <div class="description">{description}</div>
+    </div>
+    <Toggle
+      {label}
+      checked={settings.current[key]}
+      onchange={(value) => key === 'hardwareAcceleration' ? setHardwareAcceleration(value) : settings.set(key, value)}
+    />
+  </div>
+{/snippet}
+
 {#if open}
-  <div class="modal" role="dialog" aria-modal="true" aria-label={title}>
+  <div
+    class="modal"
+    role="dialog"
+    aria-modal="true"
+    aria-label={title}
+    inert={overlays.dialogs.length > 0}
+  >
     <button type="button" class="backdrop" aria-label="Close settings" onclick={onClose}></button>
 
-    <div class="panel">
+    <div class="panel" tabindex="-1" bind:this={panel}>
       <header>
         <div class="heading">
           <h2>{title}</h2>
@@ -327,6 +272,15 @@
 
         <div class="actions">
           {#if showShortcuts}
+            <div class="messages" title="Show a brief message for shortcuts like mute and full screen">
+              Shortcut messages
+              <Toggle
+                label="Shortcut messages"
+                checked={settings.current.shortcutMessages}
+                onchange={(value) => settings.set('shortcutMessages', value)}
+              />
+            </div>
+
             {#if hasShortcutOverrides}
               <button
                 type="button"
@@ -348,17 +302,7 @@
               <ArrowLeft size={16} strokeWidth={1.8} />
             </button>
           {:else}
-            <button
-              type="button"
-              class="update-check"
-              class:error={updates.checkResult?.status === 'error'}
-              title={updateButtonTitle}
-              disabled={updateButtonDisabled}
-              onclick={onUpdateClick}
-              aria-live="polite"
-            >
-              {updateButtonLabel}
-            </button>
+            <UpdateButton />
 
             <button
               type="button"
@@ -369,47 +313,6 @@
             >
               <GitHubMark size={16} />
             </button>
-
-            <div class="theme-picker">
-              <button
-                type="button"
-                class="icon"
-                title="Theme"
-                aria-label="Theme"
-                aria-haspopup="menu"
-                aria-expanded={themeMenuOpen}
-                onclick={() => (themeMenuOpen = !themeMenuOpen)}
-              >
-                <Palette size={16} strokeWidth={1.8} />
-              </button>
-
-              {#if themeMenuOpen}
-                <button
-                  type="button"
-                  class="dismiss"
-                  aria-label="Close theme menu"
-                  onclick={() => (themeMenuOpen = false)}
-                ></button>
-
-                <div class="theme-menu" role="menu" aria-label="Theme">
-                  {#each THEMES as theme (theme.id)}
-                    {@const selected = settings.current.theme === theme.id}
-                    <button
-                      type="button"
-                      class="theme-option"
-                      role="menuitemradio"
-                      aria-checked={selected}
-                      onclick={() => selectTheme(theme.id)}
-                    >
-                      {theme.label}
-                      {#if selected}
-                        <Check size={14} strokeWidth={2} />
-                      {/if}
-                    </button>
-                  {/each}
-                </div>
-              {/if}
-            </div>
 
             <button
               type="button"
@@ -429,223 +332,133 @@
       </header>
 
       {#if showShortcuts}
-        <div class="body">
-          <section>
-            {#each SHORTCUTS as shortcut (shortcut.command)}
-              <div
-                class="row shortcut-row"
-                class:editing={editingShortcut?.command === shortcut.command}
-              >
-                <div class="info">
-                  <div class="label">{shortcut.description}</div>
-                </div>
+        <div class="body settings-body">
+          {#each shortcutColumns as column}
+            <div class="card">
+              {#each column as shortcut (shortcut.command)}
+                <div
+                  class="row shortcut-row"
+                  class:editing={editingShortcut?.command === shortcut.command}
+                >
+                  <div class="info">
+                    <div class="label">{shortcut.description}</div>
+                    {#if editingShortcut?.command === shortcut.command}
+                      <div class="recording-hint">Esc cancel · Del remove</div>
+                    {/if}
+                  </div>
 
-                <div class="shortcut-controls">
-                  <div class="keys">
-                    {#each shortcut.chords as _, index}
-                      {@const chord = chordFor(shortcut, index)}
-                      {#if index > 0}<span class="or">or</span>{/if}
+                  <div class="shortcut-controls">
+                    <div class="keys">
+                      {#each shortcut.chords as _, index}
+                        {@const chord = chordFor(shortcut, index)}
+                        {#if index > 0}<span class="or">or</span>{/if}
 
-                      {#if shortcut.customizable === false}
-                        <span title="This shortcut is fixed">
-                          <Key label={chord?.label ?? 'None'} />
-                        </span>
-                      {:else}
-                        <button
-                          type="button"
-                          class="shortcut-key"
-                          class:editing-slot={isEditing(shortcut.command, index)}
-                          title={`Edit ${shortcut.description.toLowerCase()} shortcut`}
-                          aria-label={`Edit ${shortcut.description.toLowerCase()} shortcut ${index + 1}`}
-                          onclick={() => beginEditing(shortcut.command, index)}
-                        >
-                          {#if isEditing(shortcut.command, index)}
-                            <span class="recorder" aria-live="polite">
-                              {#if recordingError}
-                                <span class="error">{recordingError}</span>
-                              {:else}
-                                <span>
-                                  Press keys<span class="waiting-dots" aria-hidden="true">
-                                    <span>.</span><span>.</span><span>.</span>
-                                  </span>
-                                </span>
-                              {/if}
-                              <span class="recording-hint">Esc cancel · Del remove</span>
-                            </span>
-                          {:else}
+                        {#if shortcut.customizable === false}
+                          <span title="This shortcut is fixed">
                             <Key label={chord?.label ?? 'None'} />
-                          {/if}
-                        </button>
-                      {/if}
-                    {/each}
+                          </span>
+                        {:else}
+                          <button
+                            type="button"
+                            class="shortcut-key"
+                            class:editing-slot={isEditing(shortcut.command, index)}
+                            title={`Edit ${shortcut.description.toLowerCase()} shortcut`}
+                            aria-label={`Edit ${shortcut.description.toLowerCase()} shortcut ${index + 1}`}
+                            onclick={() => beginEditing(shortcut.command, index)}
+                          >
+                            {#if isEditing(shortcut.command, index)}
+                              <span class="recorder" aria-live="polite">
+                                {#if recordingError}
+                                  <span class="error">{recordingError}</span>
+                                {:else}
+                                  <span>
+                                    Press keys<span class="waiting-dots" aria-hidden="true">
+                                      <span>.</span><span>.</span><span>.</span>
+                                    </span>
+                                  </span>
+                                {/if}
+                              </span>
+                            {:else}
+                              <Key label={chord?.label ?? 'None'} />
+                            {/if}
+                          </button>
+                        {/if}
+                      {/each}
+                    </div>
                   </div>
                 </div>
-              </div>
-            {/each}
-          </section>
+              {/each}
+            </div>
+          {/each}
         </div>
       {:else}
         <div class="body settings-body">
-          <section>
-            <h3>General</h3>
-            <div class="settings-section-grid">
-              <div class="row">
-                <div class="info">
-                  <div class="label">Always on top</div>
-                  <div class="description">Keep the window above other windows</div>
-                </div>
-                <Toggle
-                  label="Always on top"
-                  checked={settings.current.alwaysOnTop}
-                  onchange={(value) => settings.set('alwaysOnTop', value)}
-                />
+          <div class="column">
+            <section>
+              <h3>General</h3>
+              <div class="card">
+                {@render preference('alwaysOnTop', 'Always on top', 'Keep the window above other apps.')}
+                {@render preference('notificationsEnabled', 'Game start notifications', 'Get notified when a game starts.')}
+                {@render preference('moveNotifications', 'Move notifications', 'Get notified when it’s your move.')}
+                {@render preference('automaticUpdates', 'Automatic updates', 'Download and install new versions in the background.')}
               </div>
-
-              <div class="row">
-                <div class="info">
-                  <div class="label">Desktop notifications</div>
-                  <div class="description">Let both sites send system notifications</div>
-                </div>
-                <Toggle
-                  label="Desktop notifications"
-                  checked={settings.current.notificationsEnabled}
-                  onchange={(value) => settings.set('notificationsEnabled', value)}
-                />
+            </section>
+            <section>
+              <h3>Performance</h3>
+              <div class="card">
+                {@render preference('keepSitesLoaded', 'Keep both sites loaded', 'Switch sites instantly. Turn off to save memory.')}
+                {@render preference('hardwareAcceleration', 'Hardware acceleration', 'Use the GPU for graphics. Requires a restart.')}
               </div>
-            </div>
-          </section>
-
-          <section>
-            <h3>Gameplay</h3>
-            <div class="settings-section-grid">
-              <div class="row">
-                <div class="info">
-                  <div class="label">
-                    Hide opponent
-                    <span
-                      class="beta"
-                      role="note"
-                      title={opponentBetaNotice}
-                      aria-label={`Beta: ${opponentBetaNotice}`}
-                    >BETA</span>
+            </section>
+            <section>
+              <h3>Privacy</h3>
+              <div class="card">
+                {@render preference('anonymousErrorReporting', 'Send anonymous crash reports', 'Share technical errors without account, game or page data.')}
+              </div>
+            </section>
+          </div>
+          <div class="column">
+            <section>
+              <h3>Gameplay</h3>
+              <div class="card">
+                {@render preference('hideOpponent', 'Hide opponent', "Hide your opponent’s name, avatar and rating.", opponentBetaNotice)}
+                {@render preference('hideRatings', 'Hide ratings', "Hide both players’ ratings.")}
+                {@render preference('hideChat', 'Hide chat', 'Hide game chat on both sites.')}
+                {@render preference('numberedArrows', 'Number drawn arrows', 'Show the order of right-click arrows on the board.')}
+              </div>
+            </section>
+            <section>
+              <h3>Integrations</h3>
+              <div class="card">
+                {@render preference('reviewOnLichess', 'Review on Lichess', 'Offer a public import on finished Chess.com games.')}
+                {@render preference('discordRpcEnabled', 'Discord Rich Presence', 'Share your activity and site on Discord.', discordBetaNotice)}
+              </div>
+            </section>
+            {#if updates.info?.development}
+              <section>
+                <h3>Developer</h3>
+                <div class="card">
+                  <div class="row">
+                    <div class="info">
+                      <div class="label">Simulate update</div>
+                      <div class="description">Preview an update without installing it.</div>
+                    </div>
+                    <Toggle label="Simulate update" checked={updates.simulating} onchange={(enabled) => updates.simulate(enabled)} />
                   </div>
-                  <div class="description">Anonymize your opponent's name, avatar, and rating</div>
+                  <button type="button" class="developer" disabled={updates.loadingNotes}
+                    onclick={async () => {
+                      await updates.showNotes()
+                      onClose()
+                    }}>
+                    <Info size={15} />{updates.loadingNotes ? 'Loading…' : "Show what's new"}
+                  </button>
+                  <button type="button" class="developer" onclick={() => onboarding.start(true)}>
+                    <RotateCw size={15} />Replay introduction
+                  </button>
                 </div>
-                <Toggle
-                  label="Hide opponent"
-                  checked={settings.current.hideOpponent}
-                  onchange={(value) => settings.set('hideOpponent', value)}
-                />
-              </div>
-
-              <div class="row">
-                <div class="info">
-                  <div class="label">Hide ratings</div>
-                  <div class="description">Hide both players' ratings across both sites</div>
-                </div>
-                <Toggle
-                  label="Hide ratings"
-                  checked={settings.current.hideRatings}
-                  onchange={(value) => settings.set('hideRatings', value)}
-                />
-              </div>
-
-              <div class="row">
-                <div class="info">
-                  <div class="label">Hide chat</div>
-                  <div class="description">Hide chat across both sites</div>
-                </div>
-                <Toggle
-                  label="Hide chat"
-                  checked={settings.current.hideChat}
-                  onchange={(value) => settings.set('hideChat', value)}
-                />
-              </div>
-
-              <div class="row">
-                <div class="info">
-                  <div class="label">Number drawn arrows</div>
-                  <div class="description">Show the order of right-click arrows on the board</div>
-                </div>
-                <Toggle
-                  label="Number drawn arrows"
-                  checked={settings.current.numberedArrows}
-                  onchange={(value) => settings.set('numberedArrows', value)}
-                />
-              </div>
-            </div>
-          </section>
-
-          <section>
-            <h3>Integrations</h3>
-            <div class="settings-section-grid">
-              <div class="row">
-                <div class="info">
-                  <div class="label">Review on Lichess</div>
-                  <div class="description">
-                    Add a button to publicly import finished Chess.com games for free analysis
-                  </div>
-                </div>
-                <Toggle
-                  label="Review on Lichess"
-                  checked={settings.current.reviewOnLichess}
-                  onchange={(value) => settings.set('reviewOnLichess', value)}
-                />
-              </div>
-
-              <div class="row">
-                <div class="info">
-                  <div class="label">
-                    Discord Rich Presence
-                    <span
-                      class="beta"
-                      role="note"
-                      title={discordBetaNotice}
-                      aria-label={`Beta: ${discordBetaNotice}`}
-                    >BETA</span>
-                  </div>
-                  <div class="description">Show what you're playing on your Discord profile</div>
-                </div>
-                <Toggle
-                  label="Discord Rich Presence"
-                  checked={settings.current.discordRpcEnabled}
-                  onchange={(value) => settings.set('discordRpcEnabled', value)}
-                />
-              </div>
-            </div>
-          </section>
-
-          <section>
-            <h3>Advanced</h3>
-            <div class="settings-section-grid">
-              <div class="row">
-                <div class="info">
-                  <div class="label">Hardware acceleration</div>
-                  <div class="description">
-                    Turn off if pieces lag. Requires restart.
-                  </div>
-                </div>
-                <Toggle
-                  label="Hardware acceleration"
-                  checked={settings.current.hardwareAcceleration}
-                  onchange={setHardwareAcceleration}
-                />
-              </div>
-              <div class="row">
-                <div class="info">
-                  <div class="label">Send anonymous crash reports</div>
-                  <div class="description">
-                    Share error details without usage analytics or session replay.
-                  </div>
-                </div>
-                <Toggle
-                  label="Send anonymous crash reports"
-                  checked={settings.current.anonymousErrorReporting}
-                  onchange={(value) => settings.set('anonymousErrorReporting', value)}
-                />
-              </div>
-            </div>
-          </section>
+              </section>
+            {/if}
+          </div>
         </div>
       {/if}
     </div>
@@ -667,11 +480,12 @@
 <style>
   .modal {
     position: fixed;
-    inset: 0;
+    inset: var(--cd-overlay-top) 0 0;
     z-index: 2000;
     display: grid;
     place-items: center;
-    padding: var(--cd-space-5);
+    grid-template-rows: minmax(0, 1fr);
+    padding: 16px 24px;
   }
 
   .backdrop {
@@ -679,22 +493,23 @@
     inset: 0;
     border: 0;
     padding: 0;
-    background: rgba(0, 0, 0, 0.55);
+    background: var(--cd-scrim);
     cursor: default;
     animation: fade 140ms ease;
   }
 
   .panel {
     position: relative;
-    width: min(720px, 100%);
+    width: min(860px, 100%);
     max-height: 100%;
     display: flex;
     flex-direction: column;
     background: var(--cd-surface);
     border: 1px solid var(--cd-border);
-    border-radius: var(--cd-radius-lg);
+    border-radius: var(--cd-radius-xl);
     box-shadow: var(--cd-shadow-modal);
     overflow: hidden;
+    outline: none;
     animation: rise 160ms ease;
   }
 
@@ -702,14 +517,13 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: var(--cd-space-4) var(--cd-space-5);
-    border-bottom: 1px solid var(--cd-border);
+    padding: 12px 14px 6px 16px;
   }
 
   h2 {
     margin: 0;
-    font-size: var(--cd-font-size-lg);
-    font-weight: 600;
+    font-size: var(--cd-font-size-xl);
+    font-weight: var(--cd-font-weight-semibold);
   }
 
   .heading {
@@ -721,7 +535,7 @@
   .version {
     color: var(--cd-text-subtle);
     font-size: var(--cd-font-size-sm);
-    font-weight: 500;
+    font-weight: var(--cd-font-weight-medium);
   }
 
   .actions {
@@ -748,65 +562,13 @@
     color: var(--cd-text);
   }
 
-  .theme-picker {
-    position: relative;
-  }
-
-  .dismiss {
-    position: fixed;
-    inset: 0;
-    z-index: 1;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    cursor: default;
-  }
-
-  .theme-menu {
-    position: absolute;
-    top: calc(100% + 6px);
-    right: 0;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    width: 148px;
-    padding: var(--cd-space-1);
-    border: 1px solid var(--cd-border);
-    border-radius: var(--cd-radius);
-    background: var(--cd-surface-raised);
-    box-shadow: var(--cd-shadow-popover);
-    animation: popover-in 120ms ease;
-  }
-
-  .theme-option {
+  .messages {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    height: 30px;
-    padding: 0 var(--cd-space-2);
-    border: 0;
-    border-radius: var(--cd-radius-sm);
-    background: transparent;
+    gap: var(--cd-space-2);
+    margin-right: var(--cd-space-2);
     color: var(--cd-text-muted);
-    font-family: inherit;
-    font-size: var(--cd-font-size);
-    text-align: left;
-    cursor: pointer;
-    transition: background var(--cd-transition), color var(--cd-transition);
-  }
-
-  .theme-option:hover,
-  .theme-option[aria-checked='true'] {
-    color: var(--cd-text);
-  }
-
-  .theme-option:hover {
-    background: var(--cd-surface-hover);
-  }
-
-  .theme-option:focus-visible {
-    outline: 2px solid var(--cd-accent);
-    outline-offset: -2px;
+    font-size: var(--cd-font-size-sm);
   }
 
   .reset-all {
@@ -828,50 +590,12 @@
   }
 
   .reset-all:focus-visible {
-    outline: 2px solid var(--cd-accent);
-    outline-offset: 2px;
-  }
-
-  .update-check {
-    height: 28px;
-    padding: 0 10px;
-    border: 1px solid var(--cd-border);
-    border-radius: var(--cd-radius-sm);
-    background: var(--cd-surface-raised);
-    color: var(--cd-text-muted);
-    font-family: inherit;
-    font-size: var(--cd-font-size-sm);
-    font-weight: 500;
-    white-space: nowrap;
-    cursor: pointer;
-    transition:
-      background var(--cd-transition),
-      border-color var(--cd-transition),
-      color var(--cd-transition);
-  }
-
-  .update-check:hover:not(:disabled) {
-    background: var(--cd-surface-hover);
-    border-color: var(--cd-text-subtle);
-    color: var(--cd-text);
-  }
-
-  .update-check:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-
-  .update-check.error {
-    color: var(--cd-danger);
-  }
-
-  .update-check:focus-visible {
-    outline: 2px solid var(--cd-accent);
+    outline: 2px solid var(--cd-focus-ring);
     outline-offset: 2px;
   }
 
   .body {
-    padding: var(--cd-space-2) var(--cd-space-5) var(--cd-space-5);
+    padding: 0 16px 16px;
     overflow-y: auto;
     scrollbar-color: var(--cd-text-subtle) transparent;
     scrollbar-width: thin;
@@ -887,7 +611,7 @@
 
   .body::-webkit-scrollbar-thumb {
     border: 2px solid transparent;
-    border-radius: 999px;
+    border-radius: var(--cd-radius-pill);
     background: var(--cd-border);
     background-clip: content-box;
   }
@@ -897,63 +621,69 @@
     background-clip: content-box;
   }
 
-  section {
-    margin-top: var(--cd-space-4);
+  .settings-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  section + section {
+    margin-top: 14px;
   }
 
   h3 {
-    margin: 0 0 var(--cd-space-2);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--cd-text-subtle);
+    margin: 0 0 6px 4px;
+    font-size: var(--cd-font-size-md);
+    font-weight: var(--cd-font-weight-medium);
+    color: var(--cd-text-muted);
+  }
+
+  .card {
+    padding: 2px 12px;
+    background: var(--cd-surface-raised);
+    border-radius: var(--cd-radius-lg);
   }
 
   .row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--cd-space-4);
-    padding: var(--cd-space-3) 0;
-    border-bottom: 1px solid var(--cd-border);
+    gap: 12px;
+    min-height: 54px;
+    padding: 7px 0;
   }
 
-  .row:last-child {
-    border-bottom: 0;
-  }
-
-  .settings-body {
-    padding-top: var(--cd-space-2);
-  }
-
-  .settings-body section {
-    display: grid;
-    grid-template-columns: 88px minmax(0, 1fr);
-    align-items: start;
-    column-gap: var(--cd-space-5);
-  }
-
-  .settings-body section + section {
-    margin-top: var(--cd-space-3);
-    padding-top: var(--cd-space-1);
+  .card .row + .row {
     border-top: 1px solid var(--cd-border);
   }
 
-  .settings-body h3 {
-    margin-top: 12px;
+  @media (max-height: 700px) {
+    .row {
+      min-height: 45px;
+      padding-block: 4px;
+    }
+
+    section + section {
+      margin-top: 8px;
+    }
   }
 
-  .settings-section-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--cd-space-6);
+  .developer {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 8px;
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--cd-border);
+    color: var(--cd-text);
+    cursor: pointer;
+    padding: 10px 0;
+    font: inherit;
   }
 
-  .settings-section-grid .row {
-    min-height: 58px;
-    padding-block: 7px;
-    border-bottom: 0;
+  .developer:hover {
+    color: var(--cd-brand);
   }
 
   .info {
@@ -962,10 +692,9 @@
 
   .shortcut-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 240px;
+    grid-template-columns: minmax(0, 1fr) auto;
     width: 100%;
-    min-height: 45px;
-    border-bottom: 1px solid var(--cd-border);
+    min-height: 49px;
     background: transparent;
     color: var(--cd-text);
     transition: background var(--cd-transition);
@@ -979,7 +708,7 @@
     display: flex;
     align-items: center;
     gap: var(--cd-space-2);
-    font-weight: 500;
+    font-weight: var(--cd-font-weight-medium);
   }
 
   .beta {
@@ -988,11 +717,11 @@
     height: 16px;
     padding: 0 5px;
     border: 1px solid color-mix(in srgb, var(--cd-brand) 45%, transparent);
-    border-radius: 999px;
+    border-radius: var(--cd-radius-pill);
     background: color-mix(in srgb, var(--cd-brand) 12%, transparent);
     color: var(--cd-brand-hover);
-    font-size: 9px;
-    font-weight: 700;
+    font-size: var(--cd-font-size-2xs);
+    font-weight: var(--cd-font-weight-bold);
     letter-spacing: 0.06em;
     line-height: 1;
     cursor: help;
@@ -1002,15 +731,15 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    flex: none;
-    gap: var(--cd-space-2);
+    flex-wrap: wrap;
+    gap: var(--cd-space-1);
   }
 
   .shortcut-controls {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    width: 240px;
+    max-width: 220px;
   }
 
   .shortcut-key {
@@ -1030,7 +759,7 @@
   }
 
   .shortcut-key:focus-visible {
-    outline: 2px solid var(--cd-accent);
+    outline: 2px solid var(--cd-focus-ring);
     outline-offset: 1px;
   }
 
@@ -1042,8 +771,8 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    width: 160px;
-    max-width: 160px;
+    min-height: 26px;
+    max-width: 112px;
     min-width: 0;
     padding: 4px 8px;
     border: 1px solid var(--cd-accent);
@@ -1052,7 +781,7 @@
     box-shadow: 0 0 0 2px var(--cd-accent-soft);
     color: var(--cd-accent);
     font-size: var(--cd-font-size-sm);
-    font-weight: 600;
+    font-weight: var(--cd-font-weight-semibold);
     overflow-wrap: anywhere;
     text-align: center;
   }
@@ -1087,13 +816,12 @@
     animation-delay: 300ms;
   }
 
-  .recorder > .recording-hint {
+  .recording-hint {
     margin-top: 2px;
     color: var(--cd-text-subtle);
-    font-size: 11px;
-    font-weight: 400;
-    white-space: nowrap;
-    word-break: normal;
+    font-size: var(--cd-font-size-xs);
+    font-weight: var(--cd-font-weight-regular);
+    line-height: 16px;
   }
 
   .or {
@@ -1105,7 +833,7 @@
     margin-top: 2px;
     font-size: var(--cd-font-size-sm);
     color: var(--cd-text-muted);
-    line-height: 1.4;
+    line-height: 16px;
   }
 
   @keyframes fade {
@@ -1121,13 +849,6 @@
     }
   }
 
-  @keyframes popover-in {
-    from {
-      opacity: 0;
-      transform: translateY(-3px);
-    }
-  }
-
   @keyframes waiting-dot {
     40% {
       opacity: 1;
@@ -1135,7 +856,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .theme-menu {
+    .panel,
+    .backdrop {
       animation: none;
     }
 
@@ -1150,16 +872,8 @@
       width: min(520px, 100%);
     }
 
-    .settings-section-grid {
-      display: block;
-    }
-
-    .settings-body section {
-      display: block;
-    }
-
-    .settings-body h3 {
-      margin-top: 0;
+    .settings-body {
+      grid-template-columns: 1fr;
     }
   }
 

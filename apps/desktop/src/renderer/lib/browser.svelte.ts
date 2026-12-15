@@ -1,5 +1,5 @@
 import type { WebviewLoadError } from '$shared/ipc-channels'
-import { SITE_ORDER, SITES, type SiteId } from '$shared/sites'
+import { SITE_ORDER, SITES, type SignInProvider, type SiteId, signInProvider } from '$shared/sites'
 import type { SiteWebviewElement } from './webview-element'
 
 class Browser {
@@ -8,6 +8,7 @@ class Browser {
   canGoBack = $state(false)
   canGoForward = $state(false)
   isLoading = $state(false)
+  signIn = $state<SignInProvider | null>(null)
   error = $state<WebviewLoadError | null>(null)
 
   #lastUrls = new Map<SiteId, string>()
@@ -76,6 +77,11 @@ class Browser {
   }
 
   navigate(url: string): void {
+    const provider = signInProvider(url)
+    if (provider) {
+      this.signIn = provider
+      return
+    }
     this.error = null
     this.element?.loadURL(url).catch(() => undefined)
   }

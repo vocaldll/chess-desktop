@@ -23,9 +23,13 @@ export const IPC = {
     setVolume: 'audio:set-volume',
   },
   links: {
+    signInGuide: 'links:sign-in-guide',
+    accountSettings: 'links:account-settings',
     openRepository: 'links:open-repository',
   },
   webview: {
+    signInHelp: 'webview:sign-in-help',
+    canUnload: 'webview:can-unload',
     getLastSiteUrls: 'webview:get-last-site-urls',
     loadStart: 'webview:load-start',
     loadStop: 'webview:load-stop',
@@ -35,13 +39,19 @@ export const IPC = {
     isPlaying: 'active-game:is-playing',
     playingChanged: 'active-game:playing-changed',
   },
+  notices: {
+    show: 'notices:show',
+  },
   reviewOnLichess: {
     start: 'review-on-lichess:start',
   },
   updates: {
     info: 'updates:info',
+    notes: 'updates:notes',
+    openLink: 'updates:open-link',
     check: 'updates:check',
     available: 'updates:available',
+    download: 'updates:download',
     failed: 'updates:failed',
     downloaded: 'updates:downloaded',
     install: 'updates:install',
@@ -55,14 +65,28 @@ export interface WebviewLoadError {
   validatedURL: string
 }
 
+export interface AppNotice {
+  icon: 'error' | 'copied' | 'saved'
+  title: string
+}
+
+export interface ReleaseNotes {
+  version: string
+  html: string
+}
+
 export interface AppUpdateInfo {
+  development: boolean
   version: string
   canCheck: boolean
+  pendingUpdate: PendingUpdate | null
   downloadedVersion: string | null
 }
 
+export type PendingUpdate = { status: 'available' | 'downloading'; version: string }
+
 export type AppUpdateCheckResult =
   | { status: 'current' }
-  | { status: 'available'; version: string }
+  | PendingUpdate
   | { status: 'unsupported' }
   | { status: 'error' }

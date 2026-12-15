@@ -2,6 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IPC } from '../shared/ipc-channels'
 
 const mocks = vi.hoisted(() => ({
+  getSettings: vi.fn(),
+  openExternal: vi.fn(),
+  lastVersion: vi.fn(),
+  recordVersion: vi.fn(),
   app: {
     isPackaged: false,
     getVersion: vi.fn(),
@@ -11,13 +15,22 @@ const mocks = vi.hoisted(() => ({
   ipcOn: vi.fn(),
   updaterOn: vi.fn(),
   checkForUpdates: vi.fn(),
+  downloadUpdate: vi.fn(),
   quitAndInstall: vi.fn(),
+  confirmLeavingGame: vi.fn(),
 }))
 
+vi.mock('./store', () => ({
+  getSettings: mocks.getSettings,
+  lastVersion: mocks.lastVersion,
+  recordVersion: mocks.recordVersion,
+}))
 vi.mock('electron', () => ({
   app: mocks.app,
+  shell: { openExternal: mocks.openExternal },
   ipcMain: { handle: mocks.ipcHandle, on: mocks.ipcOn },
 }))
+vi.mock('./close-confirmation', () => ({ confirmLeavingGame: mocks.confirmLeavingGame }))
 vi.mock('./ipc/renderer', () => ({
   rendererIpc: () => ({ handle: mocks.ipcHandle, on: mocks.ipcOn }),
 }))
@@ -26,6 +39,7 @@ vi.mock('electron-updater', () => ({
     logger: console,
     on: mocks.updaterOn,
     checkForUpdates: mocks.checkForUpdates,
+    downloadUpdate: mocks.downloadUpdate,
     quitAndInstall: mocks.quitAndInstall,
   },
 }))
@@ -54,22 +68,28 @@ describe('automatic updates', () => {
     vi.resetModules()
     vi.clearAllMocks()
     vi.stubEnv('APPIMAGE', '/tmp/Chess-Desktop.AppImage')
+    mocks.getSettings.mockReturnValue({ automaticUpdates: true })
     mocks.app.isPackaged = false
     mocks.app.getVersion.mockReturnValue('1.2.3')
     mocks.checkForUpdates.mockResolvedValue(null)
+    mocks.downloadUpdate.mockResolvedValue([])
+    mocks.confirmLeavingGame.mockResolvedValue(true)
   })
 
   afterEach(() => {
     vi.useRealTimers()
     vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
   })
 
   it('reports unsupported update checks for development builds', async () => {
     await start(false)
 
     expect(registration(mocks.ipcHandle, IPC.updates.info)()).toEqual({
+      development: true,
       version: '1.2.3',
       canCheck: false,
+      pendingUpdate: null,
       downloadedVersion: null,
     })
     await expect(registration(mocks.ipcHandle, IPC.updates.check)()).resolves.toEqual({
@@ -78,11 +98,62 @@ describe('automatic updates', () => {
     expect(mocks.updaterOn).not.toHaveBeenCalled()
   })
 
+  it('skips release notes during onboarding and for the current version', async () => {
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    await start(true)
+    const notes = registration(mocks.ipcHandle, IPC.updates.notes)
+    expect(await notes()).toBeNull()
+    expect(mocks.recordVersion).toHaveBeenCalledWith('1.2.3')
+    mocks.getSettings.mockReturnValue({ onboardingCompleted: true })
+    mocks.lastVersion.mockReturnValue('1.2.3')
+    expect(await notes()).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('loads the installed release after an upgrade and retries after a network failure', async () => {
+    mocks.getSettings.mockReturnValue({ onboardingCompleted: true })
+    mocks.lastVersion.mockReturnValue('1.2.2')
+    const fetch = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue(Response.json({ tag_name: 'v1.2.3', body_html: '<h2>Changes</h2>' }))
+    vi.stubGlobal('fetch', fetch)
+    await start(true)
+    const notes = registration(mocks.ipcHandle, IPC.updates.notes)
+    await expect(notes()).rejects.toThrow('offline')
+    expect(mocks.recordVersion).not.toHaveBeenCalled()
+    expect(await notes()).toEqual({ version: '1.2.3', html: '<h2>Changes</h2>' })
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/releases/tags/v1.2.3'),
+      expect.anything(),
+    )
+    expect(mocks.recordVersion).toHaveBeenCalledWith('1.2.3')
+  })
+
+  it('opens web links from the release notes in the browser', async () => {
+    await start(false)
+    mocks.openExternal.mockResolvedValue(undefined)
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const open = registration(mocks.ipcOn, IPC.updates.openLink)
+    open({}, 'file:///C:/Windows/System32/calc.exe')
+    open({}, undefined)
+    expect(mocks.openExternal).not.toHaveBeenCalled()
+
+    open({}, 'https://github.com/vocaldll/chess-desktop/compare/v0.8.2...v0.8.3')
+    expect(mocks.openExternal).toHaveBeenCalledWith(
+      'https://github.com/vocaldll/chess-desktop/compare/v0.8.2...v0.8.3',
+    )
+  })
+
   it('reports current, available, and failed update checks without console logging', async () => {
     await start(true)
     const { autoUpdater } = await import('electron-updater')
     expect(autoUpdater.logger).toBeNull()
     const check = registration(mocks.ipcHandle, IPC.updates.check)
+
+    mocks.checkForUpdates.mockRejectedValueOnce(new Error('offline'))
+    await expect(check()).resolves.toEqual({ status: 'error' })
 
     mocks.checkForUpdates.mockResolvedValue({ isUpdateAvailable: false })
     await expect(check()).resolves.toEqual({ status: 'current' })
@@ -92,35 +163,82 @@ describe('automatic updates', () => {
       updateInfo: { version: '2.0.0' },
     })
     await expect(check()).resolves.toEqual({ status: 'available', version: '2.0.0' })
-
-    mocks.checkForUpdates.mockRejectedValue(new Error('offline'))
-    await expect(check()).resolves.toEqual({ status: 'error' })
   })
 
   it('forwards updater events and installs a downloaded version once', async () => {
     const { send } = await start(true)
     const downloaded = registration(mocks.updaterOn, 'update-downloaded')
-    const available = registration(mocks.updaterOn, 'update-available')
     const error = registration(mocks.updaterOn, 'error')
-    const install = registration(mocks.ipcOn, IPC.updates.install)
+    const install = registration(mocks.ipcHandle, IPC.updates.install)
 
-    available({ version: '1.5.0' })
     downloaded({ version: '2.0.0' })
-    expect(send.mock.calls).toEqual([
-      [IPC.updates.available, '1.5.0'],
-      [IPC.updates.downloaded, '2.0.0'],
-    ])
+    expect(send.mock.calls).toEqual([[IPC.updates.downloaded, '2.0.0']])
     expect(registration(mocks.ipcHandle, IPC.updates.info)()).toMatchObject({
       downloadedVersion: '2.0.0',
     })
 
-    install()
-    install()
+    expect(await Promise.all([install(), install()])).toEqual([true, false])
     expect(mocks.quitAndInstall).toHaveBeenCalledOnce()
     expect(mocks.quitAndInstall).toHaveBeenCalledWith(true, true)
 
     error()
     expect(send).toHaveBeenLastCalledWith(IPC.updates.installFailed)
+  })
+
+  it('does not start the installer until the player agrees to leave the game', async () => {
+    await start(true)
+    const install = registration(mocks.ipcHandle, IPC.updates.install)
+    registration(mocks.updaterOn, 'update-downloaded')({ version: '2.0.0' })
+
+    mocks.confirmLeavingGame.mockResolvedValue(false)
+    expect(await install()).toBe(false)
+    expect(mocks.quitAndInstall).not.toHaveBeenCalled()
+
+    mocks.confirmLeavingGame.mockResolvedValue(true)
+    expect(await install()).toBe(true)
+    expect(mocks.quitAndInstall).toHaveBeenCalledOnce()
+  })
+
+  it('offers background updates without downloading until requested', async () => {
+    mocks.getSettings.mockReturnValue({ automaticUpdates: false })
+    const { send } = await start(true)
+    const { autoUpdater } = await import('electron-updater')
+    const download = registration(mocks.ipcOn, IPC.updates.download)
+    const info = registration(mocks.ipcHandle, IPC.updates.info)
+    mocks.checkForUpdates.mockResolvedValue({
+      isUpdateAvailable: true,
+      updateInfo: { version: '1.5.0' },
+    })
+    expect(autoUpdater.autoDownload).toBe(false)
+    expect(mocks.checkForUpdates).not.toHaveBeenCalled()
+    download()
+    await vi.advanceTimersByTimeAsync(3_600_000)
+    expect(send).toHaveBeenCalledWith(IPC.updates.available, '1.5.0')
+    expect(mocks.checkForUpdates).toHaveBeenCalledOnce()
+    expect(mocks.downloadUpdate).not.toHaveBeenCalled()
+    expect(info()).toMatchObject({ pendingUpdate: { status: 'available', version: '1.5.0' } })
+
+    download()
+    download()
+    expect(mocks.downloadUpdate).toHaveBeenCalledOnce()
+    expect(autoUpdater.autoInstallOnAppQuit).toBe(false)
+    expect(info()).toMatchObject({ pendingUpdate: { status: 'downloading', version: '1.5.0' } })
+  })
+
+  it('lets a failed download be checked again', async () => {
+    const { send } = await start(true)
+    mocks.checkForUpdates.mockResolvedValue({
+      isUpdateAvailable: true,
+      updateInfo: { version: '1.5.0' },
+    })
+    mocks.downloadUpdate.mockRejectedValueOnce(new Error('offline'))
+    const check = registration(mocks.ipcHandle, IPC.updates.check)
+    await check()
+    registration(mocks.ipcOn, IPC.updates.download)()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(send).toHaveBeenCalledWith(IPC.updates.failed)
+    await check()
+    expect(mocks.checkForUpdates).toHaveBeenCalledTimes(2)
   })
 
   it('reports background updater failures', async () => {

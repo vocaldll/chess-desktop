@@ -1,6 +1,5 @@
 import { session } from 'electron'
 import { isSiteURL, SITE_ORDER, SITES, type SiteId } from '../shared/sites'
-import { getSettings } from './store'
 
 const ALLOWED_PERMISSIONS = new Set(['clipboard-sanitized-write', 'fullscreen'])
 
@@ -9,14 +8,9 @@ export function isPermissionAllowed(
   permission: string,
   requestingUrl: string,
   isMainFrame: boolean,
-  notificationsEnabled: boolean,
 ): boolean {
   if (!isMainFrame || !isSiteURL(siteId, requestingUrl)) {
     return false
-  }
-
-  if (permission === 'notifications') {
-    return notificationsEnabled
   }
 
   return ALLOWED_PERMISSIONS.has(permission)
@@ -27,15 +21,7 @@ export function registerPermissions(): void {
     const siteSession = session.fromPartition(SITES[id].partition)
 
     siteSession.setPermissionRequestHandler((_contents, permission, callback, details) => {
-      callback(
-        isPermissionAllowed(
-          id,
-          permission,
-          details.requestingUrl,
-          details.isMainFrame,
-          getSettings().notificationsEnabled,
-        ),
-      )
+      callback(isPermissionAllowed(id, permission, details.requestingUrl, details.isMainFrame))
     })
 
     siteSession.setPermissionCheckHandler((_contents, permission, requestingOrigin, details) =>
@@ -44,7 +30,6 @@ export function registerPermissions(): void {
         permission,
         details.requestingUrl ?? requestingOrigin,
         details.isMainFrame,
-        getSettings().notificationsEnabled,
       ),
     )
   }

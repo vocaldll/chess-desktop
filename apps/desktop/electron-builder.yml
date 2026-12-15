@@ -42,6 +42,9 @@ linux:
         - x64
         - arm64
 
+toolsets:
+  appimage: 1.0.3
+
 publish:
   provider: github
   owner: vocaldll

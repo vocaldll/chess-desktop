@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({ openExternal: vi.fn() }))
+const mocks = vi.hoisted(() => ({ openExternal: vi.fn(), showNotice: vi.fn() }))
 
 vi.mock('electron', () => ({ shell: { openExternal: mocks.openExternal } }))
+vi.mock('./notices', () => ({ showNotice: mocks.showNotice }))
 
 import { openExternalUrl } from './external-links'
 
@@ -31,7 +32,7 @@ describe('external links', () => {
     warning.mockRestore()
   })
 
-  it('logs shell failures', async () => {
+  it('logs and reports shell failures', async () => {
     const failure = new Error('shell failed')
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     mocks.openExternal.mockRejectedValue(failure)
@@ -40,6 +41,7 @@ describe('external links', () => {
     await vi.waitFor(() => {
       expect(error).toHaveBeenCalledWith('Failed to open external URL:', failure)
     })
+    expect(mocks.showNotice).toHaveBeenCalledWith('error', "Couldn't open the link")
 
     error.mockRestore()
   })

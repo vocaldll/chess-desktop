@@ -55,6 +55,8 @@ describe('shortcut formatting', () => {
     [binding({ key: ' ', control: false }), 'Space'],
     [binding({ key: 'Escape', control: false }), 'Esc'],
     [binding({ key: 'ArrowLeft', control: false, alt: true }), 'Alt+←'],
+    [binding({ key: '+' }), 'Ctrl+Plus'],
+    [binding({ key: '-' }), 'Ctrl+Minus'],
     [binding({ key: 'F8', control: true, alt: true, shift: true }), 'Ctrl+Alt+Shift+F8'],
   ] as const)('formats a binding as %s', (value, expected) => {
     expect(formatShortcutBinding(value)).toBe(expected)

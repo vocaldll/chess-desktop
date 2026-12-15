@@ -1,23 +1,33 @@
 <script lang="ts">
+  import { tick, untrack } from 'svelte'
   import {
-    chesscomGameKey,
+    isHistoryGame,
     isReviewPgn,
     REVIEW_ON_LICHESS_CHANNEL,
-    REVIEW_ON_LICHESS_CONTINUE_CHANNEL,
     REVIEW_ON_LICHESS_FAILED_CHANNEL,
-    REVIEW_ON_LICHESS_NAVIGATE_CHANNEL
+    REVIEW_ON_LICHESS_FINISHED_CHANNEL,
+    REVIEW_ON_LICHESS_STARTED_CHANNEL,
   } from '$shared/lichess-review'
-  import { isSiteURL, SITES, type SiteId } from '$shared/sites'
+  import { SITES, type SiteId } from '$shared/sites'
   import { activeGame } from './active-game.svelte'
   import { browser } from './browser.svelte'
   import { notices } from './notices.svelte'
   import type { GuestIpcMessageEvent, SiteWebviewElement } from './webview-element'
 
   let { siteId, active }: { siteId: SiteId; active: boolean } = $props()
+  let ready = false
   let element = $state<HTMLElement | null>(null)
 
   const site = $derived(SITES[siteId])
   const resumeUrl = $derived(browser.rememberedUrl(siteId))
+
+  $effect(() => {
+    const frame = element
+    if (!frame) return
+    const markReady = () => { ready = true }
+    frame.addEventListener('dom-ready', markReady, { once: true })
+    return () => frame.removeEventListener('dom-ready', markReady)
+  })
 
   $effect(() => {
     if (!element || !active) {
@@ -25,29 +35,19 @@
     }
 
     const webview = element as unknown as SiteWebviewElement
-    let pendingReviewGame = ''
     browser.enterSite(siteId)
     browser.attach(webview)
 
     const sync = () => browser.syncHistory(siteId)
-    const reviewError = (title: string) => {
-      notices.show({ source: 'review-error', icon: 'review-error', title, keys: [], action: '' })
+    if (ready) {
+      untrack(sync)
+      browser.isLoading = webview.isLoading()
     }
-    const onDomReady = () => {
-      sync()
 
-      const currentGame = chesscomGameKey(webview.getURL())
-      if (!pendingReviewGame || !currentGame) {
-        return
-      }
-
-      if (currentGame === pendingReviewGame) {
-        pendingReviewGame = ''
-        webview.send(REVIEW_ON_LICHESS_CONTINUE_CHANNEL)
-      } else {
-        pendingReviewGame = ''
-      }
+    const reviewNotice = (icon: 'review' | 'error', title: string) => {
+      notices.show({ source: 'review', icon, title, keys: [], action: '' })
     }
+    const reviewError = (title: string) => reviewNotice('error', title)
     const onGuestMessage = (event: Event) => {
       const message = event as GuestIpcMessageEvent
       const payload = message.args[0]
@@ -56,38 +56,36 @@
         return
       }
 
+      if (message.channel === REVIEW_ON_LICHESS_STARTED_CHANNEL) {
+        reviewNotice('review', 'Preparing Lichess review…')
+        return
+      }
+
       if (message.channel === REVIEW_ON_LICHESS_FAILED_CHANNEL) {
         reviewError("Couldn't read this game from Chess.com. Try again.")
         return
       }
 
-      if (message.channel === REVIEW_ON_LICHESS_NAVIGATE_CHANNEL) {
-        const game = typeof payload === 'string' ? chesscomGameKey(payload) : null
-        if (!game || typeof payload !== 'string' || !isSiteURL('chesscom', payload)) {
-          return
-        }
-
-        pendingReviewGame = game
-        void webview.loadURL(payload).catch(() => {
-          pendingReviewGame = ''
-          if (webview.isConnected) {
-            reviewError("Couldn't open this game on Chess.com. Try again.")
-            webview.send(REVIEW_ON_LICHESS_FAILED_CHANNEL)
-          }
-        })
-        return
-      }
-
-      if (message.channel !== REVIEW_ON_LICHESS_CHANNEL || !isReviewPgn(payload)) {
+      if (message.channel !== REVIEW_ON_LICHESS_CHANNEL || (!isReviewPgn(payload) && !isHistoryGame(payload))) {
         return
       }
 
       void (async () => {
         try {
           const url = await window.api.reviewOnLichess.start(payload)
+          notices.clear('review')
+          if (!webview.isConnected) return
+          webview.send(REVIEW_ON_LICHESS_FINISHED_CHANNEL)
+          if (!active) return
+          const loaded = activeGame.retainedSites.includes('lichess')
           browser.setRememberedUrl('lichess', url)
           await activeGame.switchTo('lichess')
+          if (loaded) {
+            await tick()
+            browser.navigate(url)
+          }
         } catch (error) {
+          notices.clear('review')
           if (webview.isConnected) {
             reviewError(error instanceof Error && error.message.endsWith('Lichess import timed out')
               ? 'Lichess import timed out. Try again.'
@@ -99,15 +97,13 @@
     }
 
     const events = ['dom-ready', 'did-navigate', 'did-navigate-in-page']
-    webview.addEventListener('dom-ready', onDomReady)
-    for (const event of events.slice(1)) {
+    for (const event of events) {
       webview.addEventListener(event, sync)
     }
     webview.addEventListener('ipc-message', onGuestMessage)
 
     return () => {
-      webview.removeEventListener('dom-ready', onDomReady)
-      for (const event of events.slice(1)) {
+      for (const event of events) {
         webview.removeEventListener(event, sync)
       }
       webview.removeEventListener('ipc-message', onGuestMessage)
