@@ -28,7 +28,7 @@
   {#snippet details()}
     <ol>
       <li>Open account settings in your browser and sign in with {provider} if asked.</li>
-      <li>Under Settings → All Settings → Account, add an email address and a Chess.com password.</li>
+      <li>Under <strong>Settings → All Settings → Account</strong>, add an email address and a Chess.com password.</li>
       <li>Return here and sign in with your Chess.com username and new password.</li>
     </ol>
     {#if provider === 'Apple'}
