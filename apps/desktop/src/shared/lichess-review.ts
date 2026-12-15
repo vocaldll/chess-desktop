@@ -25,7 +25,9 @@ export function isHistoryGame(value: unknown): value is string {
 export function chesscomGameKey(value: string): string | null {
   try {
     const url = new URL(value, 'https://www.chess.com')
-    const match = url.pathname.match(/^\/(?:analysis\/game\/(?:[a-z-]+\/)?|game\/(?:[a-z-]+\/)?|[a-z-]+\/game\/)(\d+)(?:\/|$)/)
+    const match = url.pathname.match(
+      /^\/(?:analysis\/game\/(?:[a-z-]+\/)?|game\/(?:[a-z-]+\/)?|[a-z-]+\/game\/)(\d+)(?:\/|$)/,
+    )
     return match?.[1] ?? null
   } catch {
     return null

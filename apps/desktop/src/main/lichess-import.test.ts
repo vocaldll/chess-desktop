@@ -146,7 +146,11 @@ describe('Chess.com history export', () => {
     const pgn = '[Event "Live Chess"]\n[Result "1-0"]\n\n1. e4 e5 1-0'
     const result = exportHistoryGame(url)
     const window = latestWindow()
-    const redirect = { url: 'https://www.chess.com/game/123', isMainFrame: true, preventDefault: vi.fn() }
+    const redirect = {
+      url: 'https://www.chess.com/game/123',
+      isMainFrame: true,
+      preventDefault: vi.fn(),
+    }
     window.webContents.emit('will-redirect', redirect)
     window.webContents.url = 'https://www.chess.com/live/game/123'
     window.webContents.executeJavaScriptInIsolatedWorld.mockResolvedValue(pgn)
