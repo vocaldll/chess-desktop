@@ -150,7 +150,7 @@
           </span>
         </label>
 
-        <button type="button" class="skip" onclick={() => onboarding.finish()}>
+        <button type="button" class="button quiet" onclick={() => onboarding.finish()}>
           Skip the introduction
         </button>
       </div>
@@ -201,9 +201,9 @@
             </div>
 
             <div class="actions">
-              <button type="button" class="skip" onclick={() => onboarding.finish()}>Skip</button>
-              <button type="button" class="back" onclick={() => onboarding.back()}>Back</button>
-              <button type="button" class="next" onclick={() => onboarding.next()}>
+              <button type="button" class="button quiet" onclick={() => onboarding.finish()}>Skip</button>
+              <button type="button" class="button quiet" onclick={() => onboarding.back()}>Back</button>
+              <button type="button" class="button" onclick={() => onboarding.next()}>
                 {onboarding.isLast ? 'Done' : 'Next'}
               </button>
             </div>
@@ -459,47 +459,6 @@
     display: flex;
     align-items: center;
     gap: var(--cd-space-2);
-  }
-
-  .back,
-  .skip {
-    padding: 6px 10px;
-    border: 0;
-    border-radius: var(--cd-radius-sm);
-    background: transparent;
-    color: var(--cd-text-muted);
-    font-family: inherit;
-    font-size: var(--cd-font-size-sm);
-    cursor: pointer;
-    transition: color var(--cd-transition);
-  }
-
-  .back:hover,
-  .skip:hover {
-    color: var(--cd-text);
-  }
-
-  .next {
-    padding: 6px 16px;
-    border: 0;
-    border-radius: var(--cd-radius-sm);
-    background: var(--cd-accent);
-    color: var(--cd-accent-contrast);
-    font-family: inherit;
-    font-size: var(--cd-font-size-sm);
-    font-weight: var(--cd-font-weight-semibold);
-    cursor: pointer;
-    transition: background var(--cd-transition);
-  }
-
-  .next:hover {
-    background: var(--cd-accent-hover);
-  }
-
-  .skip:focus-visible,
-  .next:focus-visible {
-    outline: 2px solid var(--cd-accent);
-    outline-offset: 2px;
   }
 
   @keyframes rise {

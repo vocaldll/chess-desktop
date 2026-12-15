@@ -35,7 +35,7 @@ describe('Chess Desktop', () => {
     await expect($('h2=Switch sites anytime')).toBeDisplayed()
     await expect($('aria/Settings')).toBeDisplayed()
     await expect($('.titlebar [aria-label="Back"]')).toBeDisabled()
-    await $('.card .next').click()
+    await $('.card').$('button=Next').click()
     await expect($('h2=Jump straight to a page')).toBeDisplayed()
     await browser.waitUntil(
       () =>
@@ -52,7 +52,7 @@ describe('Chess Desktop', () => {
           'Address spotlight should span the URL and its actions, excluding the site switcher',
       },
     )
-    await $('.card .skip').click()
+    await $('.card').$('button=Skip').click()
     await welcome.waitForExist({ reverse: true })
 
     await browser.waitUntil(async () => {
@@ -170,10 +170,10 @@ describe('Chess Desktop', () => {
     await $('.welcome .choice:first-child').click()
     await expect($('.titlebar [aria-label="Chess.com"]')).toHaveAttribute('aria-pressed', 'true')
     await expect($('.titlebar [aria-label="Address"]')).toHaveValue('https://www.chess.com/')
-    await $('.card .back').click()
+    await $('.card').$('button=Back').click()
     await expect($('.crash-consent input')).not.toBeSelected()
     await $('.welcome .choice:first-child').click()
-    await $('.card .skip').click()
+    await $('.card').$('button=Skip').click()
     await expect(settingsDialog).toBeDisplayed()
     expect(await readSettings()).toMatchObject({
       activeSite: 'lichess',

@@ -17,7 +17,6 @@ export interface ThemeColors {
   textMuted: string
   textSubtle: string
   accent: string
-  accentHover: string
   accentContrast: string
   accentSoft: string
   brand: string
@@ -75,7 +74,6 @@ export const slateTheme: Theme = {
     textMuted: '#aaa',
     textSubtle: '#92959c',
     accent: '#e6e6e6',
-    accentHover: '#f5f5f5',
     accentContrast: '#111111',
     accentSoft: 'rgba(255, 255, 255, 0.09)',
     brand: '#a6d57f',

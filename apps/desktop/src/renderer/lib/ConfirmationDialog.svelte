@@ -26,6 +26,7 @@
     emphasizeCancel = false,
     onRespond
   }: Props = $props()
+  const cancelIsMain = $derived(emphasizeCancel || !confirmLabel)
   let dialog: HTMLDialogElement
   let cancelButton: HTMLButtonElement
 
@@ -66,13 +67,15 @@
     <button
       type="button"
       bind:this={cancelButton}
-      class={emphasizeCancel ? 'primary' : 'secondary'}
+      class="button"
+      class:quiet={!cancelIsMain}
       onclick={() => respond(false)}
     >{@render cancelIcon?.()}{cancelLabel}</button>
     {#if confirmLabel}
       <button
         type="button"
-        class={emphasizeCancel ? 'secondary' : 'primary'}
+        class="button"
+        class:quiet={cancelIsMain}
         onclick={() => respond(true)}
       >{confirmLabel}</button>
     {/if}
@@ -129,66 +132,7 @@
     border-top: 1px solid var(--cd-border);
   }
 
-  button {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 36px;
-    padding: 8px 14px;
-    border: 1px solid transparent;
-    border-radius: var(--cd-radius-lg);
-    font-size: var(--cd-font-size-sm);
-    font-weight: var(--cd-font-weight-semibold);
-    cursor: pointer;
-    transition: background var(--cd-transition), color var(--cd-transition);
-  }
-
-  button:focus-visible {
-    outline: 2px solid var(--cd-accent);
-    outline-offset: 3px;
-  }
-
-  .secondary {
+  .quiet {
     order: -1;
-    border-color: var(--cd-border);
-    background: transparent;
-    color: var(--cd-text-muted);
-  }
-
-  .secondary:hover {
-    background: var(--cd-surface-raised);
-    color: var(--cd-text);
-  }
-
-  .secondary:only-child {
-    min-height: 32px;
-    padding: 0 10px;
-    border: 0;
-    border-radius: var(--cd-radius-md);
-    background: var(--cd-control);
-    color: var(--cd-control-text);
-    font-size: var(--cd-font-size-base);
-    font-weight: var(--cd-font-weight-medium);
-  }
-
-  .secondary:only-child:hover {
-    background: var(--cd-control-hover);
-  }
-
-  .secondary:only-child:active {
-    background: var(--cd-control-active);
-  }
-
-  .primary {
-    background: var(--cd-accent);
-    color: var(--cd-accent-contrast);
-  }
-
-  .primary:hover {
-    background: var(--cd-accent-hover);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    button { transition: none; }
   }
 </style>

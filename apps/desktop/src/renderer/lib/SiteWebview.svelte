@@ -70,7 +70,7 @@
       <div class="card">
         <h2>Can't reach {site.name}</h2>
         <p>{browser.error.errorDescription}</p>
-        <button type="button" onclick={() => browser.reload()}>Try again</button>
+        <button type="button" class="button" onclick={() => browser.reload()}>Try again</button>
       </div>
     </div>
   {/if}
@@ -107,22 +107,5 @@
     color: var(--cd-text-muted);
     line-height: 1.5;
     word-break: break-word;
-  }
-
-  .card button {
-    padding: 10px 22px;
-    border: 0;
-    border-radius: var(--cd-radius-lg);
-    background: var(--cd-accent);
-    color: var(--cd-accent-contrast);
-    font-family: inherit;
-    font-size: var(--cd-font-size-base);
-    font-weight: var(--cd-font-weight-semibold);
-    cursor: pointer;
-    transition: background var(--cd-transition);
-  }
-
-  .card button:hover {
-    background: var(--cd-accent-hover);
   }
 </style>

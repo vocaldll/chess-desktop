@@ -7,7 +7,7 @@ describe('Close game confirmation', () => {
     const welcome = $('[role="dialog"][aria-label="Welcome"]')
     if (await welcome.isDisplayed()) {
       await $('.welcome .choice:first-child').click()
-      await $('.card .skip').click()
+      await $('.card').$('button=Skip').click()
     }
 
     await browser.electron.execute((electron) => {
