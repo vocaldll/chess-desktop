@@ -160,6 +160,25 @@
     color: var(--cd-text);
   }
 
+  .secondary:only-child {
+    min-height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 6px;
+    background: #25272c;
+    color: #fafafa;
+    font-size: var(--cd-font-size);
+    font-weight: 500;
+  }
+
+  .secondary:only-child:hover {
+    background: #2e3036;
+  }
+
+  .secondary:only-child:active {
+    background: #202226;
+  }
+
   .primary {
     background: var(--cd-accent);
     color: var(--cd-accent-contrast);
