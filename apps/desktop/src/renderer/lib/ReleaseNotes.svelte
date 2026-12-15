@@ -28,11 +28,10 @@
   title={notes.version ? `What's new in v${notes.version}` : "What's new"}
   description=""
   cancelLabel="Got it"
-  emphasizeCancel
   onRespond={onClose}
 >
   {#snippet status()}<img src={icon} width="20" height="20" alt="" /> Chess Desktop{/snippet}
-  {#snippet cancelIcon()}<Check size={16} />{/snippet}
+  {#snippet cancelIcon()}<Check size={16} color="var(--cd-brand)" />{/snippet}
   {#snippet details()}
     <div class="notes">
       {#each notes.body.split(/\r?\n/) as line}
