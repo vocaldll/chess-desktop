@@ -6,7 +6,6 @@ const mocks = vi.hoisted(() => ({
   appOn: vi.fn(),
   openExternal: vi.fn(),
   getSettings: vi.fn(),
-  setLastSiteUrl: vi.fn(),
   applyVolume: vi.fn(),
   applyChatVisibility: vi.fn(),
   applyPlayerAnonymity: vi.fn(),
@@ -32,7 +31,6 @@ vi.mock('electron', () => ({
 
 vi.mock('./store', () => ({
   getSettings: mocks.getSettings,
-  setLastSiteUrl: mocks.setLastSiteUrl,
 }))
 
 vi.mock('./audio', () => ({ applyVolume: mocks.applyVolume }))
@@ -214,14 +212,12 @@ describe('webview event scoping', () => {
     first.emit('did-navigate', {}, first.url)
 
     expect(send).not.toHaveBeenCalled()
-    expect(mocks.setLastSiteUrl).not.toHaveBeenCalled()
 
     second.emit('did-start-loading')
     second.emit('did-stop-loading')
     second.emit('did-navigate', {}, second.url)
 
     expect(send.mock.calls).toEqual([['webview:load-start'], ['webview:load-stop']])
-    expect(mocks.setLastSiteUrl).toHaveBeenCalledWith('chesscom', second.url)
   })
 
   it('clears the active contents only when the current webview is destroyed', async () => {
@@ -372,7 +368,6 @@ describe('webview event scoping', () => {
     expect(mocks.applyNumberedArrows).toHaveBeenCalledWith(contents, 'chesscom', true)
     expect(mocks.applyReviewOnLichess).toHaveBeenCalledWith(contents, 'chesscom', true, true)
     expect(mocks.rejectCookieBanners).toHaveBeenCalledWith(contents)
-    expect(mocks.setLastSiteUrl).toHaveBeenCalledWith('chesscom', contents.url)
   })
 
   it('handles mouse navigation commands through the active history', async () => {

@@ -10,7 +10,7 @@ import {
 } from '../shared/ipc-channels'
 import type { SettingKey, Settings } from '../shared/settings'
 import type { ShortcutCommand } from '../shared/shortcuts'
-import type { LastSiteUrls, SignInProvider, SiteId } from '../shared/sites'
+import type { SignInProvider, SiteId } from '../shared/sites'
 
 type Unsubscribe = () => void
 
@@ -72,7 +72,6 @@ const api = {
     clearData: (site: SiteId): Promise<void> => ipcRenderer.invoke(IPC.webview.clearData, site),
     onSignInHelp: (listener: (provider: SignInProvider) => void): Unsubscribe =>
       subscribe(IPC.webview.signInHelp, listener),
-    getLastSiteUrls: (): Promise<LastSiteUrls> => ipcRenderer.invoke(IPC.webview.getLastSiteUrls),
     onLoadStart: (listener: () => void): Unsubscribe => subscribe(IPC.webview.loadStart, listener),
     onLoadStop: (listener: () => void): Unsubscribe => subscribe(IPC.webview.loadStop, listener),
   },

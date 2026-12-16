@@ -3,10 +3,13 @@ import {
   ArrowUpRight,
   Bell,
   ChevronDown,
+  Coffee,
   EyeOff,
+  History,
   Keyboard,
   ListOrdered,
   PanelTop,
+  Pin,
   ShieldCheck,
   Volume2,
 } from 'lucide-preact'
@@ -14,7 +17,6 @@ import DiscordMark from './components/DiscordMark'
 import Footer from './components/Footer'
 import Hero from './components/Hero'
 import LichessMark from './components/LichessMark'
-import Showcase from './components/Showcase'
 import { issues, repository, site } from './site'
 
 const features = [
@@ -66,6 +68,21 @@ const features = [
     title: 'Discord Rich Presence',
     description:
       'Show friends on Discord where you’re playing and whether you’re in a game, solving puzzles or reviewing a position.',
+  },
+  {
+    icon: History,
+    title: 'Opens how you left it',
+    description: 'Start on the site you used last, with the same window size and position.',
+  },
+  {
+    icon: Pin,
+    title: 'Always on top',
+    description: 'Keep the app above your other windows.',
+  },
+  {
+    icon: Coffee,
+    title: 'Stays awake during games',
+    description: 'Your screen won’t turn off while you’re thinking.',
   },
 ]
 
@@ -201,8 +218,8 @@ export default function App() {
           tabIndex={-1}
           aria-labelledby="features-title"
         >
-          <div>
-            <h2 id="features-title">Features</h2>
+          <h2 id="features-title">Features</h2>
+          <div className="feature-grid">
             {features.map(({ icon: Icon, title, description }) => (
               <article key={title}>
                 <Icon size={20} strokeWidth={1.7} aria-hidden="true" />
@@ -213,19 +230,6 @@ export default function App() {
               </article>
             ))}
           </div>
-          <Showcase
-            loading="lazy"
-            shots={[
-              {
-                src: '/app-settings-860.webp',
-                srcSet: '/app-settings-430.webp 430w, /app-settings-860.webp 860w',
-                label: 'Settings',
-                width: 860,
-                height: 555,
-                alt: 'Chess Desktop settings with Hide ratings and Number drawn arrows turned on',
-              },
-            ]}
-          />
         </section>
         <section
           className="questions shell"

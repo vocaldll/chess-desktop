@@ -37,7 +37,7 @@
       }),
       window.api.webview.onLoadStop(() => {
         browser.isLoading = false
-        browser.syncHistory(activeSite)
+        browser.syncHistory()
       })
     ]
 

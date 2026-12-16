@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultSettings } from '../shared/settings'
-import { DEFAULT_LAST_SITE_URLS } from '../shared/sites'
 
 const paths = vi.hoisted(() => ({ userData: '' }))
 const showNotice = vi.hoisted(() => vi.fn())
@@ -42,7 +41,6 @@ describe('state store', () => {
     const store = await freshStore()
 
     expect(store.getSettings()).toEqual(defaultSettings)
-    expect(store.getLastSiteUrls()).toEqual(DEFAULT_LAST_SITE_URLS)
     expect(store.getWindowBounds()).toEqual({ width: 1280, height: 820, isMaximized: false })
   })
 
@@ -59,10 +57,6 @@ describe('state store', () => {
       JSON.stringify({
         settings: { activeSite: 'lichess', volume: -1, soundMuted: true },
         window: { width: 100, height: 200, x: 'invalid', y: 20, isMaximized: true },
-        lastSiteUrls: {
-          chesscom: 'https://example.com/',
-          lichess: 'https://lichess.org/training',
-        },
       }),
       'utf8',
     )
@@ -80,15 +74,10 @@ describe('state store', () => {
       y: 20,
       isMaximized: true,
     })
-    expect(store.getLastSiteUrls()).toEqual({
-      chesscom: DEFAULT_LAST_SITE_URLS.chesscom,
-      lichess: 'https://lichess.org/training',
-    })
   })
 
-  it('activates the remaining site and preserves preferences and saved pages across restarts', async () => {
+  it('activates the remaining site and preserves preferences across restarts', async () => {
     const store = await freshStore()
-    store.setLastSiteUrl('chesscom', 'https://www.chess.com/puzzles')
     store.setSetting('reviewOnLichess', false)
     expect(store.setSetting('singleSite', 'lichess').activeSite).toBe('lichess')
     expect(store.setSetting('activeSite', 'chesscom').activeSite).toBe('lichess')
@@ -100,7 +89,6 @@ describe('state store', () => {
       activeSite: 'lichess',
       reviewOnLichess: false,
     })
-    expect(reopened.getLastSiteUrls().chesscom).toBe('https://www.chess.com/puzzles')
     expect(reopened.setSetting('activeSite', 'chesscom').activeSite).toBe('chesscom')
   })
 
@@ -123,29 +111,17 @@ describe('state store', () => {
     })
   })
 
-  it('flushes settings, URLs, and window bounds immediately on request', async () => {
+  it('flushes settings and window bounds immediately on request', async () => {
     const store = await freshStore()
 
     store.setSetting('alwaysOnTop', true)
-    store.setLastSiteUrl('lichess', 'https://lichess.org/training')
     store.setWindowBounds({ width: 1440, height: 900, x: 10, y: 20, isMaximized: false })
     await store.flushState()
 
     expect(await readState()).toMatchObject({
       settings: { alwaysOnTop: true },
-      lastSiteUrls: { lichess: 'https://lichess.org/training' },
       window: { width: 1440, height: 900, x: 10, y: 20, isMaximized: false },
     })
-  })
-
-  it('ignores invalid and unchanged site URLs without scheduling a write', async () => {
-    const store = await freshStore()
-
-    store.setLastSiteUrl('chesscom', DEFAULT_LAST_SITE_URLS.chesscom)
-    store.setLastSiteUrl('chesscom', 'https://example.com/')
-    await vi.advanceTimersByTimeAsync(1_000)
-
-    await expect(access(join(paths.userData, 'state.json'))).rejects.toThrow()
   })
 
   it('reports background persistence failures once and retries the dirty state', async () => {

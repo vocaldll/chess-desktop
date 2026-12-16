@@ -25,7 +25,7 @@ Free, open source, for Windows and Linux.
 ## What it does
 
 - **Switch instantly between Chess.com and Lichess** or disable either site in **Settings → Sites** without signing out
-- **Picks up where you left off**: remembers the last page on each site, window size, and position
+- **Opens how you left it**: starts on the site you used last, with the same window size and position
 - **Fewer distractions**: hide chat and both players' ratings
 - **Hide your opponent**: anonymizes their name, avatar, rating, and chat messages
 - **Numbered arrows**: right-click arrows are numbered in the order you drew them

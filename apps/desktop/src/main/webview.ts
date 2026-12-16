@@ -31,7 +31,7 @@ import { applyReviewOnLichess } from './lichess-review'
 import { isLichessReview } from './lichess-review-state'
 import { applyNumberedArrows } from './numbered-arrows'
 import { applyPlayerAnonymity } from './player-anonymity'
-import { getSettings, setLastSiteUrl } from './store'
+import { getSettings } from './store'
 
 const ROLE_POLL_INTERVAL = 3_000
 const NON_PLAYER_CONFIRMATIONS = 2
@@ -318,10 +318,6 @@ function trackSite(getWindow: GetWindow, siteId: SiteId, url: string): void {
   if (!isSiteURL(siteId, url)) {
     stopTracking(getWindow, siteId)
     return
-  }
-
-  if (siteId === getSettings().activeSite) {
-    setLastSiteUrl(siteId, url)
   }
 
   if (isPuzzlePage(siteId, url)) {
