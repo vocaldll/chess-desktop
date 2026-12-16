@@ -162,15 +162,24 @@ describe('Discord Rich Presence lifecycle', () => {
       game: null,
     })
     presence.updatePresenceLocation({ ...game, role: 'playing', game: null })
-    expect(await published()).toMatchObject({ details: 'Playing a game', state: 'Chess.com' })
+    expect(await published()).toMatchObject({
+      details: 'Playing a game',
+      assets: { large_text: 'Chess.com' },
+    })
 
     presence.updatePresenceLocation({ ...game, role: 'finished', game: null })
-    expect(await published()).toMatchObject({ details: 'Solving puzzles', state: 'Lichess' })
+    expect(await published()).toMatchObject({
+      details: 'Solving puzzles',
+      assets: { large_text: 'Lichess' },
+    })
 
     presence.updatePresenceLocation({ ...game, role: 'playing', game: null })
     expect(await published()).toMatchObject({ details: 'Playing a game' })
     presence.clearPresenceLocation('chesscom')
-    expect(await published()).toMatchObject({ details: 'Solving puzzles', state: 'Lichess' })
+    expect(await published()).toMatchObject({
+      details: 'Solving puzzles',
+      assets: { large_text: 'Lichess' },
+    })
 
     presence.shutdownPresence()
   })
@@ -188,7 +197,7 @@ describe('Discord Rich Presence lifecycle', () => {
 
     expect(connections[0].send.mock.lastCall?.[0].args.activity).toMatchObject({
       details: 'Browsing',
-      state: 'Lichess',
+      assets: { large_text: 'Lichess' },
     })
 
     presence.shutdownPresence()
@@ -207,7 +216,7 @@ describe('Discord Rich Presence lifecycle', () => {
     connections[0].handlers.onReady()
     expect(activity()).toMatchObject({
       details: 'Rapid 10+5',
-      state: 'Chess.com',
+      state: undefined,
       timestamps: { start: 10_000 },
     })
 

@@ -104,7 +104,8 @@ describe('presence descriptions', () => {
         APP_STARTED_AT,
       )
       expect(presence.details).toBe(expected)
-      expect(presence.state).toBe(siteId === 'chesscom' ? 'Chess.com' : 'Lichess')
+      expect(presence.state).toBeNull()
+      expect(presence.assetText).toBe(siteId === 'chesscom' ? 'Chess.com' : 'Lichess')
       expect(presence.assetKey).toBe(siteId)
     },
   )
@@ -152,8 +153,8 @@ describe('game details', () => {
   }
 
   it.each([
-    [{}, 'Rapid 10+5', 'Chess.com'],
-    [{ discordGameMode: false }, 'Playing a game', 'Chess.com'],
+    [{}, 'Rapid 10+5', null],
+    [{ discordGameMode: false }, 'Playing a game', null],
     [everything, 'Rapid 10+5 · 1520 Elo', 'vs SomePlayer (1480)'],
     [
       { ...everything, discordGameMode: false },
@@ -163,7 +164,7 @@ describe('game details', () => {
     [{ discordOpponentName: true }, 'Rapid 10+5', 'vs SomePlayer'],
     [{ discordOpponentRating: true }, 'Rapid 10+5', 'vs 1480 Elo'],
     [{ ...everything, hideRatings: true }, 'Rapid 10+5', 'vs SomePlayer'],
-    [{ ...everything, hideOpponent: true }, 'Rapid 10+5 · 1520 Elo', 'Chess.com'],
+    [{ ...everything, hideOpponent: true }, 'Rapid 10+5 · 1520 Elo', null],
   ])('with %j shows %j and %j', (settings, details, state) => {
     expect(describeGame(settings)).toMatchObject({ details, state })
   })
@@ -172,7 +173,7 @@ describe('game details', () => {
     const unread = { mode: null, ownRating: null, opponent: null, opponentRating: null }
     expect(describeGame(everything, unread)).toMatchObject({
       details: 'Playing a game',
-      state: 'Chess.com',
+      state: null,
     })
     expect(describeGame(everything, { opponentRating: null }).state).toBe('vs SomePlayer')
   })

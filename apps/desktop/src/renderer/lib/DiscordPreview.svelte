@@ -85,7 +85,9 @@
           <div class="lines">
             <div class="app">Chess</div>
             <div class="line" title={presence.details}>{presence.details}</div>
-            <div class="line" title={presence.state}>{presence.state}</div>
+            {#if presence.state}
+              <div class="line" title={presence.state}>{presence.state}</div>
+            {/if}
             {#if presence.startedAt !== null}
               <div class="elapsed">
                 <Gamepad2 size={14} aria-hidden="true" />

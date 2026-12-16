@@ -37,7 +37,7 @@ it('previews activities other than playing', async () => {
 
   await user.click(screen.getByRole('radio', { name: 'Puzzles' }))
   expect(screen.getByText('Solving puzzles')).toBeVisible()
-  expect(screen.getByText('Chess.com')).toBeVisible()
+  expect(screen.queryByText('Chess.com')).not.toBeInTheDocument()
 
   await user.click(screen.getByRole('radio', { name: 'Browsing' }))
   expect(screen.getAllByText('Browsing')).toHaveLength(2)

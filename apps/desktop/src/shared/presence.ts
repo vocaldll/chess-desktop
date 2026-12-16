@@ -35,7 +35,7 @@ export type PresenceSettings = Pick<
 
 export interface Presence {
   details: string
-  state: string
+  state: string | null
   assetKey: string
   assetText: string
   startedAt: number | null
@@ -324,7 +324,7 @@ export function describePresence(
 
   return {
     details: [mode || activity, ownRating && `${ownRating} Elo`].filter(Boolean).join(' · '),
-    state: (game && describeOpponent(game, settings)) ?? name,
+    state: game && describeOpponent(game, settings),
     assetKey: siteId,
     assetText: name,
     startedAt: presenceStart(game, settings.discordTimer, appStartedAt),

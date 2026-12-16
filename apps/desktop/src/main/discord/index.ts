@@ -35,7 +35,7 @@ function setActivity(presence: Presence | null): void {
       activity: presence
         ? {
             details: presence.details,
-            state: presence.state,
+            state: presence.state ?? undefined,
             assets: { large_image: presence.assetKey, large_text: presence.assetText },
             timestamps: presence.startedAt ? { start: presence.startedAt } : undefined,
             buttons: [PRESENCE_BUTTON],
