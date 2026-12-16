@@ -12,7 +12,6 @@
   import Key from './Key.svelte'
   import { overlays } from './overlays.svelte'
   import { settings } from './settings.svelte'
-  import Toggle from './Toggle.svelte'
 
   interface EditingShortcut {
     command: ShortcutAction
@@ -34,7 +33,6 @@
       return matches(category, shortcut.description, ...keys)
     })
   )
-  const showMessages = $derived(matches(category, 'Shortcut messages'))
   const hasShortcutOverrides = $derived(
     Object.keys(settings.current.shortcutOverrides).length > 0
   )
@@ -171,31 +169,19 @@
 
 <svelte:window onkeydowncapture={onKeydown} />
 
-{#if showMessages || showReset || shortcuts.length}
+{#if showReset || shortcuts.length}
   <section>
-    {#if searching}<h3>{category}</h3>{/if}
-    {#if showMessages || showReset}
-      <div class="toolbar">
-        {#if showMessages}
-          <div class="messages" title="Show a brief message for shortcuts like mute and full screen">
-            Shortcut messages
-            <Toggle
-              label="Shortcut messages"
-              checked={settings.current.shortcutMessages}
-              onchange={(value) => settings.set('shortcutMessages', value)}
-            />
-          </div>
-        {/if}
-        {#if showReset}
-          <button
-            type="button"
-            class="button quiet"
-            title="Reset all shortcuts to their defaults"
-            onclick={resetAllShortcuts}
-          >Reset all</button>
-        {/if}
-      </div>
-    {/if}
+    <div class="heading">
+      <h3>{searching ? category : 'Shortcuts'}</h3>
+      {#if showReset}
+        <button
+          type="button"
+          class="button quiet"
+          title="Reset all shortcuts to their defaults"
+          onclick={resetAllShortcuts}
+        >Reset all</button>
+      {/if}
+    </div>
 
     <div class="shortcuts">
       {#each shortcuts as shortcut (shortcut.command)}
@@ -251,8 +237,7 @@
 {/if}
 
 <style>
-  .toolbar,
-  .messages,
+  .heading,
   .shortcut-row {
     display: flex;
     align-items: center;
@@ -260,22 +245,16 @@
     gap: 14px;
   }
 
-  .toolbar {
-    min-height: 40px;
-  }
-
-  .messages {
-    font-size: var(--cd-font-size-base);
+  .heading .button {
+    min-height: 0;
+    margin: -7px 0 5px;
+    padding: 6px 12px;
   }
 
   .shortcuts {
     padding: 0 18px;
     background: var(--cd-surface-raised);
     border-radius: var(--cd-radius-lg);
-  }
-
-  .toolbar + .shortcuts {
-    margin-top: 14px;
   }
 
   .shortcut-row {

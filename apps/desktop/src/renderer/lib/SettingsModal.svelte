@@ -345,6 +345,17 @@
       note: 'This signs you out on this device. Your account and game history stay on the site.'
     },
     {
+      category: 'Keyboard shortcuts',
+      title: 'Messages',
+      items: [
+        {
+          key: 'shortcutMessages',
+          label: 'Shortcut messages',
+          description: 'Show a brief message for shortcuts like mute and full screen.'
+        }
+      ]
+    },
+    {
       category: 'About',
       items: [
         { label: 'Chess Desktop', description: 'Version, check for updates', content: version },
