@@ -120,6 +120,15 @@ function isChesscomGameURL(segments: string[]): boolean {
   return CHESSCOM_GAME_ID.test(second ?? '') || CHESSCOM_GAME_ID.test(third ?? '')
 }
 
+function isChesscomVariantGameURL(segments: string[]): boolean {
+  return segments[0] === 'variants' && CHESSCOM_GAME_ID.test(segments[segments.indexOf('game') + 1])
+}
+
+// A finished variant game adds the viewed move and side to its address.
+function isArchivedVariantGame(segments: string[]): boolean {
+  return segments.length > segments.indexOf('game') + 2
+}
+
 const LIVE_GAME_LABELS: Record<GameRole, string> = {
   playing: PLAYING,
   spectating: WATCHING_GAME,
@@ -138,13 +147,14 @@ const ARCHIVED_GAME_LABELS: Record<GameRole, string> = {
   unknown: REVIEWING,
 }
 
+// A challenge has the address of the game it will become, but no board until it is accepted.
 const LICHESS_GAME_LABELS: Record<GameRole, string> = {
   playing: PLAYING,
   spectating: WATCHING_GAME,
   finished: REVIEWING,
   aborted: BROWSING,
   reviewing: REVIEWING,
-  unknown: WATCHING_GAME,
+  unknown: LOOKING,
 }
 
 const LICHESS_PLAYER_LABELS: Record<GameRole, string> = {
@@ -200,6 +210,10 @@ function chesscomActivity(segments: string[], role: GameRole): string {
     return chesscomPlayActivity(segments, role)
   }
 
+  if (isChesscomVariantGameURL(segments)) {
+    return (isArchivedVariantGame(segments) ? ARCHIVED_GAME_LABELS : LIVE_GAME_LABELS)[role]
+  }
+
   if (first === 'puzzles') {
     return CHESSCOM_PUZZLE_MODES[second ?? ''] ?? PUZZLES
   }
@@ -243,6 +257,10 @@ function isLichessPlayerURL([first = '']: string[]): boolean {
   return isLichessGameId(first, LICHESS_PLAYER_ID)
 }
 
+function isLichessBroadcastURL([, slug, ...ids]: string[]): boolean {
+  return slug !== 'by' && ids.slice(0, 2).some((id) => LICHESS_SPECTATOR_ID.test(id))
+}
+
 function lichessActivity(segments: string[], role: GameRole): string {
   const [first, second] = segments
 
@@ -263,7 +281,7 @@ function lichessActivity(segments: string[], role: GameRole): string {
   }
 
   if (first === 'broadcast' || first === 'relay') {
-    return second ? WATCHING_GAME : BROWSING
+    return isLichessBroadcastURL(segments) ? WATCHING_GAME : BROWSING
   }
 
   if (Object.hasOwn(LICHESS_ACTIVITIES, first)) {
@@ -277,6 +295,14 @@ function lichessActivity(segments: string[], role: GameRole): string {
   return isLichessSpectatorURL(segments) ? LICHESS_GAME_LABELS[role] : BROWSING
 }
 
+function isChesscomPlayableURL(segments: string[]): boolean {
+  return (
+    isChesscomGameURL(segments) ||
+    isChesscomSoloPlayURL(segments) ||
+    isChesscomVariantGameURL(segments)
+  )
+}
+
 export function needsGameRole(siteId: SiteId, url: string): boolean {
   const segments = pathSegments(siteId, url)
 
@@ -284,7 +310,7 @@ export function needsGameRole(siteId: SiteId, url: string): boolean {
     return isLichessSpectatorURL(segments) || isLichessPlayerURL(segments)
   }
 
-  return isChesscomGameURL(segments) || isChesscomSoloPlayURL(segments)
+  return isChesscomPlayableURL(segments)
 }
 
 export function isPlayingGame(siteId: SiteId, url: string, role: GameRole = 'unknown'): boolean {
@@ -298,7 +324,7 @@ export function isPlayingGame(siteId: SiteId, url: string, role: GameRole = 'unk
     return isLichessSpectatorURL(segments) && role === 'playing'
   }
 
-  return (isChesscomGameURL(segments) || isChesscomSoloPlayURL(segments)) && role === 'playing'
+  return isChesscomPlayableURL(segments) && role === 'playing'
 }
 
 function describeActivity(siteId: SiteId, url: string, role: GameRole): string {

@@ -182,7 +182,16 @@ const OWN_TURN = `
       return Boolean(game) && game.getTurn() === game.getPlayingAs()
 `
 
+// Variants run in their own client, which shares no markup with the regular board.
+const PLAYING_VARIANT = `
+      return location.pathname.includes('/variants/') ? window.isPlaying === true : null
+`
+
 const GAME_MODE = `
+      const variant = location.pathname.match(/\\/variants\\/([^/]+)\\/game\\//)?.[1]
+      if (variant === 'custom') return 'Custom Variant'
+      if (variant) return variant.replace(/-/g, ' ').replace(/\\b(?!of|the)\\w/g, (letter) => letter.toUpperCase())
+
       const game = document.querySelector('wc-chess-board')?.game
       const time = game?.timeControl?.get()
       if (!time) return null
@@ -228,6 +237,7 @@ export const chessComAdapter: SiteAdapter = {
       'wc-chess-board, #board-layout-chessboard, [class*="board-layout"], [class*="chessboard"]',
     player:
       '[aria-label="Resign" i], [aria-label="Abort" i], [aria-label="Draw" i], [aria-label="Undo" i], [aria-label="Takeback" i], [class*="resign-button"], [class*="draw-button"], [class*="abort-button"]',
+    playing: PLAYING_VARIANT,
     finished: null,
     result: null,
   },

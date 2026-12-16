@@ -12,7 +12,10 @@ const READ_SELF = `
 const READ_SEAT = `
       const node = document.querySelector('.ruser-' + side + ' a.user-link')
       const path = (node ? node.getAttribute('href') || '' : '').split('/@/')[1]
-      return path ? decodeURIComponent(path.split(/[/?#]/)[0]) : ''
+      if (path) return decodeURIComponent(path.split(/[/?#]/)[0])
+
+      const unlinked = document.querySelector('.ruser-' + side + ' name')
+      return unlinked ? unlinked.textContent : ''
 `
 
 const MARK_LINKS = `
@@ -65,17 +68,31 @@ const OWN_TURN = `
       return Boolean(label) && document.title.startsWith(label)
 `
 
+// A bookmarked game shows its bookmark count right before the clock.
+const READ_SETUP = `
+      const setup = [...(document.querySelector('.game__meta .setup')?.childNodes ?? [])]
+        .filter((node) => !(node instanceof Element && node.matches('.bookmark')))
+        .map((node) => node.textContent)
+        .join('')
+`
+
 const GAME_MODE = `
-      const setup = document.querySelector('.game__meta .setup')?.textContent ?? ''
+      ${READ_SETUP}
       const [clock, , mode] = setup.split('•').map((part) => part.trim())
       return mode ? mode + ' ' + clock : null
 `
 
 // The labels are translated, but only clocks such as 10+5 contain a plus. Unlimited games show an infinity sign.
 const CORRESPONDENCE = `
-      const setup = document.querySelector('.game__meta .setup')?.textContent ?? ''
+      ${READ_SETUP}
       const clock = setup.split('•')[0].trim()
       return clock !== '' && clock !== '∞' && !clock.includes('+')
+`
+
+const COMPUTER_OPPONENT = `
+      const names = [...document.querySelectorAll('.ruser name')].map((node) => node.textContent)
+      const name = names.find((text) => text.includes('Stockfish'))
+      return name ? { name, rating: null } : null
 `
 
 export const lichessAdapter: SiteAdapter = {
@@ -90,6 +107,7 @@ export const lichessAdapter: SiteAdapter = {
   ownTurn: OWN_TURN,
   gameMode: GAME_MODE,
   correspondence: CORRESPONDENCE,
+  computerOpponent: COMPUTER_OPPONENT,
   puzzleRating: '.puzzle__side__user__rating strong',
   anonymity: {
     seatPrefix: '.ruser-',

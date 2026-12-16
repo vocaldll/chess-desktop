@@ -11,7 +11,13 @@ interface ProbeResult {
 }
 
 function buildProbe(siteId: SiteId): string {
-  const { ready, player, finished, result } = getSiteAdapter(siteId).gameRole
+  const {
+    ready,
+    player,
+    playing = 'return null',
+    finished,
+    result,
+  } = getSiteAdapter(siteId).gameRole
 
   return `(() => {
   const has = (selector) => {
@@ -31,9 +37,11 @@ function buildProbe(siteId: SiteId): string {
     }
   }
 
+  const playing = (() => {${playing}})()
+
   return {
-    ready: has(${JSON.stringify(ready)}),
-    player: has(${JSON.stringify(player)}),
+    ready: playing !== null || has(${JSON.stringify(ready)}),
+    player: playing ?? has(${JSON.stringify(player)}),
     finished: ${finished ? `has(${JSON.stringify(finished)})` : 'false'},
     aborted: ${result ? `undecided(${JSON.stringify(result)})` : 'false'}
   }

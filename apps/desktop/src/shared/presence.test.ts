@@ -17,6 +17,7 @@ describe('game-role requirements', () => {
     ['chesscom', 'https://www.chess.com/game/live/123'],
     ['chesscom', 'https://www.chess.com/game/daily/456'],
     ['chesscom', 'https://www.chess.com/play/computer'],
+    ['chesscom', 'https://www.chess.com/variants/atomic/game/123'],
     ['lichess', 'https://lichess.org/Ab12Cd34'],
     ['lichess', 'https://lichess.org/Ab12Cd34Ef56'],
     ['lichess', 'https://lichess.org/game/Ab12Cd34'],
@@ -28,6 +29,7 @@ describe('game-role requirements', () => {
 
   it.each([
     ['chesscom', 'https://www.chess.com/play/online'],
+    ['chesscom', 'https://www.chess.com/variants/atomic'],
     ['chesscom', 'https://www.chess.com/puzzles'],
     ['lichess', 'https://lichess.org/training'],
   ] as const)('does not require a role probe for %s URL %s', (siteId, url) => {
@@ -55,8 +57,10 @@ describe('playing state', () => {
     expect(isPlayingGame('lichess', url, 'spectating')).toBe(false)
   })
 
-  it('requires a playing role for Chess.com games', () => {
-    const url = 'https://www.chess.com/game/live/123'
+  it.each([
+    'https://www.chess.com/game/live/123',
+    'https://www.chess.com/variants/atomic/game/123',
+  ])('requires a playing role for the Chess.com game %s', (url) => {
     expect(isPlayingGame('chesscom', url, 'playing')).toBe(true)
     expect(isPlayingGame('chesscom', url, 'unknown')).toBe(false)
   })
@@ -81,6 +85,15 @@ describe('presence descriptions', () => {
     ['chesscom', 'https://www.chess.com/game/live/123', 'playing', 'In a game'],
     ['chesscom', 'https://www.chess.com/game/live/123', 'spectating', 'Game review'],
     ['chesscom', 'https://www.chess.com/game/live/123', 'finished', 'Game review'],
+    ['chesscom', 'https://www.chess.com/variants', 'unknown', 'Looking for a game'],
+    ['chesscom', 'https://www.chess.com/variants/atomic/game/123', 'playing', 'In a game'],
+    ['chesscom', 'https://www.chess.com/variants/atomic/game/123', 'spectating', 'Spectating'],
+    [
+      'chesscom',
+      'https://www.chess.com/variants/atomic/game/123/45/1',
+      'spectating',
+      'Game review',
+    ],
     ['chesscom', 'https://www.chess.com/play/computer', 'unknown', 'Looking for a game'],
     ['chesscom', 'https://www.chess.com/play/computer', 'playing', 'Bot Game'],
     ['chesscom', 'https://www.chess.com/play/coach', 'playing', 'Coach Game'],
@@ -91,13 +104,17 @@ describe('presence descriptions', () => {
     ['lichess', 'https://lichess.org/racer/Ab12C', 'unknown', 'Puzzle Racer'],
     ['lichess', 'https://lichess.org/streak', 'unknown', 'Puzzle Streak'],
     ['lichess', 'https://lichess.org/study/example', 'unknown', 'Analysis'],
-    ['lichess', 'https://lichess.org/broadcast/event', 'unknown', 'Spectating'],
+    ['lichess', 'https://lichess.org/broadcast/event/Ab12Cd34', 'unknown', 'Spectating'],
+    ['lichess', 'https://lichess.org/broadcast/event/round-1/Ab12Cd34', 'unknown', 'Spectating'],
+    ['lichess', 'https://lichess.org/broadcast/calendar/2026/12', 'unknown', 'Browsing'],
+    ['lichess', 'https://lichess.org/broadcast/by/someuser', 'unknown', 'Browsing'],
     ['lichess', 'https://lichess.org/Ab12Cd34Ef56', 'unknown', 'In a game'],
     ['lichess', 'https://lichess.org/Ab12Cd34Ef56', 'playing', 'In a game'],
     ['lichess', 'https://lichess.org/Ab12Cd34Ef56', 'finished', 'Game review'],
     ['lichess', 'https://lichess.org/Ab12Cd34Ef56', 'spectating', 'Game review'],
     ['lichess', 'https://lichess.org/Ab12Cd34Ef56', 'aborted', 'Browsing'],
     ['lichess', 'https://lichess.org/Ab12Cd34', 'aborted', 'Browsing'],
+    ['lichess', 'https://lichess.org/Ab12Cd34', 'unknown', 'Looking for a game'],
     ['lichess', 'https://lichess.org/game/Ab12Cd34', 'playing', 'In a game'],
     ['lichess', 'https://lichess.org/game/Ab12Cd34', 'spectating', 'Spectating'],
     ['lichess', 'https://lichess.org/Ab12Cd34', 'spectating', 'Spectating'],

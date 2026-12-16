@@ -193,6 +193,23 @@ describe('game details probing', () => {
     })
   })
 
+  it.each([
+    ['4-player-chess', true, 'playing', '4 Player Chess'],
+    ['king-of-the-hill', false, 'spectating', 'King of the Hill'],
+    ['custom', undefined, 'spectating', 'Custom Variant'],
+  ])('reads the Chess.com variant %s while playing is %s', async (variant, playing, role, mode) => {
+    const { window } = new JSDOM('', {
+      runScripts: 'outside-only',
+      url: `https://www.chess.com/variants/${variant}/game/123`,
+    })
+    window.eval(`window.isPlaying = ${playing}`)
+    const executeJavaScript = async (script: string) => window.eval(script)
+    expect(await probeGame({ executeJavaScript } as never, 'chesscom')).toMatchObject({
+      role,
+      info: { mode },
+    })
+  })
+
   it('finds the player on a flipped board', async () => {
     const page = chesscomPage('TestSelf', 'TestSelf', 'SomePlayer')
     expect(await gameInfo('chesscom', page)).toMatchObject({
@@ -249,6 +266,43 @@ describe('game details probing', () => {
       ownRating: '1520',
       opponent: 'SomePlayer',
       opponentRating: '1480?',
+    })
+  })
+
+  function unlinkedOpponent(name: string): string {
+    return `<body data-user="testself">
+      <div class="ruser-top ruser user-link"><name>${name}</name></div>
+      <div class="ruser-bottom ruser user-link"><a class="user-link" href="/@/TestSelf">TestSelf</a><rating>1520</rating></div>
+    </body>`
+  }
+
+  it('names Stockfish on Lichess and leaves out the player rating', async () => {
+    expect(await gameInfo('lichess', unlinkedOpponent('Stockfish level 3'))).toMatchObject({
+      ownRating: null,
+      opponent: 'Stockfish level 3',
+      opponentRating: null,
+    })
+  })
+
+  it('names Stockfish on Lichess while signed out', async () => {
+    const page =
+      '<body><div class="ruser"><name>Anonymous</name></div><div class="ruser"><name>Stockfish level 3</name></div></body>'
+    expect((await gameInfo('lichess', page))?.opponent).toBe('Stockfish level 3')
+  })
+
+  it('names an anonymous Lichess opponent', async () => {
+    expect(await gameInfo('lichess', unlinkedOpponent('Anonymous'))).toMatchObject({
+      ownRating: '1520',
+      opponent: 'Anonymous',
+      opponentRating: null,
+    })
+  })
+
+  it('ignores the Lichess bookmark count', async () => {
+    const setup = '<a class="bookmark"><span>2</span></a>10+5 • Rated • Rapid'
+    expect(await gameInfo('lichess', lichessPage('testself', setup))).toMatchObject({
+      mode: 'Rapid 10+5',
+      correspondence: false,
     })
   })
 

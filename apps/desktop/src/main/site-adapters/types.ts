@@ -23,6 +23,7 @@ export interface AnonymityAdapter {
 export interface GameRoleAdapter {
   ready: string
   player: string
+  playing?: string
   finished: string | null
   result: string | null
 }
