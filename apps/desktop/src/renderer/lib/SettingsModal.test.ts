@@ -1,17 +1,47 @@
 import { render, screen, waitFor, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
-import { afterEach, expect, it, vi } from 'vitest'
+import { tick } from 'svelte'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { coerceSettings, defaultSettings } from '$shared/settings'
+import type { ShortcutCommand } from '$shared/shortcuts'
 import { notices } from './notices.svelte'
 import SettingsModal from './SettingsModal.svelte'
 import { settings } from './settings.svelte'
 
 vi.mock('./updates.svelte', () => ({ updates: { info: { canCheck: false } } }))
 
+let sendShortcut: (command: ShortcutCommand) => void
+
+function stubApi({
+  shortcuts,
+  ...api
+}: {
+  shortcuts?: object
+  [name: string]: unknown
+} = {}): void {
+  vi.stubGlobal('api', {
+    ...api,
+    shortcuts: {
+      onCommand: (listener: typeof sendShortcut) => {
+        sendShortcut = listener
+        return vi.fn()
+      },
+      setRecording: vi.fn(),
+      ...shortcuts,
+    },
+  })
+}
+
+beforeEach(() => stubApi())
+
 afterEach(() => {
   vi.unstubAllGlobals()
   settings.current = { ...defaultSettings }
 })
+
+function tab(name: string): HTMLElement {
+  return screen.getByRole('tab', { name })
+}
 
 function stubDialog(container: HTMLElement, titleId: string): HTMLDialogElement {
   const dialog = container.querySelector<HTMLDialogElement>(`dialog[aria-labelledby="${titleId}"]`)
@@ -25,20 +55,154 @@ function stubDialog(container: HTMLElement, titleId: string): HTMLDialogElement 
   return dialog
 }
 
+it('navigates categories with the keyboard and keeps focus inside Settings', async () => {
+  const user = userEvent.setup()
+  const onClose = vi.fn()
+  const { rerender } = render(SettingsModal, { open: true, onClose })
+
+  expect(tab('General')).toHaveFocus()
+  await user.keyboard('{ArrowDown}')
+  expect(tab('Sites')).toHaveFocus()
+  expect(screen.getByRole('tabpanel', { name: 'Sites' })).toBeVisible()
+  expect(screen.queryByRole('checkbox', { name: 'Always on top' })).not.toBeInTheDocument()
+  await user.tab({ shift: true })
+  expect(screen.getByRole('searchbox')).toHaveFocus()
+  await user.tab({ shift: true })
+  expect(screen.getByRole('checkbox', { name: 'Lichess' })).toHaveFocus()
+  await user.tab()
+  expect(screen.getByRole('searchbox')).toHaveFocus()
+  await user.tab()
+  expect(tab('Sites')).toHaveFocus()
+  await user.keyboard('{End}')
+  expect(tab('About')).toHaveFocus()
+  expect(screen.queryByText('Simulate update')).not.toBeInTheDocument()
+  await user.keyboard('{ArrowUp}')
+  expect(tab('Keyboard shortcuts')).toHaveFocus()
+  await user.keyboard('{Home}{ArrowDown}{ArrowDown}')
+  expect(tab('Gameplay')).toHaveFocus()
+  await user.keyboard('{Escape}')
+  expect(onClose).toHaveBeenCalledOnce()
+
+  await rerender({ open: false, onClose })
+  await rerender({ open: true, onClose })
+  expect(tab('Gameplay')).toHaveFocus()
+  expect(screen.getByRole('checkbox', { name: 'Hide ratings' })).toBeVisible()
+})
+
+it('edits matching settings across categories and returns to the previous tab on Escape', async () => {
+  const user = userEvent.setup()
+  const onClose = vi.fn()
+  const set = vi.fn(async (key: string, value: boolean) => ({ ...defaultSettings, [key]: value }))
+  stubApi({ settings: { set } })
+  render(SettingsModal, { open: true, onClose })
+  await user.click(tab('Gameplay'))
+  const search = screen.getByRole('searchbox', { name: 'Search settings' })
+  await user.type(search, '  TOP  window')
+  const toggle = screen.getByRole('checkbox', { name: 'Always on top' })
+  expect(screen.queryByRole('checkbox', { name: 'Hide ratings' })).not.toBeInTheDocument()
+  await user.click(toggle)
+  expect(set).toHaveBeenCalledWith('alwaysOnTop', true)
+  expect(toggle).toBeChecked()
+  await user.keyboard('{Escape}')
+  expect(onClose).not.toHaveBeenCalled()
+  expect(search).toHaveFocus()
+  expect(search).toHaveValue('')
+  expect(screen.getByRole('tabpanel', { name: 'Gameplay' })).toBeVisible()
+})
+
+it('searches only available settings and shortcuts and clears the query on navigation', async () => {
+  const user = userEvent.setup()
+  settings.current = { ...defaultSettings, singleSite: 'chesscom' }
+  render(SettingsModal, { open: true, onClose: vi.fn() })
+  const search = screen.getByRole('searchbox')
+  await user.type(search, 'lichess')
+  expect(screen.getByRole('checkbox', { name: 'Lichess' })).not.toBeChecked()
+  expect(screen.getByRole('button', { name: 'Clear Lichess data' })).toBeEnabled()
+  expect(screen.queryByText('Review on Lichess')).not.toBeInTheDocument()
+  expect(screen.queryByText('Switch to Lichess')).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Clear search' }))
+  expect(search).toHaveFocus()
+  await user.type(search, 'reload')
+  expect(screen.getByRole('button', { name: 'Edit reload the page shortcut 1' })).toBeVisible()
+  expect(screen.queryByText('Shortcut messages')).not.toBeInTheDocument()
+  await user.type(search, 'xyz')
+  expect(screen.getByRole('status')).toHaveTextContent('No settings found')
+  await user.click(tab('Performance'))
+  expect(search).toHaveValue('')
+  expect(screen.getByRole('checkbox', { name: 'Hardware acceleration' })).toBeVisible()
+})
+
+it('focuses search with the find shortcut and shows its current key', async () => {
+  const user = userEvent.setup()
+  const find = { key: 'k', control: true, alt: false, shift: false }
+  settings.current = { ...defaultSettings, shortcutOverrides: { find: { 0: find } } }
+  render(SettingsModal, { open: true, onClose: vi.fn() })
+  const search = screen.getByRole<HTMLInputElement>('searchbox')
+  expect(screen.getByText('Ctrl+K')).toBeVisible()
+
+  sendShortcut('find')
+  expect(search).toHaveFocus()
+  await user.type(search, 'chat')
+  expect(screen.queryByText('Ctrl+K')).not.toBeInTheDocument()
+
+  screen.getByRole('checkbox', { name: 'Hide chat' }).focus()
+  sendShortcut('find')
+  await tick()
+  expect(search).toHaveFocus()
+  expect([search.selectionStart, search.selectionEnd]).toEqual([0, 4])
+})
+
+it('tests notifications without turning them on', async () => {
+  const user = userEvent.setup()
+  const test = vi.fn()
+  const set = vi.fn()
+  settings.current = { ...defaultSettings, notificationsEnabled: false, moveNotifications: false }
+  stubApi({ notifications: { test }, settings: { set } })
+  render(SettingsModal, { open: true, onClose: vi.fn() })
+  await user.click(tab('General'))
+
+  await user.click(screen.getByRole('button', { name: 'Test game start notifications' }))
+  await user.click(screen.getByRole('button', { name: 'Test move notifications' }))
+
+  expect(test.mock.calls).toEqual([['start'], ['move']])
+  expect(set).not.toHaveBeenCalled()
+})
+
+it('stops recording on Escape or when leaving the shortcuts tab', async () => {
+  const user = userEvent.setup()
+  const onClose = vi.fn()
+  const setRecording = vi.fn()
+  stubApi({ shortcuts: { setRecording } })
+  render(SettingsModal, { open: true, onClose })
+  await user.click(tab('Keyboard shortcuts'))
+  const edit = screen.getByRole('button', { name: 'Edit reload the page shortcut 1' })
+
+  await user.click(edit)
+  expect(setRecording).toHaveBeenLastCalledWith(true)
+  await user.keyboard('{Escape}')
+  expect(setRecording).toHaveBeenLastCalledWith(false)
+  expect(onClose).not.toHaveBeenCalled()
+  await user.click(edit)
+  await user.click(tab('General'))
+  expect(setRecording).toHaveBeenLastCalledWith(false)
+  await user.keyboard('{Escape}')
+  expect(onClose).toHaveBeenCalledOnce()
+})
+
 it.each(['Later', 'Restart now'])('saves acceleration before choosing %s', async (choice) => {
   const user = userEvent.setup()
   const restart = vi.fn()
   const onClose = vi.fn()
-  vi.stubGlobal('api', {
+  stubApi({
     settings: {
       set: async (key: string, value: boolean) => ({ ...defaultSettings, [key]: value }),
     },
-    shortcuts: { setRecording: vi.fn() },
     window: { restart },
   })
   const { container } = render(SettingsModal, { open: true, onClose })
   const dialog = stubDialog(container, 'restart-title')
 
+  await user.click(tab('Performance'))
   await user.click(screen.getByRole('checkbox', { name: 'Hardware acceleration' }))
   expect(settings.current.hardwareAcceleration).toBe(false)
   expect(restart).not.toHaveBeenCalled()
@@ -54,15 +218,15 @@ it.each(['Later', 'Restart now'])('saves acceleration before choosing %s', async
 it('keeps one site enabled and restores dependent controls when both are enabled', async () => {
   const user = userEvent.setup()
   settings.current = { ...defaultSettings, keepSitesLoaded: false }
-  vi.stubGlobal('api', {
+  stubApi({
     settings: {
       set: async (key: string, value: unknown) =>
         coerceSettings({ ...settings.current, [key]: value }),
     },
-    shortcuts: { setRecording: vi.fn() },
     webview: { isPlaying: async () => false },
   })
   render(SettingsModal, { open: true, onClose: vi.fn() })
+  await user.click(tab('Sites'))
   const chesscom = screen.getByRole('checkbox', { name: 'Chess.com' })
   const lichess = screen.getByRole('checkbox', { name: 'Lichess' })
 
@@ -70,17 +234,23 @@ it('keeps one site enabled and restores dependent controls when both are enabled
   expect(chesscom).not.toBeChecked()
   expect(lichess).toBeChecked()
   expect(lichess).toBeDisabled()
+  await user.click(tab('Performance'))
+  expect(screen.getByRole('checkbox', { name: 'Hardware acceleration' })).toBeEnabled()
   expect(screen.queryByText('Keep both sites loaded')).not.toBeInTheDocument()
+  await user.click(tab('Integrations'))
   expect(screen.queryByText('Review on Lichess')).not.toBeInTheDocument()
+  await user.click(tab('Privacy'))
   expect(screen.getByRole('button', { name: 'Clear Chess.com data' })).toBeEnabled()
-  await user.click(screen.getByRole('button', { name: 'Keyboard shortcuts' }))
+  await user.click(tab('Keyboard shortcuts'))
   expect(screen.queryByText('Switch to Chess.com')).not.toBeInTheDocument()
   expect(screen.queryByText('Switch to Lichess')).not.toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: 'Back to settings' }))
+  await user.click(tab('Sites'))
 
   await user.click(screen.getByRole('checkbox', { name: 'Chess.com' }))
   expect(screen.getByRole('checkbox', { name: 'Lichess' })).toBeEnabled()
+  await user.click(tab('Performance'))
   expect(screen.getByRole('checkbox', { name: 'Keep both sites loaded' })).not.toBeChecked()
+  await user.click(tab('Integrations'))
   expect(screen.getByRole('checkbox', { name: 'Review on Lichess' })).toBeChecked()
 })
 
@@ -88,12 +258,12 @@ it('keeps a background game open until disabling its site is confirmed', async (
   const user = userEvent.setup()
   const set = vi.fn(async () => ({ ...defaultSettings, singleSite: 'chesscom' }))
   const isPlaying = vi.fn().mockResolvedValue(true)
-  vi.stubGlobal('api', {
+  stubApi({
     settings: { set },
-    shortcuts: { setRecording: vi.fn() },
     webview: { isPlaying },
   })
   const { container } = render(SettingsModal, { open: true, onClose: vi.fn() })
+  await user.click(tab('Sites'))
   const dialog = stubDialog(container, 'disable-site-title')
   const lichess = screen.getByRole('checkbox', { name: 'Lichess' })
   await user.click(lichess)
@@ -113,11 +283,11 @@ it('keeps a background game open until disabling its site is confirmed', async (
 it('keeps shortcut messages with the keyboard shortcuts', async () => {
   const user = userEvent.setup()
   const set = vi.fn(async (key: string, value: boolean) => ({ ...defaultSettings, [key]: value }))
-  vi.stubGlobal('api', { settings: { set }, shortcuts: { setRecording: vi.fn() } })
+  stubApi({ settings: { set } })
   render(SettingsModal, { open: true, onClose: vi.fn() })
 
   expect(screen.queryByRole('checkbox', { name: 'Shortcut messages' })).not.toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: 'Keyboard shortcuts' }))
+  await user.click(tab('Keyboard shortcuts'))
   await user.click(screen.getByRole('checkbox', { name: 'Shortcut messages' }))
 
   expect(set).toHaveBeenCalledWith('shortcutMessages', false)
@@ -130,8 +300,9 @@ it.each([
   const user = userEvent.setup()
   const clearData = vi.fn().mockResolvedValue(undefined)
   const isPlaying = vi.fn().mockResolvedValue(playing)
-  vi.stubGlobal('api', { shortcuts: { setRecording: vi.fn() }, webview: { clearData, isPlaying } })
+  stubApi({ webview: { clearData, isPlaying } })
   const { container } = render(SettingsModal, { open: true, onClose: vi.fn() })
+  await user.click(tab('Privacy'))
   stubDialog(container, 'clear-site-data-title')
 
   await user.click(screen.getByRole('button', { name: 'Clear Lichess data' }))

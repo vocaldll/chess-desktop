@@ -40,6 +40,9 @@ export const IPC = {
     isPlaying: 'active-game:is-playing',
     playingChanged: 'active-game:playing-changed',
   },
+  notifications: {
+    test: 'notifications:test',
+  },
   notices: {
     show: 'notices:show',
   },
@@ -59,6 +62,8 @@ export const IPC = {
     installFailed: 'updates:install-failed',
   },
 } as const
+
+export type GameAlert = 'start' | 'move'
 
 export interface AppNotice {
   icon: 'error' | 'copied' | 'saved'

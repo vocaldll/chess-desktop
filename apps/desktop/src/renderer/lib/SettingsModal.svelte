@@ -1,23 +1,24 @@
 <script lang="ts">
-  import ArrowLeft from '@lucide/svelte/icons/arrow-left'
+  import Blocks from '@lucide/svelte/icons/blocks'
+  import ChessKnight from '@lucide/svelte/icons/chess-knight'
   import Clock3 from '@lucide/svelte/icons/clock-3'
+  import ExternalLink from '@lucide/svelte/icons/external-link'
+  import Gauge from '@lucide/svelte/icons/gauge'
+  import Globe from '@lucide/svelte/icons/globe'
   import Info from '@lucide/svelte/icons/info'
   import Keyboard from '@lucide/svelte/icons/keyboard'
   import RotateCw from '@lucide/svelte/icons/rotate-cw'
+  import Search from '@lucide/svelte/icons/search'
+  import ShieldCheck from '@lucide/svelte/icons/shield-check'
+  import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal'
   import Trash2 from '@lucide/svelte/icons/trash-2'
   import X from '@lucide/svelte/icons/x'
+  import type { Snippet } from 'svelte'
+  import type { GameAlert } from '$shared/ipc-channels'
   import type { Settings } from '$shared/settings'
-  import {
-    normalizeShortcutKey,
-    resolveShortcutChord,
-    SHORTCUTS,
-    type Shortcut,
-    type ShortcutAction,
-    type ShortcutBinding,
-    SINGLE_SITE_SHORTCUTS,
-    shortcutChordMatchesBinding
-  } from '$shared/shortcuts'
+  import { resolveShortcutChords, SHORTCUTS } from '$shared/shortcuts'
   import { SITE_ORDER, SITES, type SiteId } from '$shared/sites'
+  import icon from '../../../resources/icon.png'
   import { browser } from './browser.svelte'
   import ConfirmationDialog from './ConfirmationDialog.svelte'
   import Key from './Key.svelte'
@@ -27,6 +28,7 @@
   import { notices } from './notices.svelte'
   import { onboarding } from './onboarding.svelte'
   import { overlays, trapFocus } from './overlays.svelte'
+  import ShortcutSettings from './ShortcutSettings.svelte'
   import { settings } from './settings.svelte'
   import Toggle from './Toggle.svelte'
   import UpdateButton from './UpdateButton.svelte'
@@ -41,10 +43,97 @@
 
   let { open, onClose }: Props = $props()
 
-  let restartDialog = $state<ConfirmationDialog>()
+  const categories = [
+    { name: 'General', icon: SlidersHorizontal },
+    { name: 'Sites', icon: Globe },
+    { name: 'Gameplay', icon: ChessKnight },
+    { name: 'Integrations', icon: Blocks },
+    { name: 'Performance', icon: Gauge },
+    { name: 'Privacy', icon: ShieldCheck },
+    { name: 'Keyboard shortcuts', icon: Keyboard },
+    { name: 'About', icon: Info }
+  ] as const
+
+  let selected = $state(0)
+  const category = $derived(categories[selected].name)
+  let search = $state<HTMLInputElement>()
+  let query = $state('')
+  const terms = $derived(query.trim().toLowerCase().split(/\s+/).filter(Boolean))
+  const searching = $derived(terms.length > 0)
+  const findShortcut = SHORTCUTS.find(({ command }) => command === 'find')
+  const searchKey = $derived(
+    findShortcut && resolveShortcutChords(findShortcut, settings.current.shortcutOverrides)[0]?.label
+  )
+
+  function matches(...fields: string[]): boolean {
+    const text = fields.join(' ').toLowerCase()
+    return terms.every((term) => text.includes(term))
+  }
+
+  function clearSearch(): void {
+    query = ''
+    search?.focus()
+  }
+
+  $effect(() => {
+    if (!open) return
+    return window.api.shortcuts.onCommand((command) => {
+      if (command !== 'find') return
+      search?.focus()
+      search?.select()
+    })
+  })
+
+  let tabs = $state<HTMLButtonElement[]>([])
   let panel = $state<HTMLElement>()
 
-  $effect(() => panel?.focus())
+  $effect(() => {
+    if (panel) tabs[selected]?.focus()
+  })
+
+  $effect(() => {
+    if (!open) query = ''
+    if (open && !updates.info) void updates.loadInfo()
+  })
+
+  function navigate(event: KeyboardEvent): void {
+    switch (event.key) {
+      case 'ArrowRight':
+      case 'ArrowDown':
+        selected = (selected + 1) % categories.length
+        break
+      case 'ArrowLeft':
+      case 'ArrowUp':
+        selected = (selected + categories.length - 1) % categories.length
+        break
+      case 'Home':
+        selected = 0
+        break
+      case 'End':
+        selected = categories.length - 1
+        break
+      default:
+        return
+    }
+    query = ''
+    event.preventDefault()
+  }
+
+  function onKeydown(event: KeyboardEvent): void {
+    if (!panel) return
+    if (event.key === 'Escape') {
+      if (query) {
+        event.preventDefault()
+        clearSearch()
+      } else {
+        onClose()
+      }
+    } else if (event.key === 'Tab') {
+      trapFocus(event, panel)
+    }
+  }
+
+  let restartDialog = $state<ConfirmationDialog>()
 
   async function setHardwareAcceleration(value: boolean): Promise<void> {
     await settings.set('hardwareAcceleration', value)
@@ -108,191 +197,241 @@
     }
   }
 
-  interface EditingShortcut {
-    command: ShortcutAction
-    index: number
-  }
-
-  const shortcuts = $derived(singleSite ? SINGLE_SITE_SHORTCUTS : SHORTCUTS)
-  const split = $derived(Math.ceil(shortcuts.length / 2))
-  const shortcutColumns = $derived([shortcuts.slice(0, split), shortcuts.slice(split)])
-
-  let showShortcuts = $state(false)
-  let editingShortcut = $state<EditingShortcut | null>(null)
-  let recordingError = $state('')
-
   const discordBetaNotice =
     'Discord status detection is still being tested and may sometimes be inaccurate.'
 
   const opponentBetaNotice =
     'Opponent detection is still being tested and some screens may still show their name.'
 
-  const title = $derived(showShortcuts ? 'Keyboard shortcuts' : 'Settings')
-  const hasShortcutOverrides = $derived(
-    Object.keys(settings.current.shortcutOverrides).length > 0
-  )
+  type Category = (typeof categories)[number]['name']
 
-  $effect(() => {
-    if (open) {
-      showShortcuts = false
-      editingShortcut = null
-      recordingError = ''
-      if (!updates.info) {
-        void updates.loadInfo()
-      }
-    }
-  })
-
-  $effect(() => {
-    const recording = open && showShortcuts && editingShortcut !== null
-    window.api.shortcuts.setRecording(recording)
-
-    return () => {
-      if (recording) {
-        window.api.shortcuts.setRecording(false)
-      }
-    }
-  })
-
-  function chordFor(shortcut: Shortcut, index: number) {
-    return resolveShortcutChord(shortcut, index, settings.current.shortcutOverrides)
+  interface Preference {
+    key: SwitchKey
+    label: string
+    description: string
+    beta?: string
+    requiresBothSites?: boolean
+    testAlert?: GameAlert
   }
 
-  function isEditing(command: ShortcutAction, index: number): boolean {
-    return editingShortcut?.command === command && editingShortcut.index === index
+  type Item =
+    | Preference
+    | { label: string; description?: string; content: Snippet<[string]> }
+    | { label: string; site: SiteId }
+
+  interface Group {
+    category: Category
+    title?: string
+    items: Item[]
+    note?: string
+    development?: boolean
   }
 
-  function beginEditing(command: ShortcutAction, index: number): void {
-    editingShortcut = { command, index }
-    recordingError = ''
-  }
+  const sites = SITE_ORDER.map((site) => ({ site, label: SITES[site].name }))
 
-  function stopEditing(): void {
-    editingShortcut = null
-    recordingError = ''
-  }
-
-  function showSettings(): void {
-    stopEditing()
-    showShortcuts = false
-  }
-
-  async function setShortcutOverride(
-    command: ShortcutAction,
-    index: number,
-    binding: ShortcutBinding | null
-  ): Promise<void> {
-    const shortcutOverrides = $state.snapshot(settings.current.shortcutOverrides)
-    await settings.set('shortcutOverrides', {
-      ...shortcutOverrides,
-      [command]: {
-        ...shortcutOverrides[command],
-        [index]: binding
-      }
-    })
-  }
-
-  async function removeShortcut(command: ShortcutAction, index: number): Promise<void> {
-    stopEditing()
-    await setShortcutOverride(command, index, null)
-  }
-
-  async function resetAllShortcuts(): Promise<void> {
-    stopEditing()
-    await settings.set('shortcutOverrides', {})
-  }
-
-  function findConflict(
-    command: ShortcutAction,
-    index: number,
-    binding: ShortcutBinding
-  ): Shortcut | undefined {
-    return SHORTCUTS.find((shortcut) =>
-      shortcut.chords.some((_, candidateIndex) => {
-        if (shortcut.command === command && candidateIndex === index) {
-          return false
+  const groups: Group[] = [
+    {
+      category: 'General',
+      title: 'Window',
+      items: [
+        {
+          key: 'alwaysOnTop',
+          label: 'Always on top',
+          description: 'Keep Chess Desktop above other windows.'
         }
+      ]
+    },
+    {
+      category: 'General',
+      title: 'Notifications',
+      items: [
+        {
+          key: 'notificationsEnabled',
+          label: 'Game start notifications',
+          description: 'Get notified when a game starts in the background.',
+          testAlert: 'start'
+        },
+        {
+          key: 'moveNotifications',
+          label: 'Move notifications',
+          description: 'Get notified when it’s your turn.',
+          testAlert: 'move'
+        }
+      ],
+      note: 'If a test doesn’t appear, check Do Not Disturb and your system’s notification settings.'
+    },
+    {
+      category: 'Sites',
+      title: 'Enabled sites',
+      items: sites,
+      note: 'Turning off a site closes it without signing you out. Keep at least one site enabled.'
+    },
+    {
+      category: 'Gameplay',
+      title: 'Players and chat',
+      items: [
+        {
+          key: 'hideOpponent',
+          label: 'Hide opponent',
+          description: "Hide your opponent’s name, avatar and rating.",
+          beta: opponentBetaNotice
+        },
+        {
+          key: 'hideRatings',
+          label: 'Hide ratings',
+          description: "Hide both players’ ratings."
+        },
+        {
+          key: 'hideChat',
+          label: 'Hide chat',
+          description: 'Hide the chat during games.'
+        }
+      ]
+    },
+    {
+      category: 'Gameplay',
+      title: 'Board',
+      items: [
+        {
+          key: 'numberedArrows',
+          label: 'Number drawn arrows',
+          description: 'Number right-click arrows in the order you draw them.'
+        }
+      ]
+    },
+    {
+      category: 'Integrations',
+      items: [
+        {
+          key: 'reviewOnLichess',
+          label: 'Review on Lichess',
+          description: 'Offer to import finished Chess.com games publicly on Lichess for computer analysis.',
+          requiresBothSites: true
+        },
+        {
+          key: 'discordRpcEnabled',
+          label: 'Discord Rich Presence',
+          description: 'Show your active site and activity on your Discord profile.',
+          beta: discordBetaNotice
+        }
+      ]
+    },
+    {
+      category: 'Performance',
+      items: [
+        {
+          key: 'hardwareAcceleration',
+          label: 'Hardware acceleration',
+          description: 'Use the GPU for graphics. Requires a restart.'
+        },
+        {
+          key: 'keepSitesLoaded',
+          label: 'Keep both sites loaded',
+          description: 'Switch instantly. When off, the site you leave closes.',
+          requiresBothSites: true
+        }
+      ]
+    },
+    {
+      category: 'Privacy',
+      title: 'Crash reports',
+      items: [
+        {
+          key: 'anonymousErrorReporting',
+          label: 'Send anonymous crash reports',
+          description: 'Share technical errors without account, game or page data.'
+        }
+      ]
+    },
+    {
+      category: 'Privacy',
+      title: 'Clear site data',
+      items: sites,
+      note: 'This signs you out on this device. Your account and game history stay on the site.'
+    },
+    {
+      category: 'Keyboard shortcuts',
+      title: 'Messages',
+      items: [
+        {
+          key: 'shortcutMessages',
+          label: 'Shortcut messages',
+          description: 'Show a brief message for shortcuts like mute and full screen.'
+        }
+      ]
+    },
+    {
+      category: 'About',
+      items: [
+        { label: 'Chess Desktop', description: 'Version, check for updates', content: version },
+        {
+          key: 'automaticUpdates',
+          label: 'Automatic updates',
+          description: 'Download and install new versions in the background.'
+        },
+        { label: 'View on GitHub', content: repository }
+      ]
+    },
+    {
+      category: 'About',
+      title: 'Developer',
+      development: true,
+      items: [
+        { label: 'Simulate update', content: simulateUpdate },
+        { label: "Show what's new", content: showNotes },
+        { label: 'Replay introduction', content: replay }
+      ]
+    }
+  ]
 
-        const chord = chordFor(shortcut, candidateIndex)
-        return chord !== null && shortcutChordMatchesBinding(chord, binding)
+  const visibleGroups = $derived.by(() => {
+    const visible: Group[] = []
+    for (const group of groups) {
+      if (!searching && category !== group.category) continue
+      if (group.development && !updates.info?.development) continue
+
+      const items = group.items.filter((item) => {
+        if ('key' in item && item.requiresBothSites && singleSite) return false
+        const description = 'description' in item ? item.description : ''
+        return matches(group.category, group.title ?? '', item.label, description ?? '')
       })
-    )
-  }
-
-  async function recordShortcut(event: KeyboardEvent): Promise<void> {
-    const editing = editingShortcut
-    if (!editing || event.repeat) {
-      return
+      if (items.length) visible.push({ ...group, items })
     }
-
-    if (event.key === 'Escape') {
-      stopEditing()
-      return
-    }
-
-    if (event.key === 'Backspace' || event.key === 'Delete') {
-      await removeShortcut(editing.command, editing.index)
-      return
-    }
-
-    if (['Alt', 'AltGraph', 'Control', 'Meta', 'Shift'].includes(event.key)) {
-      return
-    }
-
-    if (event.metaKey) {
-      recordingError = 'System key unsupported'
-      return
-    }
-
-    const binding: ShortcutBinding = {
-      key: normalizeShortcutKey(event.key),
-      control: event.ctrlKey,
-      alt: event.altKey,
-      shift: event.shiftKey
-    }
-    const hasModifier = binding.control || binding.alt || binding.shift
-    const isFunctionKey = /^F(?:[1-9]|1[0-2])$/.test(binding.key)
-
-    if (!hasModifier && !isFunctionKey) {
-      recordingError = 'Modifier required'
-      return
-    }
-
-    const conflict = findConflict(editing.command, editing.index, binding)
-    if (conflict) {
-      recordingError = 'Not available'
-      return
-    }
-
-    stopEditing()
-    await setShortcutOverride(editing.command, editing.index, binding)
-  }
-
-  function onKeydown(event: KeyboardEvent): void {
-    if (!open) {
-      return
-    }
-
-    if (editingShortcut) {
-      event.preventDefault()
-      event.stopPropagation()
-      void recordShortcut(event)
-      return
-    }
-
-    if (event.key === 'Escape') {
-      onClose()
-    } else if (event.key === 'Tab' && panel) {
-      trapFocus(event, panel)
-    }
-  }
+    return visible
+  })
 </script>
 
 <svelte:window onkeydown={onKeydown} />
 
-{#snippet preference(key: SwitchKey, label: string, description: string, beta?: string)}
+{#snippet siteRow(site: SiteId, category: Category)}
+  {@const Mark = marks[site]}
   <div class="row">
-    <div class="info">
+    <div class="identity">
+      <Mark size={26} />
+      <div class="label">{SITES[site].name}</div>
+    </div>
+    {#if category === 'Sites'}
+      <Toggle
+        label={SITES[site].name}
+        checked={!singleSite || singleSite === site}
+        disabled={changingSite || singleSite === site}
+        onchange={(enabled) => toggleSite(site, enabled)}
+      />
+    {:else}
+      <button
+        type="button"
+        class="button"
+        aria-label={`Clear ${SITES[site].name} data`}
+        disabled={browser.clearing !== null}
+        onclick={() => askToClear(site)}
+      >{browser.clearing === site ? 'Clearing…' : 'Clear data'}</button>
+    {/if}
+  </div>
+{/snippet}
+
+{#snippet preference({key, label, description, beta, testAlert}: Preference)}
+  <div class="row">
+    <div>
       <div class="label">
         {label}
         {#if beta}
@@ -301,12 +440,70 @@
       </div>
       <div class="description">{description}</div>
     </div>
-    <Toggle
-      {label}
-      checked={settings.current[key]}
-      onchange={(value) => key === 'hardwareAcceleration' ? setHardwareAcceleration(value) : settings.set(key, value)}
-    />
+    <div class="controls">
+      {#if testAlert}
+        <button
+          type="button"
+          class="button"
+          aria-label={`Test ${label.toLowerCase()}`}
+          onclick={() => window.api.notifications.test(testAlert)}
+        >Test</button>
+      {/if}
+      <Toggle
+        {label}
+        checked={settings.current[key]}
+        onchange={(value) => key === 'hardwareAcceleration' ? setHardwareAcceleration(value) : settings.set(key, value)}
+      />
+    </div>
   </div>
+{/snippet}
+
+{#snippet version(label: string)}
+  <div class="row">
+    <div class="identity">
+      <img src={icon} width="48" height="48" alt="" />
+      <div>
+        <div class="label">{label}</div>
+        {#if updates.info}
+          <div class="description">Version {updates.info.version}</div>
+        {/if}
+      </div>
+    </div>
+    <UpdateButton />
+  </div>
+{/snippet}
+
+{#snippet repository(label: string)}
+  <button type="button" class="action" onclick={() => window.api.links.openRepository()}>
+    <GitHubMark size={18} /> {label}
+    <ExternalLink size={16} />
+  </button>
+{/snippet}
+
+{#snippet simulateUpdate(label: string)}
+  <div class="row">
+    <div>
+      <div class="label">{label}</div>
+      <div class="description">Preview an update without installing it.</div>
+    </div>
+    <Toggle {label} checked={updates.simulating} onchange={(enabled) => updates.simulate(enabled)} />
+  </div>
+{/snippet}
+
+{#snippet showNotes(label: string)}
+  <button type="button" class="action" disabled={updates.loadingNotes}
+    onclick={async () => {
+      await updates.showNotes()
+      onClose()
+    }}>
+    <Info size={18} />{updates.loadingNotes ? 'Loading…' : label}
+  </button>
+{/snippet}
+
+{#snippet replay(label: string)}
+  <button type="button" class="action" onclick={() => onboarding.start(true)}>
+    <RotateCw size={18} />{label}
+  </button>
 {/snippet}
 
 {#if open}
@@ -314,255 +511,101 @@
     class="modal"
     role="dialog"
     aria-modal="true"
-    aria-label={title}
+    aria-label="Settings"
     inert={overlays.dialogs.length > 0}
   >
-    <button type="button" class="backdrop" aria-label="Close settings" onclick={onClose}></button>
+    <button type="button" class="backdrop" tabindex="-1" aria-label="Close settings" onclick={onClose}></button>
 
-    <div class="panel" tabindex="-1" bind:this={panel}>
-      <header>
-        <div class="heading">
-          <h2>{title}</h2>
-          {#if !showShortcuts && updates.info}
-            <span class="version">v{updates.info.version}</span>
+    <div class="panel" bind:this={panel}>
+      <div class="sidebar">
+        <h2>Settings</h2>
+        <div class="search">
+          <Search size={17} strokeWidth={1.8} />
+          <input
+            type="search"
+            aria-label="Search settings"
+            placeholder="Search settings"
+            bind:this={search}
+            bind:value={query}
+          />
+          {#if query}
+            <button type="button" class="close" aria-label="Clear search" onclick={clearSearch}>
+              <X size={16} />
+            </button>
+          {:else if searchKey}
+            <Key label={searchKey} />
           {/if}
         </div>
-
-        <div class="actions">
-          {#if showShortcuts}
-            <div class="messages" title="Show a brief message for shortcuts like mute and full screen">
-              Shortcut messages
-              <Toggle
-                label="Shortcut messages"
-                checked={settings.current.shortcutMessages}
-                onchange={(value) => settings.set('shortcutMessages', value)}
-              />
-            </div>
-
-            {#if hasShortcutOverrides}
-              <button
-                type="button"
-                class="reset-all"
-                title="Reset all shortcuts to their defaults"
-                onclick={() => void resetAllShortcuts()}
-              >
-                Reset all
-              </button>
-            {/if}
-
+        <div role="tablist" aria-label="Settings categories" aria-orientation="vertical">
+          {#each categories as item, index (item.name)}
+            {@const Icon = item.icon}
             <button
               type="button"
-              class="icon"
-              title="Back to settings"
-              aria-label="Back to settings"
-              onclick={showSettings}
+              role="tab"
+              id="settings-tab-{index}"
+              aria-controls="settings-pane"
+              aria-selected={!searching && selected === index}
+              tabindex={selected === index ? 0 : -1}
+              bind:this={tabs[index]}
+              onclick={() => {
+                query = ''
+                selected = index
+              }}
+              onkeydown={navigate}
             >
-              <ArrowLeft size={16} strokeWidth={1.8} />
+              <Icon size={19} strokeWidth={1.8} />
+              {item.name}
+              {#if item.name === 'About' && updates.info}
+                <span class="version" aria-hidden="true">v{updates.info.version}</span>
+              {/if}
             </button>
-          {:else}
-            <UpdateButton />
-
-            <button
-              type="button"
-              class="icon"
-              title="View on GitHub"
-              aria-label="View Chess Desktop on GitHub"
-              onclick={() => window.api.links.openRepository()}
-            >
-              <GitHubMark size={16} />
-            </button>
-
-            <button
-              type="button"
-              class="icon"
-              title="Keyboard shortcuts"
-              aria-label="Keyboard shortcuts"
-              onclick={() => (showShortcuts = true)}
-            >
-              <Keyboard size={16} strokeWidth={1.8} />
-            </button>
-          {/if}
-
-          <button type="button" class="icon" title="Close" aria-label="Close" onclick={onClose}>
-            <X size={16} strokeWidth={1.8} />
-          </button>
-        </div>
-      </header>
-
-      {#if showShortcuts}
-        <div class="body settings-body">
-          {#each shortcutColumns as column}
-            <div class="card">
-              {#each column as shortcut (shortcut.command)}
-                <div
-                  class="row shortcut-row"
-                  class:editing={editingShortcut?.command === shortcut.command}
-                >
-                  <div class="info">
-                    <div class="label">{shortcut.description}</div>
-                    {#if editingShortcut?.command === shortcut.command}
-                      <div class="recording-hint">Esc cancel · Del remove</div>
-                    {/if}
-                  </div>
-
-                  <div class="shortcut-controls">
-                    <div class="keys">
-                      {#each shortcut.chords as _, index}
-                        {@const chord = chordFor(shortcut, index)}
-                        {#if index > 0}<span class="or">or</span>{/if}
-
-                        {#if shortcut.customizable === false}
-                          <span title="This shortcut is fixed">
-                            <Key label={chord?.label ?? 'None'} />
-                          </span>
-                        {:else}
-                          <button
-                            type="button"
-                            class="shortcut-key"
-                            class:editing-slot={isEditing(shortcut.command, index)}
-                            title={`Edit ${shortcut.description.toLowerCase()} shortcut`}
-                            aria-label={`Edit ${shortcut.description.toLowerCase()} shortcut ${index + 1}`}
-                            onclick={() => beginEditing(shortcut.command, index)}
-                          >
-                            {#if isEditing(shortcut.command, index)}
-                              <span class="recorder" aria-live="polite">
-                                {#if recordingError}
-                                  <span class="error">{recordingError}</span>
-                                {:else}
-                                  <span>
-                                    Press keys<span class="waiting-dots" aria-hidden="true">
-                                      <span>.</span><span>.</span><span>.</span>
-                                    </span>
-                                  </span>
-                                {/if}
-                              </span>
-                            {:else}
-                              <Key label={chord?.label ?? 'None'} />
-                            {/if}
-                          </button>
-                        {/if}
-                      {/each}
-                    </div>
-                  </div>
-                </div>
-              {/each}
-            </div>
           {/each}
         </div>
-      {:else}
-        <div class="body settings-body">
-          <div class="column">
-            <section>
-              <h3>General</h3>
-              <div class="card">
-                {@render preference('alwaysOnTop', 'Always on top', 'Keep the window above other apps.')}
-                {@render preference('notificationsEnabled', 'Game start notifications', 'Get notified when a game starts.')}
-                {@render preference('moveNotifications', 'Move notifications', 'Get notified when it’s your move.')}
-                {@render preference('automaticUpdates', 'Automatic updates', 'Download and install new versions in the background.')}
-              </div>
-            </section>
-            <section>
-              <h3>Performance</h3>
-              <div class="card">
-                {#if !singleSite}
-                  {@render preference('keepSitesLoaded', 'Keep both sites loaded', 'Switch instantly. When off, the site you leave closes.')}
+      </div>
+
+      <div
+        class="pane"
+        role="tabpanel"
+        id="settings-pane"
+        aria-labelledby={searching ? 'settings-heading' : `settings-tab-${selected}`}
+      >
+        <header>
+          <h2 id="settings-heading">{searching ? 'Search results' : category}</h2>
+          <button type="button" class="close" title="Close" aria-label="Close" onclick={onClose}>
+            <X size={20} strokeWidth={1.8} />
+          </button>
+        </header>
+
+        {#key searching ? `search:${query}` : category}
+          <div class="body">
+            {#each visibleGroups as group}
+              <section>
+                {#if searching || group.title}
+                  <h3>{searching ? [group.category, group.title].filter(Boolean).join(' / ') : group.title}</h3>
                 {/if}
-                {@render preference('hardwareAcceleration', 'Hardware acceleration', 'Use the GPU for graphics. Requires a restart.')}
-              </div>
-            </section>
-            <section>
-              <h3>Privacy</h3>
-              <div class="card">
-                {@render preference('anonymousErrorReporting', 'Send anonymous crash reports', 'Share technical errors without account, game or page data.')}
-                <div class="row">
-                  <div class="info">
-                    <div class="label">Clear site data</div>
-                    <div class="description">Sign out and delete saved data.</div>
-                  </div>
-                  <div class="sites">
-                    {#each SITE_ORDER as site (site)}
-                      {@const Mark = marks[site]}
-                      <button
-                        type="button"
-                        class="site"
-                        aria-label={`Clear ${SITES[site].name} data`}
-                        disabled={browser.clearing !== null}
-                        onclick={() => askToClear(site)}
-                      ><Mark size={14} />{SITES[site].name}</button>
-                    {/each}
-                  </div>
-                </div>
-              </div>
-            </section>
-          </div>
-          <div class="column">
-            <section>
-              <h3>Sites</h3>
-              <div class="card">
-                <div class="row">
-                  {#each SITE_ORDER as site (site)}
-                    {@const Mark = marks[site]}
-                    <div class="site-option">
-                      <div class="label"><Mark size={16} />{SITES[site].name}</div>
-                      <Toggle
-                        label={SITES[site].name}
-                        checked={!singleSite || singleSite === site}
-                        disabled={changingSite || singleSite === site}
-                        onchange={(enabled) => toggleSite(site, enabled)}
-                      />
-                    </div>
+                <div class="card">
+                  {#each group.items as item (item.label)}
+                    {#if 'site' in item}
+                      {@render siteRow(item.site, group.category)}
+                    {:else if 'key' in item}
+                      {@render preference(item)}
+                    {:else}
+                      {@render item.content(item.label)}
+                    {/if}
                   {/each}
                 </div>
-                {#if singleSite}
-                  <div class="description site-hint">At least one site must stay enabled.</div>
-                {/if}
-              </div>
-            </section>
-            <section>
-              <h3>Gameplay</h3>
-              <div class="card">
-                {@render preference('hideOpponent', 'Hide opponent', "Hide your opponent’s name, avatar and rating.", opponentBetaNotice)}
-                {@render preference('hideRatings', 'Hide ratings', "Hide both players’ ratings.")}
-                {@render preference('hideChat', 'Hide chat', 'Hide game chat.')}
-                {@render preference('numberedArrows', 'Number drawn arrows', 'Show the order of right-click arrows on the board.')}
-              </div>
-            </section>
-            <section>
-              <h3>Integrations</h3>
-              <div class="card">
-                {#if !singleSite}
-                  {@render preference('reviewOnLichess', 'Review on Lichess', 'Offer a public import on finished Chess.com games.')}
-                {/if}
-                {@render preference('discordRpcEnabled', 'Discord Rich Presence', 'Share your activity and site on Discord.', discordBetaNotice)}
-              </div>
-            </section>
-            {#if updates.info?.development}
-              <section>
-                <h3>Developer</h3>
-                <div class="card">
-                  <div class="row">
-                    <div class="info">
-                      <div class="label">Simulate update</div>
-                      <div class="description">Preview an update without installing it.</div>
-                    </div>
-                    <Toggle label="Simulate update" checked={updates.simulating} onchange={(enabled) => updates.simulate(enabled)} />
-                  </div>
-                  <button type="button" class="developer" disabled={updates.loadingNotes}
-                    onclick={async () => {
-                      await updates.showNotes()
-                      onClose()
-                    }}>
-                    <Info size={15} />{updates.loadingNotes ? 'Loading…' : "Show what's new"}
-                  </button>
-                  <button type="button" class="developer" onclick={() => onboarding.start(true)}>
-                    <RotateCw size={15} />Replay introduction
-                  </button>
-                </div>
+                {#if group.note}<p>{group.note}</p>{/if}
               </section>
+            {/each}
+            {#if searching || category === 'Keyboard shortcuts'}
+              <ShortcutSettings {matches} {searching} />
+            {/if}
+            {#if searching}
+              <p class="empty" role="status">No settings found. Try a different search.</p>
             {/if}
           </div>
-        </div>
-      {/if}
+        {/key}
+      </div>
     </div>
   </div>
 
@@ -621,9 +664,8 @@
     inset: var(--cd-overlay-top) 0 0;
     z-index: 2000;
     display: grid;
-    place-items: center;
-    grid-template-rows: minmax(0, 1fr);
-    padding: 16px 24px;
+    grid-template: min(92%, 800px) / min(92%, 1180px);
+    place-content: center;
   }
 
   .backdrop {
@@ -631,153 +673,190 @@
     inset: 0;
     border: 0;
     padding: 0;
-    background: var(--cd-scrim);
+    background: var(--cd-spotlight);
     cursor: default;
     animation: fade 140ms ease;
   }
 
   .panel {
     position: relative;
-    width: min(860px, 100%);
-    max-height: 100%;
-    display: flex;
-    flex-direction: column;
-    background: var(--cd-surface);
-    border: 1px solid var(--cd-border);
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    font-size: var(--cd-font-size-lg);
+    background: var(--cd-backdrop);
+    border: 1px solid var(--cd-border-strong);
     border-radius: var(--cd-radius-xl);
     box-shadow: var(--cd-shadow-modal);
     overflow: hidden;
-    outline: none;
     animation: rise 160ms ease;
   }
 
-  header {
+  .sidebar,
+  .pane,
+  [role="tablist"] {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 14px 6px 16px;
+    flex-direction: column;
+  }
+
+  .sidebar {
+    border-right: 1px solid var(--cd-border);
+    padding: 0 14px 14px;
+    overflow-y: auto;
   }
 
   h2 {
     margin: 0;
-    font-size: var(--cd-font-size-xl);
+    font-size: var(--cd-font-size-3xl);
     font-weight: var(--cd-font-weight-semibold);
   }
 
-  .heading {
-    display: flex;
-    align-items: baseline;
-    gap: var(--cd-space-2);
-  }
-
-  .version {
-    color: var(--cd-text-subtle);
-    font-size: var(--cd-font-size-sm);
-    font-weight: var(--cd-font-weight-medium);
-  }
-
-  .actions {
+  .sidebar h2,
+  header {
     display: flex;
     align-items: center;
+    min-height: 80px;
+  }
+
+  .sidebar h2 {
+    padding-left: 14px;
+  }
+
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 38px;
+    margin-bottom: 16px;
+    padding: 0 7px 0 13px;
+    border: 1px solid var(--cd-border-strong);
+    border-radius: var(--cd-radius-md);
+    background: var(--cd-surface);
+    color: var(--cd-text-muted);
+  }
+
+  .search:focus-within {
+    border-color: var(--cd-focus-ring);
+  }
+
+  .search input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--cd-text);
+    font: inherit;
+    font-size: var(--cd-font-size-base);
+  }
+
+  .search input::placeholder {
+    color: var(--cd-text-muted);
+  }
+
+  .search input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  [role="tablist"] {
+    flex: 1;
     gap: var(--cd-space-1);
   }
 
-  .icon {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    border: 0;
-    border-radius: var(--cd-radius-sm);
-    background: transparent;
-    color: var(--cd-text-muted);
-    cursor: pointer;
-    transition: background var(--cd-transition), color var(--cd-transition);
-  }
-
-  .icon:hover {
-    background: var(--cd-surface-hover);
-    color: var(--cd-text);
-  }
-
-  .messages {
+  [role="tab"],
+  .close,
+  .action {
     display: flex;
     align-items: center;
-    gap: var(--cd-space-2);
-    margin-right: var(--cd-space-2);
-    color: var(--cd-text-muted);
-    font-size: var(--cd-font-size-sm);
-  }
-
-  .reset-all {
-    height: 28px;
-    padding: 0 9px;
+    gap: 14px;
+    padding: 0 14px;
     border: 0;
-    border-radius: var(--cd-radius-sm);
+    border-radius: var(--cd-radius-md);
     background: transparent;
     color: var(--cd-text-muted);
-    font-family: inherit;
-    font-size: var(--cd-font-size-sm);
+    font: inherit;
+    font-weight: var(--cd-font-weight-medium);
     cursor: pointer;
     transition: background var(--cd-transition), color var(--cd-transition);
   }
 
-  .reset-all:hover {
-    background: var(--cd-surface-hover);
-    color: var(--cd-text);
+  [role="tab"] {
+    min-height: 44px;
+    transition: none;
   }
 
-  .reset-all:focus-visible {
+  [role="tab"]:last-child {
+    margin-top: auto;
+  }
+
+  .version {
+    margin-left: auto;
+    font-size: var(--cd-font-size-md);
+    color: var(--cd-text-subtle);
+  }
+
+  .close {
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+  }
+
+  .search .close {
+    width: 24px;
+    height: 24px;
+  }
+
+  [role="tab"]:hover,
+  .close:hover {
+    color: var(--cd-text);
+    background: var(--cd-surface-hover);
+  }
+
+  [role="tab"][aria-selected="true"] {
+    color: var(--cd-brand);
+    background: color-mix(in srgb, var(--cd-brand) 12%, transparent);
+  }
+
+  button:focus-visible {
     outline: 2px solid var(--cd-focus-ring);
     outline-offset: 2px;
   }
 
+  .pane {
+    --content-inset: max(32px, (100% - 820px) / 2);
+  }
+
+  header {
+    justify-content: space-between;
+    padding: 0 24px 0 var(--content-inset);
+  }
+
   .body {
-    padding: 0 16px 16px;
     overflow-y: auto;
+    padding: 0 var(--content-inset) 28px;
     scrollbar-color: var(--cd-text-subtle) transparent;
     scrollbar-width: thin;
   }
 
-  .body::-webkit-scrollbar {
-    width: 8px;
+  .body > :global(section + section) {
+    margin-top: 28px;
   }
 
-  .body::-webkit-scrollbar-track {
-    background: transparent;
+  .empty:not(:only-child) {
+    display: none;
   }
 
-  .body::-webkit-scrollbar-thumb {
-    border: 2px solid transparent;
-    border-radius: var(--cd-radius-pill);
-    background: var(--cd-border);
-    background-clip: content-box;
-  }
-
-  .body::-webkit-scrollbar-thumb:hover {
-    background: var(--cd-text-subtle);
-    background-clip: content-box;
-  }
-
-  .settings-body {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-  }
-
-  section + section {
-    margin-top: 14px;
-  }
-
-  h3 {
-    margin: 0 0 6px 4px;
-    font-size: var(--cd-font-size-md);
-    font-weight: var(--cd-font-weight-medium);
+  .body :global(h3) {
+    margin: 0 0 12px;
+    font-size: var(--cd-font-size-base);
+    font-weight: var(--cd-font-weight-semibold);
     color: var(--cd-text-muted);
   }
 
   .card {
-    padding: 2px 12px;
+    padding: 0 18px;
     background: var(--cd-surface-raised);
     border-radius: var(--cd-radius-lg);
   }
@@ -786,113 +865,47 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    min-height: 54px;
-    padding: 7px 0;
+    gap: 28px;
+    min-height: 84px;
+    padding: 16px 0;
   }
 
-  .card .row + .row {
+  .row + .row,
+  .action:where(:not(:first-child)) {
     border-top: 1px solid var(--cd-border);
   }
 
-  @media (max-height: 800px) {
-    .row {
-      min-height: 45px;
-      padding-block: 4px;
-    }
-
-    section + section {
-      margin-top: 8px;
-    }
-  }
-
-  .site-option {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .site-option + .site-option {
-    border-left: 1px solid var(--cd-border);
-    padding-left: 12px;
-  }
-
-  .site-hint {
-    padding-bottom: 10px;
-  }
-
-  .sites {
-    display: flex;
-    flex-shrink: 0;
-    gap: 6px;
-  }
-
-  .site {
+  .identity,
+  .controls {
     display: flex;
     align-items: center;
-    gap: 5px;
-    height: 28px;
-    padding: 0 10px;
-    border: 1px solid var(--cd-border);
-    border-radius: var(--cd-radius-sm);
-    background: transparent;
-    color: var(--cd-text-muted);
-    font-size: var(--cd-font-size-sm);
-    font-weight: var(--cd-font-weight-medium);
-    cursor: pointer;
-    transition: background var(--cd-transition), color var(--cd-transition);
+    gap: 14px;
   }
 
-  .site:hover:where(:enabled) {
-    background: var(--cd-surface-hover);
-    color: var(--cd-text);
+  .row .button {
+    flex: none;
+    font-size: var(--cd-font-size-md);
   }
 
-  .site:disabled {
-    opacity: 0.5;
-    cursor: default;
+  .row :global(.update-check) {
+    min-height: 32px;
+    font-size: var(--cd-font-size-md);
   }
 
-  .site:focus-visible {
-    outline: 2px solid var(--cd-focus-ring);
-    outline-offset: 2px;
-  }
-
-  .developer {
-    display: flex;
+  .action {
     width: 100%;
-    align-items: center;
-    gap: 8px;
-    background: transparent;
-    border: 0;
-    border-top: 1px solid var(--cd-border);
+    padding: 11px 0;
+    border-radius: 0;
     color: var(--cd-text);
-    cursor: pointer;
-    padding: 10px 0;
-    font: inherit;
   }
 
-  .developer:hover {
+  .action:hover:where(:enabled) {
     color: var(--cd-brand);
   }
 
-  .info {
-    min-width: 0;
-  }
-
-  .shortcut-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    width: 100%;
-    min-height: 49px;
-    background: transparent;
-    color: var(--cd-text);
-    transition: background var(--cd-transition);
-  }
-
-  .shortcut-row.editing {
-    background: var(--cd-surface-raised);
+  button:disabled {
+    opacity: 0.55;
+    cursor: default;
   }
 
   .label {
@@ -905,126 +918,29 @@
   .beta {
     display: inline-flex;
     align-items: center;
-    height: 16px;
-    padding: 0 5px;
+    height: 18px;
+    padding: 0 6px;
     border: 1px solid color-mix(in srgb, var(--cd-brand) 45%, transparent);
     border-radius: var(--cd-radius-pill);
     background: color-mix(in srgb, var(--cd-brand) 12%, transparent);
     color: var(--cd-brand-hover);
-    font-size: var(--cd-font-size-2xs);
+    font-size: var(--cd-font-size-xs);
     font-weight: var(--cd-font-weight-bold);
     letter-spacing: 0.06em;
     line-height: 1;
     cursor: help;
   }
 
-  .keys {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: var(--cd-space-1);
-  }
-
-  .shortcut-controls {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    max-width: 220px;
-  }
-
-  .shortcut-key {
-    display: flex;
-    padding: 2px;
-    border: 0;
-    border-radius: var(--cd-radius-sm);
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .shortcut-key:hover,
-  .shortcut-key:focus-visible {
-    background: var(--cd-accent-soft);
-  }
-
-  .shortcut-key:focus-visible {
-    outline: 2px solid var(--cd-focus-ring);
-    outline-offset: 1px;
-  }
-
-  .shortcut-key.editing-slot {
-    padding: 0;
-  }
-
-  .recorder {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    min-height: 26px;
-    max-width: 112px;
-    min-width: 0;
-    padding: 4px 8px;
-    border: 1px solid var(--cd-accent);
-    border-radius: var(--cd-radius-sm);
-    background: var(--cd-surface-raised);
-    box-shadow: 0 0 0 2px var(--cd-accent-soft);
-    color: var(--cd-accent);
-    font-size: var(--cd-font-size-sm);
-    font-weight: var(--cd-font-weight-semibold);
-    overflow-wrap: anywhere;
-    text-align: center;
-  }
-
-  .recorder > span {
-    display: block;
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    white-space: normal;
-    word-break: break-word;
-  }
-
-  .recorder .error {
-    color: var(--cd-danger);
-  }
-
-  .waiting-dots {
-    display: inline-flex;
-  }
-
-  .waiting-dots span {
-    opacity: 0.25;
-    animation: waiting-dot 1.2s ease-in-out infinite;
-  }
-
-  .waiting-dots span:nth-child(2) {
-    animation-delay: 150ms;
-  }
-
-  .waiting-dots span:nth-child(3) {
-    animation-delay: 300ms;
-  }
-
-  .recording-hint {
-    margin-top: 2px;
-    color: var(--cd-text-subtle);
-    font-size: var(--cd-font-size-xs);
-    font-weight: var(--cd-font-weight-regular);
-    line-height: 16px;
-  }
-
-  .or {
-    font-size: var(--cd-font-size-sm);
-    color: var(--cd-text-subtle);
-  }
-
+  p,
   .description {
-    margin-top: 2px;
-    font-size: var(--cd-font-size-sm);
+    margin: 4px 0 0;
+    font-size: var(--cd-font-size-base);
     color: var(--cd-text-muted);
-    line-height: 16px;
+    line-height: 1.45;
+  }
+
+  p {
+    margin-top: 14px;
   }
 
   @keyframes fade {
@@ -1040,32 +956,41 @@
     }
   }
 
-  @keyframes waiting-dot {
-    40% {
-      opacity: 1;
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .panel,
     .backdrop {
       animation: none;
     }
-
-    .waiting-dots span {
-      opacity: 1;
-      animation: none;
-    }
   }
 
-  @media (max-width: 700px) {
+  @media (max-width: 800px) {
     .panel {
-      width: min(520px, 100%);
+      grid-template-columns: 1fr;
+      grid-template-rows: auto minmax(0, 1fr);
     }
 
-    .settings-body {
-      grid-template-columns: 1fr;
+    .sidebar {
+      padding: 8px;
+      border: 0;
+    }
+
+    .sidebar h2,
+    .version {
+      display: none;
+    }
+
+    [role="tablist"] {
+      flex-flow: row wrap;
+    }
+
+    [role="tab"] {
+      min-height: 34px;
+      font-size: var(--cd-font-size-md);
+    }
+
+    .row {
+      flex-wrap: wrap;
+      gap: var(--cd-space-2);
     }
   }
-
 </style>

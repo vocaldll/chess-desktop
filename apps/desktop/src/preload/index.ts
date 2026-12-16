@@ -4,6 +4,7 @@ import {
   type AppNotice,
   type AppUpdateCheckResult,
   type AppUpdateInfo,
+  type GameAlert,
   IPC,
   type ReleaseNotes,
 } from '../shared/ipc-channels'
@@ -74,6 +75,9 @@ const api = {
     getLastSiteUrls: (): Promise<LastSiteUrls> => ipcRenderer.invoke(IPC.webview.getLastSiteUrls),
     onLoadStart: (listener: () => void): Unsubscribe => subscribe(IPC.webview.loadStart, listener),
     onLoadStop: (listener: () => void): Unsubscribe => subscribe(IPC.webview.loadStop, listener),
+  },
+  notifications: {
+    test: (alert: GameAlert): void => ipcRenderer.send(IPC.notifications.test, alert),
   },
   notices: {
     onShow: (listener: (notice: AppNotice) => void): Unsubscribe =>

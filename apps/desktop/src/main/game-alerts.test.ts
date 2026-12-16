@@ -26,7 +26,7 @@ vi.mock('electron', () => ({
   },
 }))
 
-import { clearGameAlerts, showGameNotification } from './game-alerts'
+import { clearGameAlerts, showGameNotification, showTestNotification } from './game-alerts'
 
 function fakeWindow() {
   return {
@@ -71,6 +71,19 @@ describe('game notifications', () => {
     expect(window.restore).toHaveBeenCalledOnce()
     expect(window.focus).toHaveBeenCalledOnce()
     expect(window.webContents.send).toHaveBeenCalledWith('shortcuts:triggered', 'switch-chesscom')
+  })
+
+  it('previews a notification without switching sites when clicked', () => {
+    const window = fakeWindow()
+    showTestNotification(window as never, 'lichess', 'move')
+    expect(notifications[0].options).toMatchObject({
+      title: "It's your move",
+      body: 'Blitz 5+3 on Lichess',
+    })
+    expect(notifications[0].show).toHaveBeenCalledOnce()
+    notifications[0].click?.()
+    expect(window.focus).toHaveBeenCalledOnce()
+    expect(window.webContents.send).not.toHaveBeenCalled()
   })
 
   it('is dismissed along with the taskbar flash', () => {

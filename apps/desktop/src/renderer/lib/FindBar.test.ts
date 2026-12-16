@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
 import type { ShortcutCommand } from '$shared/shortcuts'
 import { browser } from './browser.svelte'
 import FindBar from './FindBar.svelte'
+import { overlays } from './overlays.svelte'
 import type { FoundInPageEvent, SiteWebviewElement } from './webview-element'
 
 type FakeWebview = SiteWebviewElement & {
@@ -60,6 +61,16 @@ describe('FindBar', () => {
     const field = await openFindBar()
 
     expect(field).toHaveFocus()
+  })
+
+  it('leaves the find command to Settings while it is open', async () => {
+    render(FindBar)
+    overlays.settings = true
+    shortcutListener?.('find')
+    await tick()
+    overlays.settings = false
+
+    expect(screen.queryByRole('textbox', { name: 'Find on page' })).not.toBeInTheDocument()
   })
 
   it('restarts the search on every keystroke and reports the match count', async () => {

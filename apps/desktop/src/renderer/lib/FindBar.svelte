@@ -4,6 +4,7 @@
   import X from '@lucide/svelte/icons/x'
   import { tick } from 'svelte'
   import { browser } from './browser.svelte'
+  import { overlays } from './overlays.svelte'
   import type { FoundInPageEvent } from './webview-element'
 
   const ICON = 14
@@ -20,7 +21,7 @@
 
   $effect(() =>
     window.api.shortcuts.onCommand((command) => {
-      if (command === 'find') {
+      if (command === 'find' && !overlays.open) {
         void show()
       }
     })

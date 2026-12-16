@@ -43,6 +43,7 @@ describe('preload API', () => {
       'audio',
       'links',
       'notices',
+      'notifications',
       'reviewOnLichess',
       'settings',
       'shortcuts',
@@ -62,6 +63,7 @@ describe('preload API', () => {
     api.shortcuts.setRecording(true)
     api.audio.setVolume(45)
     api.links.openRepository()
+    api.notifications.test('move')
     api.updates.download()
     await api.window.isMaximized()
     await api.activeGame.isPlaying()
@@ -81,6 +83,7 @@ describe('preload API', () => {
       [IPC.shortcuts.recording, true],
       [IPC.audio.setVolume, 45],
       [IPC.links.openRepository],
+      [IPC.notifications.test, 'move'],
       [IPC.updates.download],
     ])
     expect(mocks.invoke.mock.calls).toEqual([
