@@ -212,8 +212,8 @@
   const PRIVACY_SWITCHES = { hideOpponent: 'Hide opponent', hideRatings: 'Hide ratings' } as const
 
   const discordTimers: { value: DiscordTimer; label: string }[] = [
-    { value: 'app', label: 'App time' },
-    { value: 'game', label: 'Game time' },
+    { value: 'app', label: 'App' },
+    { value: 'game', label: 'Game' },
     { value: 'off', label: 'Off' }
   ]
 
@@ -335,7 +335,7 @@
         {
           key: 'discordRpcEnabled',
           label: 'Discord Rich Presence',
-          description: 'Show your active site and activity on your Discord profile.',
+          description: 'Show your activity on your Discord profile.',
           beta: discordBetaNotice
         },
         {
@@ -367,7 +367,7 @@
         {
           key: 'discordOpponentRating',
           label: 'Opponent’s rating',
-          description: 'Show their rating during games.',
+          description: 'Show their rating.',
           requires: ['discordRpcEnabled', 'discordActivity'],
           overriddenBy: ['hideOpponent', 'hideRatings']
         },

@@ -310,7 +310,7 @@ it('unlocks the Discord details and saves the chosen timer', async () => {
   render(SettingsModal, { open: true, onClose: vi.fn() })
   await user.click(tab('Integrations'))
   const name = screen.getByRole('checkbox', { name: 'Opponent’s name' })
-  const gameTime = screen.getByRole('radio', { name: 'Game time' })
+  const gameTime = screen.getByRole('radio', { name: 'Game' })
   expect(name).toBeDisabled()
   expect(gameTime).toBeDisabled()
 
