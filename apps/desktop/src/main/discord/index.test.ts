@@ -206,7 +206,7 @@ describe('Discord Rich Presence lifecycle', () => {
     })
     connections[0].handlers.onReady()
     expect(activity()).toMatchObject({
-      details: 'Playing Rapid 10+5',
+      details: 'Rapid 10+5',
       state: 'Chess.com',
       timestamps: { start: 10_000 },
     })

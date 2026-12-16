@@ -152,18 +152,18 @@ describe('game details', () => {
   }
 
   it.each([
-    [{}, 'Playing Rapid 10+5', 'Chess.com'],
+    [{}, 'Rapid 10+5', 'Chess.com'],
     [{ discordGameMode: false }, 'Playing a game', 'Chess.com'],
-    [everything, 'Playing Rapid 10+5 · 1520 Elo', 'vs SomePlayer (1480)'],
+    [everything, 'Rapid 10+5 · 1520 Elo', 'vs SomePlayer (1480)'],
     [
       { ...everything, discordGameMode: false },
       'Playing a game · 1520 Elo',
       'vs SomePlayer (1480)',
     ],
-    [{ discordOpponentName: true }, 'Playing Rapid 10+5', 'vs SomePlayer'],
-    [{ discordOpponentRating: true }, 'Playing Rapid 10+5', 'vs 1480 Elo'],
-    [{ ...everything, hideRatings: true }, 'Playing Rapid 10+5', 'vs SomePlayer'],
-    [{ ...everything, hideOpponent: true }, 'Playing Rapid 10+5 · 1520 Elo', 'Chess.com'],
+    [{ discordOpponentName: true }, 'Rapid 10+5', 'vs SomePlayer'],
+    [{ discordOpponentRating: true }, 'Rapid 10+5', 'vs 1480 Elo'],
+    [{ ...everything, hideRatings: true }, 'Rapid 10+5', 'vs SomePlayer'],
+    [{ ...everything, hideOpponent: true }, 'Rapid 10+5 · 1520 Elo', 'Chess.com'],
   ])('with %j shows %j and %j', (settings, details, state) => {
     expect(describeGame(settings)).toMatchObject({ details, state })
   })

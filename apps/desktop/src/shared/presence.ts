@@ -321,9 +321,7 @@ export function describePresence(
   const ownRating = settings.discordOwnRating && !settings.hideRatings && game?.ownRating
 
   return {
-    details: [mode ? `Playing ${mode}` : activity, ownRating && `${ownRating} Elo`]
-      .filter(Boolean)
-      .join(' · '),
+    details: [mode || activity, ownRating && `${ownRating} Elo`].filter(Boolean).join(' · '),
     state: (game && describeOpponent(game, settings)) ?? name,
     assetKey: siteId,
     assetText: name,
