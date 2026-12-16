@@ -10,6 +10,9 @@ const notifications = vi.hoisted(
     }[],
 )
 
+const getSettings = vi.hoisted(() => vi.fn())
+
+vi.mock('./store', () => ({ getSettings }))
 vi.mock('electron', () => ({
   Notification: class {
     click?: () => void
@@ -26,6 +29,7 @@ vi.mock('electron', () => ({
   },
 }))
 
+import { defaultSettings } from '../shared/settings'
 import { clearGameAlerts, showGameNotification, showTestNotification } from './game-alerts'
 
 function fakeWindow() {
@@ -42,6 +46,7 @@ function fakeWindow() {
 describe('game notifications', () => {
   beforeEach(() => {
     notifications.length = 0
+    getSettings.mockReturnValue(defaultSettings)
   })
 
   it.each([
@@ -51,6 +56,25 @@ describe('game notifications', () => {
     showGameNotification(fakeWindow() as never, 'chesscom', 'start', mode)
     expect(notifications[0].options).toMatchObject({ title: 'Your game has started', body })
     expect(notifications[0].show).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['notificationSound', 'start', 'move'],
+    ['moveNotificationSound', 'move', 'start'],
+  ] as const)('%s only affects %s notifications', (setting, audible, silent) => {
+    const window = fakeWindow() as never
+    showGameNotification(window, 'chesscom', audible, null)
+    getSettings.mockReturnValue({ ...defaultSettings, soundMuted: true, [setting]: true })
+    showGameNotification(window, 'chesscom', audible, null)
+    showTestNotification(window, 'chesscom', audible)
+    showGameNotification(window, 'chesscom', silent, null)
+
+    expect(notifications.map(({ options }) => options)).toMatchObject([
+      { silent: true },
+      { silent: false },
+      { silent: false },
+      { silent: true },
+    ])
   })
 
   it('replaces the previous notification', () => {

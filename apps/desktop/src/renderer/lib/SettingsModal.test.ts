@@ -168,6 +168,31 @@ it('tests notifications without turning them on', async () => {
   expect(set).not.toHaveBeenCalled()
 })
 
+it('sets each notification sound separately while that notification is on', async () => {
+  const user = userEvent.setup()
+  settings.current = { ...defaultSettings }
+  stubApi({
+    settings: {
+      set: async (key: string, value: boolean) => ({ ...settings.current, [key]: value }),
+    },
+  })
+  render(SettingsModal, { open: true, onClose: vi.fn() })
+  await user.type(screen.getByRole('searchbox'), 'sound')
+  const start = screen.getByRole('button', {
+    name: 'Play system sound for game start notifications',
+  })
+  const move = screen.getByRole('button', { name: 'Play system sound for move notifications' })
+  expect(start).toHaveAttribute('aria-pressed', 'false')
+  expect(move).toBeDisabled()
+
+  await user.click(start)
+  expect(start).toHaveAttribute('aria-pressed', 'true')
+  expect(settings.current).toMatchObject({ notificationSound: true, moveNotificationSound: false })
+
+  await user.click(screen.getByRole('checkbox', { name: 'Move notifications' }))
+  expect(move).toBeEnabled()
+})
+
 it('stops recording on Escape or when leaving the shortcuts tab', async () => {
   const user = userEvent.setup()
   const onClose = vi.fn()

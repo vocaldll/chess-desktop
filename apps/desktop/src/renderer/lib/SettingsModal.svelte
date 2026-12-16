@@ -12,6 +12,8 @@
   import ShieldCheck from '@lucide/svelte/icons/shield-check'
   import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal'
   import Trash2 from '@lucide/svelte/icons/trash-2'
+  import Volume2 from '@lucide/svelte/icons/volume-2'
+  import VolumeX from '@lucide/svelte/icons/volume-x'
   import X from '@lucide/svelte/icons/x'
   import type { Snippet } from 'svelte'
   import type { GameAlert } from '$shared/ipc-channels'
@@ -197,6 +199,8 @@
     }
   }
 
+  const soundLabel = 'Play system sound'
+
   const discordBetaNotice =
     'Discord status detection is still being tested and may sometimes be inaccurate.'
 
@@ -211,7 +215,7 @@
     description: string
     beta?: string
     requiresBothSites?: boolean
-    testAlert?: GameAlert
+    notification?: { alert: GameAlert; sound: SwitchKey }
   }
 
   type Item =
@@ -249,13 +253,13 @@
           key: 'notificationsEnabled',
           label: 'Game start notifications',
           description: 'Get notified when a game starts in the background.',
-          testAlert: 'start'
+          notification: { alert: 'start', sound: 'notificationSound' }
         },
         {
           key: 'moveNotifications',
           label: 'Move notifications',
           description: 'Get notified when it’s your turn.',
-          testAlert: 'move'
+          notification: { alert: 'move', sound: 'moveNotificationSound' }
         }
       ],
       note: 'If a test doesn’t appear, check Do Not Disturb and your system’s notification settings.'
@@ -393,7 +397,8 @@
       const items = group.items.filter((item) => {
         if ('key' in item && item.requiresBothSites && singleSite) return false
         const description = 'description' in item ? item.description : ''
-        return matches(group.category, group.title ?? '', item.label, description ?? '')
+        const sound = 'notification' in item ? soundLabel : ''
+        return matches(group.category, group.title ?? '', item.label, description ?? '', sound)
       })
       if (items.length) visible.push({ ...group, items })
     }
@@ -429,7 +434,7 @@
   </div>
 {/snippet}
 
-{#snippet preference({key, label, description, beta, testAlert}: Preference)}
+{#snippet preference({key, label, description, beta, notification}: Preference)}
   <div class="row">
     <div>
       <div class="label">
@@ -441,13 +446,26 @@
       <div class="description">{description}</div>
     </div>
     <div class="controls">
-      {#if testAlert}
+      {#if notification}
+        {@const { alert, sound } = notification}
+        {@const audible = settings.current[sound]}
         <button
           type="button"
           class="button"
           aria-label={`Test ${label.toLowerCase()}`}
-          onclick={() => window.api.notifications.test(testAlert)}
+          onclick={() => window.api.notifications.test(alert)}
         >Test</button>
+        <button
+          type="button"
+          class="sound"
+          title={soundLabel}
+          aria-label={`${soundLabel} for ${label.toLowerCase()}`}
+          aria-pressed={audible}
+          disabled={!settings.current[key]}
+          onclick={() => settings.set(sound, !audible)}
+        >
+          {#if audible}<Volume2 size={18} strokeWidth={1.8} />{:else}<VolumeX size={18} strokeWidth={1.8} />{/if}
+        </button>
       {/if}
       <Toggle
         {label}
@@ -766,6 +784,7 @@
 
   [role="tab"],
   .close,
+  .sound,
   .action {
     display: flex;
     align-items: center;
@@ -796,7 +815,8 @@
     color: var(--cd-text-subtle);
   }
 
-  .close {
+  .close,
+  .sound {
     justify-content: center;
     width: 36px;
     height: 36px;
@@ -809,7 +829,9 @@
   }
 
   [role="tab"]:hover,
-  .close:hover {
+  .close:hover,
+  .sound:hover:where(:enabled),
+  .sound[aria-pressed="true"] {
     color: var(--cd-text);
     background: var(--cd-surface-hover);
   }

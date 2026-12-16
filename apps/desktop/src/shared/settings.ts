@@ -19,7 +19,9 @@ export interface Settings {
   shortcutMessages: boolean
   automaticUpdates: boolean
   notificationsEnabled: boolean
+  notificationSound: boolean
   moveNotifications: boolean
+  moveNotificationSound: boolean
   discordRpcEnabled: boolean
   anonymousErrorReporting: boolean
   onboardingCompleted: boolean
@@ -43,7 +45,10 @@ export const defaultSettings: Settings = {
   shortcutMessages: true,
   automaticUpdates: true,
   notificationsEnabled: true,
+  // The sites already play their own sounds for game starts and moves.
+  notificationSound: false,
   moveNotifications: false,
+  moveNotificationSound: false,
   discordRpcEnabled: false,
   anonymousErrorReporting: true,
   onboardingCompleted: false,
