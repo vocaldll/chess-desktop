@@ -30,10 +30,14 @@ describe('Lichess review handoff', () => {
       'https://www.chess.com/game/123',
       'https://www.chess.com/live/game/123',
       'https://www.chess.com/game/daily/123',
+      'https://www.chess.com/de/game/live/123',
+      'https://www.chess.com/pt-BR/analysis/game/live/123/review',
+      'https://www.chess.com/fil/game/123',
     ]) {
       expect(chesscomGameKey(url)).toBe('123')
     }
     expect(chesscomGameKey('https://www.chess.com/game/live/1234')).toBe('1234')
     expect(chesscomGameKey('https://www.chess.com/home')).toBeNull()
+    expect(chesscomGameKey('https://www.chess.com/variants/atomic/game/123')).toBeNull()
   })
 })

@@ -75,7 +75,7 @@ type ReviewWindow = Window & {
 export function installReviewButtons(logo: string): void {
   const marker = 'data-review-on-lichess'
   const selector =
-    'a[class*="cc-button-component"][href*="/analysis/game/"][aria-label="Game Review"], a.game-accuracy-review-button[href*="/analysis/game/"]'
+    'a[class*="cc-button-component"][href*="/analysis/game/"][href*="tab=review"], a.game-accuracy-review-button[href*="/analysis/game/"]'
   const stateWindow = window as ReviewWindow
 
   stateWindow.__chessDesktopLichessReview?.destroy()
@@ -116,7 +116,7 @@ export function installReviewButtons(logo: string): void {
       return null
     }
 
-    const match = reviewUrl.pathname.match(/^\/analysis\/game\/([a-z-]+)\/(\d+)/)
+    const match = reviewUrl.pathname.match(/\/analysis\/game\/([a-z-]+)\/(\d+)/)
     if (!match) {
       return null
     }
@@ -215,7 +215,7 @@ export function installReviewButtons(logo: string): void {
   observer.observe(document.documentElement, {
     childList: true,
     subtree: true,
-    attributeFilter: ['href', 'aria-label'],
+    attributeFilter: ['href'],
   })
 
   stateWindow.__chessDesktopLichessReview = {

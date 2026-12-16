@@ -70,14 +70,15 @@ describe('guest webview preload', () => {
     document.body.innerHTML = `
       <button data-review-on-lichess
         data-review-game-url="https://www.chess.com/game/live/123">Review on Lichess</button>
-      <button aria-label="Share">Share</button>
+      <button aria-label="Teilen"><svg data-glyph="graph-nodes-share"></svg></button>
     `
     document
-      .querySelector<HTMLButtonElement>('button[aria-label="Share"]')
+      .querySelector<HTMLButtonElement>('button[aria-label="Teilen"]')
       ?.addEventListener('click', () => {
         const modal = document.createElement('div')
         modal.id = 'share-modal'
-        modal.innerHTML = `<dialog open><div pgn="${pgn.replaceAll('"', '&quot;')}"></div><button aria-label="Close"></button></dialog>`
+        modal.innerHTML = `<dialog open><div pgn="${pgn.replaceAll('"', '&quot;')}"></div><button aria-label="Schließen"><span data-glyph="mark-cross"></span></button></dialog>`
+        modal.querySelector('button')?.addEventListener('click', () => modal.remove())
         document.body.append(modal)
       })
 
@@ -86,6 +87,7 @@ describe('guest webview preload', () => {
     await vi.waitFor(() => {
       expect(electron.sendToHost).toHaveBeenCalledWith('review-on-lichess', pgn)
     })
+    expect(document.querySelector('#share-modal')).toBeNull()
   })
 
   it('requests a history export without navigating the current page', () => {
@@ -109,10 +111,10 @@ describe('guest webview preload', () => {
     document.body.innerHTML = `
       <button data-review-on-lichess
         data-review-game-url="https://www.chess.com/game/live/123">Review on Lichess</button>
-      <button aria-label="Share">Share</button>
+      <button aria-label="Teilen"><svg data-glyph="graph-nodes-share"></svg></button>
     `
     document
-      .querySelector<HTMLButtonElement>('button[aria-label="Share"]')
+      .querySelector<HTMLButtonElement>('button[aria-label="Teilen"]')
       ?.addEventListener('click', () => {
         const modal = document.createElement('div')
         modal.id = 'share-modal'

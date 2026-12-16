@@ -26,7 +26,9 @@ export async function readCurrentGamePgn(): Promise<string | null> {
   }
 
   const existingModal = document.querySelector('#share-modal dialog[open]')
-  const shareButton = await waitForElement<HTMLButtonElement>('button[aria-label="Share"]:enabled')
+  const shareButton = await waitForElement<HTMLButtonElement>(
+    'button:enabled:has([data-glyph="graph-nodes-share"])',
+  )
   if (!shareButton) {
     return null
   }
@@ -39,7 +41,9 @@ export async function readCurrentGamePgn(): Promise<string | null> {
   const pgn = pgnElement?.getAttribute('pgn') ?? null
 
   if (!existingModal) {
-    document.querySelector<HTMLButtonElement>('#share-modal button[aria-label="Close"]')?.click()
+    document
+      .querySelector<HTMLButtonElement>('#share-modal button:has([data-glyph="mark-cross"])')
+      ?.click()
   }
 
   return pgn
