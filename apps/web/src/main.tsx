@@ -1,5 +1,4 @@
-import { StrictMode } from 'react'
-import { hydrateRoot } from 'react-dom/client'
+import { hydrate } from 'preact'
 import App from './App'
 import './index.css'
 
@@ -9,9 +8,4 @@ if (!container) {
   throw new Error('Missing #root element')
 }
 
-hydrateRoot(
-  container,
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+hydrate(<App />, container)

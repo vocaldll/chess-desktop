@@ -1,5 +1,6 @@
-import { Expand, X } from 'lucide-react'
-import { type ComponentType, useRef, useState } from 'react'
+import { Expand, X } from 'lucide-preact'
+import type { ComponentType } from 'preact'
+import { useRef, useState } from 'preact/hooks'
 import ChessComMark from './ChessComMark'
 import LichessMark from './LichessMark'
 

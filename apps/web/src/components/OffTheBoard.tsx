@@ -16,12 +16,12 @@ export default function OffTheBoard() {
       <svg viewBox={`-2 -2 ${WIDTH + SQUARE + 4} ${HEIGHT + 4}`} aria-hidden="true">
         <defs>
           <linearGradient id="fade-left">
-            <stop offset="0" stopColor="#000" />
-            <stop offset="0.62" stopColor="#fff" />
+            <stop offset="0" stop-color="#000" />
+            <stop offset="0.62" stop-color="#fff" />
           </linearGradient>
           <linearGradient id="fade-down" x2="0" y2="1">
-            <stop offset="0.45" stopColor="#fff" />
-            <stop offset="1" stopColor="#000" />
+            <stop offset="0.45" stop-color="#fff" />
+            <stop offset="1" stop-color="#000" />
           </linearGradient>
           <mask id="mask-left">
             <rect width={WIDTH} height={HEIGHT} fill="url(#fade-left)" />
@@ -35,7 +35,7 @@ export default function OffTheBoard() {
         </defs>
         <g mask="url(#mask-down)">
           <g mask="url(#mask-left)">
-            <g clipPath="url(#board-edge)">
+            <g clip-path="url(#board-edge)">
               {squares.map(({ column, row, dark }) => (
                 <rect
                   key={`${column}-${row}`}

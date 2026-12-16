@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'preact/hooks'
 import { site } from './site'
 
 let pending: Promise<number | null> | null = null

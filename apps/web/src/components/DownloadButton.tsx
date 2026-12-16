@@ -1,5 +1,5 @@
-import { Download } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { Download } from 'lucide-preact'
+import { useEffect, useId, useRef, useState } from 'preact/hooks'
 import { downloadLinuxArm64, downloadLinuxX64, downloadWindows } from '../site'
 import LinuxMark from './LinuxMark'
 import WindowsMark from './WindowsMark'
@@ -17,9 +17,9 @@ function ChevronDown({ open }: { open: boolean }) {
       <path
         d="m4 6 4 4 4-4"
         stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        stroke-linejoin="round"
       />
     </svg>
   )
