@@ -39,6 +39,7 @@
   title={notes.version ? `What's new in v${notes.version}` : "What's new"}
   description=""
   cancelLabel="Got it"
+  large
   onRespond={onClose}
 >
   {#snippet status()}<img src={icon} width="20" height="20" alt="" /> Chess Desktop{/snippet}
@@ -53,7 +54,7 @@
 
 <style>
   .notes {
-    max-height: 46vh;
+    min-height: 0;
     overflow: auto;
     overflow-wrap: anywhere;
     color: var(--cd-text-muted);

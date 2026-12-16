@@ -14,6 +14,7 @@
     cancelLabel: string
     emphasizeCancel?: boolean
     danger?: boolean
+    large?: boolean
     onRespond: (confirmed: boolean) => void
   }
 
@@ -28,6 +29,7 @@
     cancelIcon,
     emphasizeCancel = false,
     danger = false,
+    large = false,
     onRespond
   }: Props = $props()
   const cancelIsMain = $derived(emphasizeCancel || !confirmLabel)
@@ -82,6 +84,7 @@
   <button type="button" class="backdrop" aria-label="Close dialog" onclick={cancel}></button>
   <dialog
     bind:this={dialog}
+    class:large
     aria-modal="true"
     aria-labelledby="{id}-title"
     aria-describedby="{id}-description"
@@ -153,6 +156,13 @@
     box-shadow: var(--cd-shadow-modal);
   }
 
+  .large[open] {
+    display: flex;
+    flex-direction: column;
+    width: min(760px, 100%);
+    max-height: min(100%, 800px);
+  }
+
   .close {
     position: absolute;
     top: 12px;
@@ -182,6 +192,12 @@
 
   .body {
     padding: var(--cd-space-5);
+  }
+
+  .large .body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
   }
 
   .status {
