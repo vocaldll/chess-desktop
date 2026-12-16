@@ -213,6 +213,7 @@ em {
 .stage {
   --glow: #65884c55;
   --checker: #c0e0a20b;
+  --shot-shadow: 0 0 70px #0007;
   position: relative;
   max-width: 1000px;
   margin-top: clamp(42px, 4.7vw, 72px);
@@ -231,7 +232,7 @@ em {
 .stage::after {
   content: "";
   position: absolute;
-  inset: -5% calc(50% - 50vw) -12%;
+  inset: calc(58px - 12%) calc(50% - 50vw) -12%;
   z-index: -1;
   pointer-events: none;
 }
@@ -288,7 +289,7 @@ em {
   overflow: hidden;
   box-shadow:
     0 0 0 1px #ffffff26,
-    0 24px 70px #0007;
+    var(--shot-shadow, 0 24px 70px #0007);
 }
 .slides {
   display: flex;
@@ -564,10 +565,13 @@ details p {
     font-size: 16px;
     max-width: 34ch;
   }
+  .stage {
+    --shot-shadow: 0 0 32px #0005;
+  }
   .stage::before,
   .stage::after {
     inset-block: -12px -64px;
-    mask-image: linear-gradient(transparent, #000 80px calc(100% - 80px), transparent);
+    mask-image: radial-gradient(70% 50%, #000 60%, transparent);
   }
   .stage::before {
     background: currentColor;
@@ -587,10 +591,5 @@ details p {
   }
   .showcase-trigger {
     border-radius: 6px;
-  }
-  .stage .showcase-trigger {
-    box-shadow:
-      0 0 0 1px #ffffff26,
-      0 0 32px #0005;
   }
 }
