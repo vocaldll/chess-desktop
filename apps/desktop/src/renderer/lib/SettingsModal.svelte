@@ -284,6 +284,18 @@
       note: 'Turning off a site closes it without signing you out. Keep at least one site enabled.'
     },
     {
+      category: 'Sites',
+      title: 'Game review',
+      items: [
+        {
+          key: 'reviewOnLichess',
+          label: 'Review on Lichess',
+          description: 'Offer to import finished Chess.com games publicly on Lichess for computer analysis.',
+          requiresBothSites: true
+        }
+      ]
+    },
+    {
       category: 'Gameplay',
       title: 'Players and chat',
       items: [
@@ -318,17 +330,6 @@
     },
     {
       category: 'Integrations',
-      items: [
-        {
-          key: 'reviewOnLichess',
-          label: 'Review on Lichess',
-          description: 'Offer to import finished Chess.com games publicly on Lichess for computer analysis.',
-          requiresBothSites: true
-        }
-      ]
-    },
-    {
-      category: 'Integrations',
       title: 'Discord',
       items: [
         {
@@ -340,7 +341,7 @@
         {
           key: 'discordGameMode',
           label: 'Game mode',
-          description: 'Show the mode and time control, such as Rapid 10+5.',
+          description: 'For example, Rapid 10+5.',
           requires: 'discordRpcEnabled'
         },
         {
@@ -353,20 +354,20 @@
         {
           key: 'discordOpponentName',
           label: 'Opponent’s name',
-          description: 'Show who you’re playing against.',
+          description: 'Show who you’re playing.',
           requires: 'discordRpcEnabled',
           overriddenBy: ['hideOpponent']
         },
         {
           key: 'discordOpponentRating',
           label: 'Opponent’s rating',
-          description: 'Show the rating of the player you’re facing.',
+          description: 'Show their rating during games.',
           requires: 'discordRpcEnabled',
           overriddenBy: ['hideOpponent', 'hideRatings']
         },
         {
           label: 'Timer',
-          description: 'Game time applies to live games. Otherwise the timer shows app time.',
+          description: 'Game time needs a live game.',
           content: discordTimer
         }
       ],
@@ -487,7 +488,7 @@
 {/snippet}
 
 {#snippet discordTimer(label: string, description: string)}
-  <div class="row stacked">
+  <div class="row compact stacked">
     <div>
       <div class="label">{label}</div>
       <div class="description">{description}</div>
@@ -504,7 +505,7 @@
 
 {#snippet preference({key, label, description, beta, notification, requires, overriddenBy}: Preference)}
   {@const override = overriddenBy?.find((other) => settings.current[other])}
-  <div class="row">
+  <div class="row" class:compact={requires}>
     <div>
       <div class="label">
         {label}
@@ -513,7 +514,7 @@
         {/if}
       </div>
       <div class="description">
-        {override ? `Not shown while ${PRIVACY_SWITCHES[override]} is on.` : description}
+        {override ? `Off while ${PRIVACY_SWITCHES[override]} is on.` : description}
       </div>
     </div>
     <div class="controls">
@@ -985,10 +986,16 @@
     padding: 16px 0;
   }
 
+  .row.compact {
+    min-height: 0;
+    padding: 8px 0;
+  }
+
   .row.stacked {
     flex-direction: column;
     align-items: flex-start;
-    gap: 12px;
+    gap: 10px;
+    padding-bottom: 16px;
   }
 
   .row + .row,

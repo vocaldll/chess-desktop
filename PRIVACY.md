@@ -13,7 +13,7 @@ Chess Desktop contacts GitHub shortly after it starts and about once an hour whi
 
 Choosing **Review on Lichess** or the **Lichess** button in Chess.com game history sends that game to Lichess for public import. The game record includes the moves, both players’ names and ratings, and the result. Hiding names or ratings on screen does not remove them from the game record.
 
-Chess Desktop requests computer analysis when available. You can hide both buttons in **Settings → Integrations → Review on Lichess**. Disabling either site in **Settings → Sites** also turns off this integration until you enable both sites again.
+Chess Desktop requests computer analysis when available. You can hide both buttons in **Settings → Sites → Review on Lichess**. Disabling either site in **Settings → Sites** also turns off this integration until you enable both sites again.
 
 ## Discord Rich Presence
 
