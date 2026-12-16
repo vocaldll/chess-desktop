@@ -39,6 +39,7 @@
   title={notes.version ? `What's new in v${notes.version}` : "What's new"}
   description=""
   cancelLabel="Got it"
+  large
   onRespond={onClose}
 >
   {#snippet status()}<img src={icon} width="20" height="20" alt="" /> Chess Desktop{/snippet}
@@ -53,13 +54,15 @@
 
 <style>
   .notes {
-    max-height: 46vh;
+    min-height: 0;
+    margin: var(--cd-space-3) calc(-1 * var(--cd-space-5)) calc(-1 * var(--cd-space-5));
+    padding: var(--cd-space-5);
+    border-top: 1px solid var(--cd-border);
     overflow: auto;
     overflow-wrap: anywhere;
     color: var(--cd-text-muted);
     line-height: 1.5;
     scrollbar-width: thin;
-    padding-right: 8px;
   }
 
   .notes :global(a) {
