@@ -3,6 +3,12 @@ export interface GuestIpcMessageEvent extends Event {
   args: unknown[]
 }
 
+export interface FailedLoadEvent extends Event {
+  errorCode: number
+  errorDescription: string
+  isMainFrame: boolean
+}
+
 export interface FoundInPageEvent extends Event {
   result: {
     requestId: number

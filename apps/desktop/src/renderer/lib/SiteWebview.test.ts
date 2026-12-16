@@ -1,4 +1,4 @@
-import { render, waitFor } from '@testing-library/svelte'
+import { render, screen, waitFor } from '@testing-library/svelte'
 import { tick } from 'svelte'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultSettings } from '$shared/settings'
@@ -6,6 +6,17 @@ import { activeGame } from './active-game.svelte'
 import { notices } from './notices.svelte'
 import SiteWebview from './SiteWebview.svelte'
 import { settings } from './settings.svelte'
+
+function failLoad(webview: Element | null, details = {}): void {
+  webview?.dispatchEvent(
+    Object.assign(new Event('did-fail-load'), {
+      errorCode: -105,
+      errorDescription: 'ERR_NAME_NOT_RESOLVED',
+      isMainFrame: true,
+      ...details,
+    }),
+  )
+}
 
 describe('SiteWebview', () => {
   beforeEach(() => {
@@ -18,7 +29,6 @@ describe('SiteWebview', () => {
       webview: {
         onLoadStart: () => () => undefined,
         onLoadStop: () => () => undefined,
-        onLoadError: () => () => undefined,
       },
     } as unknown as typeof window.api
   })
@@ -31,6 +41,48 @@ describe('SiteWebview', () => {
         Object.assign(new Event('ipc-message'), { channel: 'review-on-lichess-failed', args: [] }),
       )
     expect(notices.current?.title).toContain("Couldn't read this game")
+  })
+
+  it('keeps showing why a site failed to load after visiting the other one', async () => {
+    const { container } = render(SiteWebview)
+    activeGame.retainedSites = ['chesscom']
+    failLoad(container.querySelector('webview'))
+    await tick()
+    expect(screen.getByRole('heading')).toHaveTextContent("Can't reach Chess.com")
+    expect(screen.getByText('ERR_NAME_NOT_RESOLVED')).toBeInTheDocument()
+
+    settings.current = { ...settings.current, activeSite: 'lichess' }
+    await tick()
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument()
+
+    settings.current = { ...settings.current, activeSite: 'chesscom' }
+    await tick()
+    expect(screen.getByRole('heading')).toHaveTextContent("Can't reach Chess.com")
+  })
+
+  it('ignores cancelled loads and failures inside the page', async () => {
+    const { container } = render(SiteWebview)
+    failLoad(container.querySelector('webview'), { errorCode: -3 })
+    failLoad(container.querySelector('webview'), { isMainFrame: false })
+    await tick()
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument()
+  })
+
+  it('offers to reload a site that crashed until it loads again', async () => {
+    const { container } = render(SiteWebview)
+    const webview = container.querySelector('webview') as HTMLElement
+    const reload = vi.fn()
+    Object.assign(webview, { reload })
+
+    webview.dispatchEvent(new Event('render-process-gone'))
+    await tick()
+    expect(screen.getByRole('heading')).toHaveTextContent('Chess.com stopped working')
+    screen.getByRole('button', { name: 'Reload' }).click()
+    expect(reload).toHaveBeenCalledOnce()
+
+    webview.dispatchEvent(new Event('did-start-loading'))
+    await tick()
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument()
   })
 
   it('reuses the same live pages when switching back and forth', async () => {

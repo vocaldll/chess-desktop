@@ -33,7 +33,6 @@ export const IPC = {
     getLastSiteUrls: 'webview:get-last-site-urls',
     loadStart: 'webview:load-start',
     loadStop: 'webview:load-stop',
-    loadError: 'webview:load-error',
   },
   activeGame: {
     isPlaying: 'active-game:is-playing',
@@ -58,12 +57,6 @@ export const IPC = {
     installFailed: 'updates:install-failed',
   },
 } as const
-
-export interface WebviewLoadError {
-  errorCode: number
-  errorDescription: string
-  validatedURL: string
-}
 
 export interface AppNotice {
   icon: 'error' | 'copied' | 'saved'

@@ -55,7 +55,6 @@ describe('Lichess reviews', () => {
         canUnload,
         onLoadStart: () => () => undefined,
         onLoadStop: () => () => undefined,
-        onLoadError: () => () => undefined,
       },
     } as unknown as typeof window.api
   })
