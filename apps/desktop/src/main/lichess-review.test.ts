@@ -49,13 +49,30 @@ describe('Chess.com Lichess review buttons', () => {
     )
   })
 
+  it('adds actions on translated pages', () => {
+    document.body.innerHTML = `
+      <a class="cc-button-component" aria-label="Partieanalyse"
+        href="/de/analysis/game/live/123?tab=review">Partieanalyse</a>
+      <a class="cc-button-component" aria-label="Eigenanalyse"
+        href="/de/analysis/game/live/123?tab=analysis">Eigenanalyse</a>
+    `
+
+    installReviewButtons()
+
+    const buttons = document.querySelectorAll('[data-review-on-lichess]')
+    expect(buttons).toHaveLength(1)
+    expect(buttons[0].getAttribute('data-review-game-url')).toBe(
+      'http://localhost:3000/game/live/123',
+    )
+  })
+
   it('observes dynamically rendered review buttons without duplicating actions', async () => {
     installReviewButtons()
     installReviewButtons()
 
     document.body.insertAdjacentHTML(
       'beforeend',
-      '<a class="cc-button-component" aria-label="Game Review" href="/analysis/game/live/123">Review</a>',
+      '<a class="cc-button-component" href="/analysis/game/live/123?tab=review">Review</a>',
     )
 
     await vi.waitFor(() => {

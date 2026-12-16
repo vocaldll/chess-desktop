@@ -27,7 +27,7 @@ export function chesscomGameKey(value: string): string | null {
   try {
     const url = new URL(value, 'https://www.chess.com')
     const match = url.pathname.match(
-      /^\/(?:analysis\/game\/(?:[a-z-]+\/)?|game\/(?:[a-z-]+\/)?|[a-z-]+\/game\/)(\d+)(?:\/|$)/,
+      /^(?:\/(?:[a-z]{2}(?:-[A-Z]{2})?|fil))?\/(?:analysis\/game\/(?:[a-z-]+\/)?|game\/(?:[a-z-]+\/)?|[a-z-]+\/game\/)(\d+)(?:\/|$)/,
     )
     return match?.[1] ?? null
   } catch {
