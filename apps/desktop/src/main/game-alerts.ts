@@ -1,6 +1,7 @@
 import { type BrowserWindow, Notification } from 'electron'
 import { type GameAlert, IPC } from '../shared/ipc-channels'
 import { SITES, type SiteId } from '../shared/sites'
+import { getSettings } from './store'
 
 const TITLES: Record<GameAlert, string> = {
   start: 'Your game has started',
@@ -17,13 +18,13 @@ function notify(
   onOpen?: () => void,
 ): void {
   const { name } = SITES[siteId]
+  const { notificationSound, moveNotificationSound } = getSettings()
 
   current?.close()
   current = new Notification({
     title: TITLES[alert],
     body: mode ? `${mode} on ${name}` : name,
-    // The site plays its own sounds for game starts and moves.
-    silent: true,
+    silent: !(alert === 'start' ? notificationSound : moveNotificationSound),
   })
   current.on('click', () => {
     if (window.isDestroyed()) return
