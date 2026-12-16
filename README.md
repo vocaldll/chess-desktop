@@ -24,7 +24,7 @@ Free, open source, for Windows and Linux.
 
 ## What it does
 
-- **Chess.com and Lichess in one app**: switch between them instantly, stay signed in to both
+- **Switch instantly between Chess.com and Lichess** or disable either site in **Settings → Sites** without signing out
 - **Picks up where you left off**: remembers the last page on each site, window size, and position
 - **Fewer distractions**: hide chat and both players' ratings
 - **Hide your opponent**: anonymizes their name, avatar, rating, and chat messages

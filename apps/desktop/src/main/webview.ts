@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { app, type BrowserWindow, type WebContents } from 'electron'
 import { IPC } from '../shared/ipc-channels'
 import { type GameRole, isPlayingGame, needsGameRole } from '../shared/presence'
+import { canReviewOnLichess } from '../shared/settings'
 import { isSiteURL, SITE_ORDER, SITES, type SiteId, signInProvider } from '../shared/sites'
 import { toZoomFactor } from '../shared/zoom'
 import { isActiveGame, updateActiveGameState } from './active-game'
@@ -335,15 +336,19 @@ export function browserUserAgent(): string {
 }
 
 export function hardenWebviewAttachment(host: WebContents): void {
-  host.on('will-attach-webview', (_event, webPreferences, params) => {
+  host.on('will-attach-webview', (event, webPreferences, params) => {
     webPreferences.preload = join(__dirname, '../preload/webview.js')
     webPreferences.sandbox = true
     webPreferences.nodeIntegration = false
     webPreferences.contextIsolation = true
 
     const partition = webPreferences.partition ?? params.partition
-    const site =
-      SITE_ORDER.find((id) => SITES[id].partition === partition) ?? getSettings().activeSite
+    const { singleSite, activeSite } = getSettings()
+    const site = SITE_ORDER.find((id) => SITES[id].partition === partition) ?? activeSite
+    if (singleSite && site !== singleSite) {
+      event.preventDefault()
+      return
+    }
     if (typeof params.src !== 'string' || !isSiteURL(site, params.src)) {
       params.src = SITES[site].startUrl
     }
@@ -358,7 +363,7 @@ function applyPageSettings(contents: WebContents, site: SiteId, refresh: boolean
   applyChatVisibility(contents, site, settings.hideChat, refresh)
   applyPlayerAnonymity(contents, site, settings.hideOpponent, settings.hideRatings, refresh)
   applyNumberedArrows(contents, site, settings.numberedArrows)
-  applyReviewOnLichess(contents, site, settings.reviewOnLichess, refresh)
+  applyReviewOnLichess(contents, site, canReviewOnLichess(settings), refresh)
 }
 
 function configure(contents: WebContents, getWindow: () => BrowserWindow | null): void {

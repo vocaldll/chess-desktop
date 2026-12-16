@@ -105,6 +105,23 @@ describe('SiteWebview', () => {
     }
   })
 
+  it('unloads a disabled site and waits for selection before loading it again', async () => {
+    activeGame.retainedSites = ['lichess']
+    const { container } = render(SiteWebview)
+    const chesscom = container.querySelector('webview[partition="persist:chess"]')
+    const lichess = container.querySelector('webview[partition="persist:lichess"]')
+    expect(lichess).toBeInTheDocument()
+
+    settings.current.singleSite = 'chesscom'
+    await tick()
+    expect(lichess).not.toBeInTheDocument()
+    expect(container.querySelector('.active')).toBe(chesscom)
+
+    settings.current.singleSite = null
+    await tick()
+    expect(container.querySelectorAll('webview')).toHaveLength(1)
+  })
+
   it('closes a site while its data is cleared, then reopens its home page', async () => {
     activeGame.retainedSites = ['lichess']
     browser.setRememberedUrl('chesscom', 'https://www.chess.com/settings')

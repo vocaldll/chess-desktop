@@ -13,6 +13,7 @@ class LichessReview {
       notices.clear('review')
       return url
     } catch (error) {
+      if (settings.current.singleSite) return null
       this.fail(
         error instanceof Error && error.message.endsWith('Lichess import timed out')
           ? 'Lichess import timed out. Try again.'
@@ -23,10 +24,10 @@ class LichessReview {
   }
 
   async present(url: string): Promise<void> {
-    if (
-      settings.current.activeSite === 'chesscom' &&
-      (await window.api.webview.canUnload('lichess'))
-    ) {
+    const canOpen =
+      settings.current.activeSite === 'chesscom' && (await window.api.webview.canUnload('lichess'))
+    if (settings.current.singleSite) return
+    if (canOpen) {
       await this.open(url)
       return
     }
@@ -49,7 +50,7 @@ class LichessReview {
     this.ready = null
     browser.setRememberedUrl('lichess', url)
     await activeGame.switchTo('lichess')
-    if (loaded) {
+    if (loaded && settings.current.activeSite === 'lichess') {
       await tick()
       browser.navigate(url)
     }

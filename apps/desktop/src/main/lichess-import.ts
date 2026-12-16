@@ -11,6 +11,11 @@ import { isSiteURL, SITES, type SiteId } from '../shared/sites'
 
 const IMPORT_TIMEOUT = 20_000
 const ABORTED_BY_USER = -3
+const reviewWindows = new Set<BrowserWindow>()
+
+export function closeReviewWindows(): void {
+  for (const window of reviewWindows) window.destroy()
+}
 
 export function submitLichessImport(pgn: string): boolean {
   const form = document.querySelector<HTMLFormElement>('form.import[action="/import"]')
@@ -33,7 +38,7 @@ export function submitLichessImport(pgn: string): boolean {
 }
 
 function reviewWindow(site: SiteId): BrowserWindow {
-  return new BrowserWindow({
+  const window = new BrowserWindow({
     show: false,
     webPreferences: {
       partition: SITES[site].partition,
@@ -42,6 +47,9 @@ function reviewWindow(site: SiteId): BrowserWindow {
       sandbox: true,
     },
   })
+  reviewWindows.add(window)
+  window.on('closed', () => reviewWindows.delete(window))
+  return window
 }
 
 export async function exportHistoryGame(url: string): Promise<string> {

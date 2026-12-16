@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   openExternal: vi.fn(),
   applyVolume: vi.fn(),
   getSiteWebContents: vi.fn(),
+  getSettings: vi.fn(),
   getLastSiteUrls: vi.fn(),
   setLastSiteUrl: vi.fn(),
   clearData: vi.fn(),
@@ -23,6 +24,7 @@ vi.mock('electron', () => ({
 vi.mock('../audio', () => ({ applyVolume: mocks.applyVolume }))
 vi.mock('../webview', () => ({ getSiteWebContents: mocks.getSiteWebContents }))
 vi.mock('../store', () => ({
+  getSettings: mocks.getSettings,
   getLastSiteUrls: mocks.getLastSiteUrls,
   setLastSiteUrl: mocks.setLastSiteUrl,
 }))
@@ -30,6 +32,7 @@ vi.mock('../lichess-import', () => ({ importGameOnLichess: mocks.importGameOnLic
 vi.mock('../lichess-review-state', () => ({ rememberLichessReview: mocks.rememberLichessReview }))
 
 import { IPC } from '../../shared/ipc-channels'
+import { defaultSettings } from '../../shared/settings'
 import { registerAudioIpc } from './audio'
 import { registerLichessReviewIpc } from './lichess-review'
 import { registerLinksIpc } from './links'
@@ -48,6 +51,7 @@ function registered(mock: typeof mocks.handle | typeof mocks.on, channel: string
 describe('supporting IPC services', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mocks.getSettings.mockReturnValue(defaultSettings)
     mocks.openExternal.mockResolvedValue(undefined)
   })
 
@@ -101,6 +105,17 @@ describe('supporting IPC services', () => {
     )
     registered(mocks.on, IPC.links.accountSettings)({}, 'https://example.com')
     expect(mocks.openExternal).toHaveBeenLastCalledWith('https://www.chess.com/settings/account')
+  })
+
+  it('blocks public imports when only Chess.com is enabled', async () => {
+    mocks.getSettings.mockReturnValue({ ...defaultSettings, singleSite: 'chesscom' })
+    registerLichessReviewIpc(mocks)
+    const start = registered(mocks.handle, IPC.reviewOnLichess.start)
+
+    await expect(start({}, '[Event "Live Chess"]\n[Result "1-0"]\n\n1. e4 e5 1-0')).rejects.toThrow(
+      'Lichess review is disabled',
+    )
+    expect(mocks.importGameOnLichess).not.toHaveBeenCalled()
   })
 
   it('validates and imports review PGNs', async () => {

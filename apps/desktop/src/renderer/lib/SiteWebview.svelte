@@ -1,8 +1,10 @@
 <script lang="ts">
-  import { SITE_ORDER } from '$shared/sites'
+  import { canReviewOnLichess } from '$shared/settings'
   import { activeGame } from './active-game.svelte'
   import { browser } from './browser.svelte'
   import FindBar from './FindBar.svelte'
+  import { lichessReview } from './lichess-review.svelte'
+  import { notices } from './notices.svelte'
   import { onboarding } from './onboarding.svelte'
   import { overlays } from './overlays.svelte'
   import SiteFrame from './SiteFrame.svelte'
@@ -10,14 +12,22 @@
 
   const activeSite = $derived(onboarding.displayedSite)
   const mountedSites = $derived(
-    SITE_ORDER.filter((siteId) =>
+    settings.enabledSites.filter((siteId) =>
       siteId !== browser.clearing &&
       (siteId === activeSite || siteId === settings.current.activeSite || activeGame.retainedSites.includes(siteId))
     )
   )
 
   $effect(() => {
-    if (!settings.current.keepSitesLoaded) activeGame.retainedSites = []
+    if (settings.current.singleSite || !settings.current.keepSitesLoaded) activeGame.retainedSites = []
+  })
+
+  $effect(() => {
+    if (!canReviewOnLichess(settings.current)) {
+      lichessReview.ready = null
+      notices.clear('review')
+    }
+    if (settings.current.singleSite) notices.clear('site-switch')
   })
 
   $effect(() => {

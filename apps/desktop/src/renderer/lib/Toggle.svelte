@@ -1,11 +1,12 @@
 <script lang="ts">
   interface Props {
     checked: boolean
+    disabled?: boolean
     label: string
     onchange: (value: boolean) => void
   }
 
-  let { checked, label, onchange }: Props = $props()
+  let { checked, disabled = false, label, onchange }: Props = $props()
 </script>
 
 <label class="toggle">
@@ -13,7 +14,12 @@
     type="checkbox"
     aria-label={label}
     {checked}
-    onchange={(event) => onchange(event.currentTarget.checked)}
+    {disabled}
+    onchange={(event) => {
+      const next = event.currentTarget.checked
+      event.currentTarget.checked = checked
+      onchange(next)
+    }}
   />
   <span class="track"><span class="thumb"></span></span>
 </label>
@@ -58,8 +64,12 @@
     background: var(--cd-switch);
   }
 
-  input:checked:hover + .track {
-    background: var(--cd-brand-hover);
+  input:disabled {
+    cursor: not-allowed;
+  }
+
+  input:disabled + .track {
+    opacity: 0.55;
   }
 
   input:checked + .track .thumb {
@@ -69,5 +79,9 @@
   input:focus-visible + .track {
     outline: 2px solid var(--cd-focus-ring);
     outline-offset: 2px;
+  }
+
+  input:checked:enabled:hover + .track {
+    background: var(--cd-brand-hover);
   }
 </style>

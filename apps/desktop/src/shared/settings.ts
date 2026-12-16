@@ -5,6 +5,7 @@ import { coerceSiteZoom, isSiteZoom, type SiteZoom } from './zoom'
 
 export interface Settings {
   activeSite: SiteId
+  singleSite: SiteId | null
   soundMuted: boolean
   volume: SiteVolume
   keepSitesLoaded: boolean
@@ -28,6 +29,7 @@ export interface Settings {
 
 export const defaultSettings: Settings = {
   activeSite: DEFAULT_SITE,
+  singleSite: null,
   soundMuted: false,
   volume: coerceSiteVolume(null),
   keepSitesLoaded: true,
@@ -51,6 +53,10 @@ export const defaultSettings: Settings = {
 
 export type SettingKey = keyof Settings
 
+export function canReviewOnLichess(settings: Settings): boolean {
+  return !settings.singleSite && settings.reviewOnLichess
+}
+
 export function isSettingKey(key: unknown): key is SettingKey {
   return typeof key === 'string' && Object.hasOwn(defaultSettings, key)
 }
@@ -61,6 +67,10 @@ export function isValidSettingValue<K extends SettingKey>(
 ): value is Settings[K] {
   if (key === 'activeSite') {
     return isSiteId(value)
+  }
+
+  if (key === 'singleSite') {
+    return value === null || isSiteId(value)
   }
 
   if (key === 'zoom') {
@@ -89,6 +99,7 @@ export function coerceSettings(raw: unknown): Settings {
     }
   }
 
+  result.activeSite = result.singleSite ?? result.activeSite
   result.volume = coerceSiteVolume(source.volume)
   result.zoom = coerceSiteZoom(source.zoom)
   result.shortcutOverrides = coerceShortcutOverrides(source.shortcutOverrides)

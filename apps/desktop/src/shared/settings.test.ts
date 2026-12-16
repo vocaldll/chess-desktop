@@ -23,6 +23,15 @@ describe('setting keys and values', () => {
     expect(isSettingKey(key)).toBe(false)
   })
 
+  it('restores only a valid site selection and resolves a conflicting active site', () => {
+    expect(coerceSettings({ singleSite: [] }).singleSite).toBeNull()
+    expect(coerceSettings({ singleSite: 'lichess', activeSite: 'chesscom' }).activeSite).toBe(
+      'lichess',
+    )
+    expect(isValidSettingValue('singleSite', 'other')).toBe(false)
+    expect(isValidSettingValue('singleSite', null)).toBe(true)
+  })
+
   it('validates specialized values', () => {
     expect(isValidSettingValue('activeSite', 'lichess')).toBe(true)
     expect(isValidSettingValue('activeSite', 'other')).toBe(false)
@@ -63,6 +72,7 @@ describe('settings coercion', () => {
   it('preserves valid settings', () => {
     const source = {
       activeSite: 'lichess',
+      singleSite: 'lichess',
       soundMuted: true,
       volume: { chesscom: 42, lichess: 70 },
       alwaysOnTop: true,

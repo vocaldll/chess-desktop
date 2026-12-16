@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { SITE_ORDER, SITES, type SiteId } from '$shared/sites'
+  import { SITES, type SiteId } from '$shared/sites'
   import { activeGame } from './active-game.svelte'
   import { browser } from './browser.svelte'
   import ChessComMark from './marks/ChessComMark.svelte'
@@ -21,7 +21,7 @@
 
 <!-- biome-ignore lint/a11y/useSemanticElements: These buttons are not form controls. -->
 <div class="switcher" role="group" aria-label="Chess site" use:anchor={'switcher'}>
-  {#each SITE_ORDER as id (id)}
+  {#each settings.enabledSites as id (id)}
     {@const Mark = marks[id]}
     {@const active = onboarding.displayedSite === id}
     <button

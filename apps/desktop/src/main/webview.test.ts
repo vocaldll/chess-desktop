@@ -276,6 +276,24 @@ describe('webview event scoping', () => {
     expect(mocks.openExternal).not.toHaveBeenCalled()
   })
 
+  it('blocks disabled site attachments and restores review buttons when both sites return', async () => {
+    const settings = mocks.getSettings()
+    mocks.getSettings.mockReturnValue({ ...settings, singleSite: 'chesscom' })
+    const contents = new FakeContents()
+    const { webview } = await configure(contents)
+    const host = new FakeContents()
+    webview.hardenWebviewAttachment(host as unknown as WebContents)
+    const event = { preventDefault: vi.fn() }
+    host.emit('will-attach-webview', event, { partition: SITES.lichess.partition }, {})
+    expect(event.preventDefault).toHaveBeenCalledOnce()
+
+    contents.emit('dom-ready')
+    expect(mocks.applyReviewOnLichess).toHaveBeenCalledWith(contents, 'chesscom', false, true)
+    mocks.getSettings.mockReturnValue(settings)
+    webview.activateSite(null)
+    expect(mocks.applyReviewOnLichess).toHaveBeenLastCalledWith(contents, 'chesscom', true, false)
+  })
+
   it('hardens attachment preferences and replaces untrusted initial URLs', async () => {
     const host = new FakeContents()
     const webview = await import('./webview')
