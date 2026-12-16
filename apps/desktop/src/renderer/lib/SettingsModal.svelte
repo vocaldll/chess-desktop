@@ -15,10 +15,12 @@
   import X from '@lucide/svelte/icons/x'
   import type { Snippet } from 'svelte'
   import type { Settings } from '$shared/settings'
+  import { resolveShortcutChords, SHORTCUTS } from '$shared/shortcuts'
   import { SITE_ORDER, SITES, type SiteId } from '$shared/sites'
   import icon from '../../../resources/icon.png'
   import { browser } from './browser.svelte'
   import ConfirmationDialog from './ConfirmationDialog.svelte'
+  import Key from './Key.svelte'
   import ChessComMark from './marks/ChessComMark.svelte'
   import GitHubMark from './marks/GitHubMark.svelte'
   import LichessMark from './marks/LichessMark.svelte'
@@ -57,6 +59,10 @@
   let query = $state('')
   const terms = $derived(query.trim().toLowerCase().split(/\s+/).filter(Boolean))
   const searching = $derived(terms.length > 0)
+  const findShortcut = SHORTCUTS.find(({ command }) => command === 'find')
+  const searchKey = $derived(
+    findShortcut && resolveShortcutChords(findShortcut, settings.current.shortcutOverrides)[0]?.label
+  )
 
   function matches(...fields: string[]): boolean {
     const text = fields.join(' ').toLowerCase()
@@ -67,6 +73,15 @@
     query = ''
     search?.focus()
   }
+
+  $effect(() => {
+    if (!open) return
+    return window.api.shortcuts.onCommand((command) => {
+      if (command !== 'find') return
+      search?.focus()
+      search?.select()
+    })
+  })
 
   let tabs = $state<HTMLButtonElement[]>([])
   let panel = $state<HTMLElement>()
@@ -491,6 +506,8 @@
             <button type="button" class="close" aria-label="Clear search" onclick={clearSearch}>
               <X size={16} />
             </button>
+          {:else if searchKey}
+            <Key label={searchKey} />
           {/if}
         </div>
         <div role="tablist" aria-label="Settings categories" aria-orientation="vertical">
