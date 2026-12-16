@@ -53,7 +53,7 @@ function buildGameInfo(siteId: SiteId): string {
   const {
     gameMode,
     correspondence,
-    computerSeats = 'return null',
+    computerOpponent = 'return null',
     anonymity,
   } = getSiteAdapter(siteId)
   const { seatPrefix, ratingSelectors, readSelf, readSeat } = anonymity
@@ -82,16 +82,17 @@ function buildGameInfo(siteId: SiteId): string {
   const bottom = player('bottom')
   const onTop = Boolean(self) && self === normalize(top.name)
   const onBottom = Boolean(self) && self === normalize(bottom.name)
-  const seats =
-    attempt(() => {${computerSeats}}, null) ??
-    (onTop === onBottom ? null : onTop ? { own: top, opponent: bottom } : { own: bottom, opponent: top })
+  const computer = attempt(() => {${computerOpponent}}, null)
+  const seated = !computer && onTop !== onBottom
+  const own = seated ? (onTop ? top : bottom) : null
+  const opponent = seated ? (onTop ? bottom : top) : computer
 
   return {
     mode: attempt(() => {${gameMode}}, null),
     correspondence: attempt(() => {${correspondence}}, false),
-    ownRating: seats?.own.rating ?? null,
-    opponent: seats?.opponent.name || null,
-    opponentRating: seats?.opponent.rating ?? null
+    ownRating: own?.rating ?? null,
+    opponent: opponent?.name || null,
+    opponentRating: opponent?.rating ?? null
   }
 })()`
 }

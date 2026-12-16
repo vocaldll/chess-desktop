@@ -204,7 +204,7 @@ const CORRESPONDENCE = `
       return game?.timeControl?.getType() === 'daily'
 `
 
-const COMPUTER_SEATS = `
+const COMPUTER_OPPONENT = `
       if (!location.pathname.startsWith('/play/')) return null
 
       const game = document.querySelector('wc-chess-board').game
@@ -212,14 +212,12 @@ const COMPUTER_SEATS = `
       if (!side) return null
 
       const headers = game.getHeaders()
-      const seat = (color) => ({
+      const color = side === 1 ? 'Black' : 'White'
+
+      return {
         name: headers[color],
         rating: String(headers[color + 'Elo']).match(/^\\d+$/)?.[0] ?? null
-      })
-      const white = seat('White')
-      const black = seat('Black')
-
-      return side === 1 ? { own: white, opponent: black } : { own: black, opponent: white }
+      }
 `
 
 export const chessComAdapter: SiteAdapter = {
@@ -236,7 +234,7 @@ export const chessComAdapter: SiteAdapter = {
   ownTurn: OWN_TURN,
   gameMode: GAME_MODE,
   correspondence: CORRESPONDENCE,
-  computerSeats: COMPUTER_SEATS,
+  computerOpponent: COMPUTER_OPPONENT,
   puzzleRating: '.user-rating-animated-rating',
   anonymity: {
     seatPrefix: '.player-',

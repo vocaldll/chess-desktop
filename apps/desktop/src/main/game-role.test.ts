@@ -215,20 +215,21 @@ describe('game details probing', () => {
     [
       'https://www.chess.com/play/computer',
       1,
-      { White: 'null', WhiteElo: 'null', Black: 'Grook', BlackElo: '300' },
-      { ownRating: null, opponent: 'Grook', opponentRating: '300' },
+      { White: 'TestSelf', WhiteElo: '1520', Black: 'Grook', BlackElo: '300' },
+      { opponent: 'Grook', opponentRating: '300' },
     ],
     [
       'https://www.chess.com/play/coach',
       2,
       { White: 'Coach David', WhiteElo: '100', Black: 'TestSelf', BlackElo: '1520' },
-      { ownRating: '1520', opponent: 'Coach David', opponentRating: '100' },
+      { opponent: 'Coach David', opponentRating: '100' },
     ],
-  ])('reads the computer opponent at %s', async (url, side, headers, players) => {
+  ])('reads only the computer opponent at %s', async (url, side, headers, opponent) => {
     expect(await computerGame(url, side, headers)).toEqual({
       mode: null,
       correspondence: false,
-      ...players,
+      ownRating: null,
+      ...opponent,
     })
   })
 
