@@ -15,14 +15,15 @@
   import Volume2 from '@lucide/svelte/icons/volume-2'
   import VolumeX from '@lucide/svelte/icons/volume-x'
   import X from '@lucide/svelte/icons/x'
-  import type { Snippet } from 'svelte'
+  import type { Component, Snippet } from 'svelte'
   import type { GameAlert } from '$shared/ipc-channels'
-  import type { Settings } from '$shared/settings'
+  import type { DiscordTimer, Settings } from '$shared/settings'
   import { resolveShortcutChords, SHORTCUTS } from '$shared/shortcuts'
   import { SITE_ORDER, SITES, type SiteId } from '$shared/sites'
   import icon from '../../../resources/icon.png'
   import { browser } from './browser.svelte'
   import ConfirmationDialog from './ConfirmationDialog.svelte'
+  import DiscordPreview from './DiscordPreview.svelte'
   import Key from './Key.svelte'
   import ChessComMark from './marks/ChessComMark.svelte'
   import GitHubMark from './marks/GitHubMark.svelte'
@@ -30,6 +31,7 @@
   import { notices } from './notices.svelte'
   import { onboarding } from './onboarding.svelte'
   import { overlays, trapFocus } from './overlays.svelte'
+  import Segmented from './Segmented.svelte'
   import ShortcutSettings from './ShortcutSettings.svelte'
   import { settings } from './settings.svelte'
   import Toggle from './Toggle.svelte'
@@ -207,6 +209,14 @@
   const opponentBetaNotice =
     'Opponent detection is still being tested and some screens may still show their name.'
 
+  const PRIVACY_SWITCHES = { hideOpponent: 'Hide opponent', hideRatings: 'Hide ratings' } as const
+
+  const discordTimers: { value: DiscordTimer; label: string }[] = [
+    { value: 'app', label: 'App' },
+    { value: 'game', label: 'Game' },
+    { value: 'off', label: 'Off' }
+  ]
+
   type Category = (typeof categories)[number]['name']
 
   interface Preference {
@@ -215,6 +225,8 @@
     description: string
     beta?: string
     requiresBothSites?: boolean
+    requires?: SwitchKey[]
+    overriddenBy?: (keyof typeof PRIVACY_SWITCHES)[]
     notification?: { alert: GameAlert; sound: SwitchKey }
   }
 
@@ -228,6 +240,7 @@
     title?: string
     items: Item[]
     note?: string
+    aside?: Component
     development?: boolean
   }
 
@@ -271,18 +284,30 @@
       note: 'Turning off a site closes it without signing you out. Keep at least one site enabled.'
     },
     {
+      category: 'Sites',
+      title: 'Game review',
+      items: [
+        {
+          key: 'reviewOnLichess',
+          label: 'Review on Lichess',
+          description: 'Offer to import finished Chess.com games publicly on Lichess for computer analysis.',
+          requiresBothSites: true
+        }
+      ]
+    },
+    {
       category: 'Gameplay',
       title: 'Players and chat',
       items: [
         {
           key: 'hideOpponent',
-          label: 'Hide opponent',
+          label: PRIVACY_SWITCHES.hideOpponent,
           description: "Hide your opponent’s name, avatar and rating.",
           beta: opponentBetaNotice
         },
         {
           key: 'hideRatings',
-          label: 'Hide ratings',
+          label: PRIVACY_SWITCHES.hideRatings,
           description: "Hide both players’ ratings."
         },
         {
@@ -305,20 +330,53 @@
     },
     {
       category: 'Integrations',
+      title: 'Discord',
       items: [
-        {
-          key: 'reviewOnLichess',
-          label: 'Review on Lichess',
-          description: 'Offer to import finished Chess.com games publicly on Lichess for computer analysis.',
-          requiresBothSites: true
-        },
         {
           key: 'discordRpcEnabled',
           label: 'Discord Rich Presence',
-          description: 'Show your active site and activity on your Discord profile.',
+          description: 'Show your activity on your Discord profile.',
           beta: discordBetaNotice
+        },
+        {
+          key: 'discordActivity',
+          label: 'Activity',
+          description: 'For example, Puzzles.',
+          requires: ['discordRpcEnabled']
+        },
+        {
+          key: 'discordGameMode',
+          label: 'Game mode',
+          description: 'For example, Rapid 10+5.',
+          requires: ['discordRpcEnabled', 'discordActivity']
+        },
+        {
+          key: 'discordOwnRating',
+          label: 'Your rating',
+          description: 'In games and rated puzzles.',
+          requires: ['discordRpcEnabled', 'discordActivity'],
+          overriddenBy: ['hideRatings']
+        },
+        {
+          key: 'discordOpponentName',
+          label: 'Opponent’s name',
+          description: 'Show who you’re playing.',
+          requires: ['discordRpcEnabled', 'discordActivity'],
+          overriddenBy: ['hideOpponent']
+        },
+        {
+          key: 'discordOpponentRating',
+          label: 'Opponent’s rating',
+          description: 'Show their rating.',
+          requires: ['discordRpcEnabled', 'discordActivity'],
+          overriddenBy: ['hideOpponent', 'hideRatings']
+        },
+        {
+          label: 'Timer',
+          content: discordTimer
         }
-      ]
+      ],
+      aside: DiscordPreview
     },
     {
       category: 'Performance',
@@ -434,8 +492,22 @@
   </div>
 {/snippet}
 
-{#snippet preference({key, label, description, beta, notification}: Preference)}
-  <div class="row">
+{#snippet discordTimer(label: string)}
+  <div class="row compact timer">
+    <div class="label">{label}</div>
+    <Segmented
+      {label}
+      options={discordTimers}
+      value={settings.current.discordTimer}
+      disabled={!settings.current.discordRpcEnabled}
+      onchange={(value) => settings.set('discordTimer', value)}
+    />
+  </div>
+{/snippet}
+
+{#snippet preference({key, label, description, beta, notification, requires, overriddenBy}: Preference)}
+  {@const override = overriddenBy?.find((other) => settings.current[other])}
+  <div class="row" class:compact={requires}>
     <div>
       <div class="label">
         {label}
@@ -443,7 +515,9 @@
           <span class="beta" role="note" title={beta} aria-label={`Beta: ${beta}`}>BETA</span>
         {/if}
       </div>
-      <div class="description">{description}</div>
+      <div class="description">
+        {override ? `Off while ${PRIVACY_SWITCHES[override]} is on.` : description}
+      </div>
     </div>
     <div class="controls">
       {#if notification}
@@ -469,7 +543,8 @@
       {/if}
       <Toggle
         {label}
-        checked={settings.current[key]}
+        checked={settings.current[key] && !override}
+        disabled={Boolean(override) || requires?.some((other) => !settings.current[other])}
         onchange={(value) => key === 'hardwareAcceleration' ? setHardwareAcceleration(value) : settings.set(key, value)}
       />
     </div>
@@ -601,16 +676,21 @@
                 {#if searching || group.title}
                   <h3>{searching ? [group.category, group.title].filter(Boolean).join(' / ') : group.title}</h3>
                 {/if}
-                <div class="card">
-                  {#each group.items as item (item.label)}
-                    {#if 'site' in item}
-                      {@render siteRow(item.site, group.category)}
-                    {:else if 'key' in item}
-                      {@render preference(item)}
-                    {:else}
-                      {@render item.content(item.label)}
-                    {/if}
-                  {/each}
+                <div class="columns">
+                  <div class="card">
+                    {#each group.items as item (item.label)}
+                      {#if 'site' in item}
+                        {@render siteRow(item.site, group.category)}
+                      {:else if 'key' in item}
+                        {@render preference(item)}
+                      {:else}
+                        {@render item.content(item.label)}
+                      {/if}
+                    {/each}
+                  </div>
+                  {#if group.aside && !searching}
+                    <div class="aside"><group.aside /></div>
+                  {/if}
                 </div>
                 {#if group.note}<p>{group.note}</p>{/if}
               </section>
@@ -877,7 +957,23 @@
     color: var(--cd-text-muted);
   }
 
+  .columns {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 20px;
+  }
+
+  .aside {
+    position: sticky;
+    top: 0;
+    flex: 1 0 280px;
+    min-width: 0;
+  }
+
   .card {
+    flex: 999 1 300px;
+    min-width: 0;
     padding: 0 18px;
     background: var(--cd-surface-raised);
     border-radius: var(--cd-radius-lg);
@@ -890,6 +986,16 @@
     gap: 28px;
     min-height: 84px;
     padding: 16px 0;
+  }
+
+  .row.compact {
+    min-height: 0;
+    padding: 8px 0;
+  }
+
+  .timer {
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
   .row + .row,

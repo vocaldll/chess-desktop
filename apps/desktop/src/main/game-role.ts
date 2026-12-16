@@ -1,5 +1,5 @@
 import type { WebContents } from 'electron'
-import type { GameRole } from '../shared/presence'
+import type { GameInfo, GameRole } from '../shared/presence'
 import type { SiteId } from '../shared/sites'
 import { getSiteAdapter } from './site-adapters'
 
@@ -11,7 +11,13 @@ interface ProbeResult {
 }
 
 function buildProbe(siteId: SiteId): string {
-  const { ready, player, finished, result } = getSiteAdapter(siteId).gameRole
+  const {
+    ready,
+    player,
+    playing = 'return null',
+    finished,
+    result,
+  } = getSiteAdapter(siteId).gameRole
 
   return `(() => {
   const has = (selector) => {
@@ -31,9 +37,11 @@ function buildProbe(siteId: SiteId): string {
     }
   }
 
+  const playing = (() => {${playing}})()
+
   return {
-    ready: has(${JSON.stringify(ready)}),
-    player: has(${JSON.stringify(player)}),
+    ready: playing !== null || has(${JSON.stringify(ready)}),
+    player: playing ?? has(${JSON.stringify(player)}),
     finished: ${finished ? `has(${JSON.stringify(finished)})` : 'false'},
     aborted: ${result ? `undecided(${JSON.stringify(result)})` : 'false'}
   }
@@ -47,6 +55,59 @@ const PROBES: Record<SiteId, string> = {
 
 function ownTurnScript(siteId: SiteId): string {
   return `(() => {${getSiteAdapter(siteId).ownTurn}})()`
+}
+
+function buildGameInfo(siteId: SiteId): string {
+  const {
+    gameMode,
+    correspondence,
+    computerOpponent = 'return null',
+    anonymity,
+  } = getSiteAdapter(siteId)
+  const { seatPrefix, ratingSelectors, readSelf, readSeat } = anonymity
+
+  return `(() => {
+  const attempt = (read, fallback) => {
+    try {
+      return read()
+    } catch {
+      return fallback
+    }
+  }
+  const normalize = (name) => name.trim().toLowerCase()
+  const player = (side) => ({
+    name: attempt(() => {${readSeat}}, '').trim(),
+    rating: attempt(() => {
+      const selectors = ${JSON.stringify(ratingSelectors)}
+      const scoped = selectors.map((selector) => ${JSON.stringify(seatPrefix)} + side + ' ' + selector)
+      const text = document.querySelector(scoped.join(', '))?.textContent ?? ''
+      return text.match(/\\d{3,4}\\??/)?.[0] ?? null
+    }, null)
+  })
+
+  const self = normalize(attempt(() => {${readSelf}}, ''))
+  const top = player('top')
+  const bottom = player('bottom')
+  const onTop = Boolean(self) && self === normalize(top.name)
+  const onBottom = Boolean(self) && self === normalize(bottom.name)
+  const computer = attempt(() => {${computerOpponent}}, null)
+  const seated = !computer && onTop !== onBottom
+  const own = seated ? (onTop ? top : bottom) : null
+  const opponent = seated ? (onTop ? bottom : top) : computer
+
+  return {
+    mode: attempt(() => {${gameMode}}, null),
+    correspondence: attempt(() => {${correspondence}}, false),
+    ownRating: own?.rating ?? null,
+    opponent: opponent?.name || null,
+    opponentRating: opponent?.rating ?? null
+  }
+})()`
+}
+
+const GAME_INFO: Record<SiteId, string> = {
+  chesscom: buildGameInfo('chesscom'),
+  lichess: buildGameInfo('lichess'),
 }
 
 function toRole(result: ProbeResult): GameRole {
@@ -84,20 +145,21 @@ export async function probeOwnTurn(contents: WebContents, siteId: SiteId): Promi
 export async function probeGame(
   contents: WebContents,
   siteId: SiteId,
-): Promise<{ role: GameRole; ownTurn: boolean }> {
+): Promise<{ role: GameRole; ownTurn: boolean; info: GameInfo | null }> {
   const script = `(() => {
   let ownTurn = false
   try {
     ownTurn = ${ownTurnScript(siteId)}
   } catch {}
-  return { ...${PROBES[siteId]}, ownTurn }
+  return { ...${PROBES[siteId]}, ownTurn, info: ${GAME_INFO[siteId]} }
 })()`
 
   try {
-    const result: ProbeResult & { ownTurn: boolean } = await contents.executeJavaScript(script)
-    return { role: toRole(result), ownTurn: result.ownTurn }
+    const result: ProbeResult & { ownTurn: boolean; info: GameInfo } =
+      await contents.executeJavaScript(script)
+    return { role: toRole(result), ownTurn: result.ownTurn, info: result.info }
   } catch {
-    return { role: 'unknown', ownTurn: false }
+    return { role: 'unknown', ownTurn: false, info: null }
   }
 }
 
@@ -106,6 +168,22 @@ export async function probeGameMode(contents: WebContents, siteId: SiteId): Prom
     const script = `(() => {${getSiteAdapter(siteId).gameMode}})()`
     const mode: unknown = await contents.executeJavaScript(script)
     return typeof mode === 'string' ? mode : null
+  } catch {
+    return null
+  }
+}
+
+export async function probePuzzleRating(
+  contents: WebContents,
+  siteId: SiteId,
+): Promise<string | null> {
+  const selector = JSON.stringify(getSiteAdapter(siteId).puzzleRating)
+
+  try {
+    const text: unknown = await contents.executeJavaScript(
+      `document.querySelector(${selector})?.textContent`,
+    )
+    return typeof text === 'string' ? (text.match(/\d{3,}/)?.[0] ?? null) : null
   } catch {
     return null
   }

@@ -68,7 +68,7 @@ it('navigates categories with the keyboard and keeps focus inside Settings', asy
   await user.tab({ shift: true })
   expect(screen.getByRole('searchbox')).toHaveFocus()
   await user.tab({ shift: true })
-  expect(screen.getByRole('checkbox', { name: 'Lichess' })).toHaveFocus()
+  expect(screen.getByRole('checkbox', { name: 'Review on Lichess' })).toHaveFocus()
   await user.tab()
   expect(screen.getByRole('searchbox')).toHaveFocus()
   await user.tab()
@@ -259,11 +259,10 @@ it('keeps one site enabled and restores dependent controls when both are enabled
   expect(chesscom).not.toBeChecked()
   expect(lichess).toBeChecked()
   expect(lichess).toBeDisabled()
+  expect(screen.queryByText('Review on Lichess')).not.toBeInTheDocument()
   await user.click(tab('Performance'))
   expect(screen.getByRole('checkbox', { name: 'Hardware acceleration' })).toBeEnabled()
   expect(screen.queryByText('Keep both sites loaded')).not.toBeInTheDocument()
-  await user.click(tab('Integrations'))
-  expect(screen.queryByText('Review on Lichess')).not.toBeInTheDocument()
   await user.click(tab('Privacy'))
   expect(screen.getByRole('button', { name: 'Clear Chess.com data' })).toBeEnabled()
   await user.click(tab('Keyboard shortcuts'))
@@ -273,10 +272,9 @@ it('keeps one site enabled and restores dependent controls when both are enabled
 
   await user.click(screen.getByRole('checkbox', { name: 'Chess.com' }))
   expect(screen.getByRole('checkbox', { name: 'Lichess' })).toBeEnabled()
+  expect(screen.getByRole('checkbox', { name: 'Review on Lichess' })).toBeChecked()
   await user.click(tab('Performance'))
   expect(screen.getByRole('checkbox', { name: 'Keep both sites loaded' })).not.toBeChecked()
-  await user.click(tab('Integrations'))
-  expect(screen.getByRole('checkbox', { name: 'Review on Lichess' })).toBeChecked()
 })
 
 it('keeps a background game open until disabling its site is confirmed', async () => {
@@ -303,6 +301,48 @@ it('keeps a background game open until disabling its site is confirmed', async (
   await user.click(within(dialog).getByRole('button', { name: 'Disable site' }))
   expect(set).toHaveBeenCalledExactlyOnceWith('singleSite', 'chesscom')
   expect(lichess).not.toBeChecked()
+})
+
+it('unlocks the Discord details and saves the chosen timer', async () => {
+  const user = userEvent.setup()
+  const set = vi.fn(async (key: string, value: unknown) => ({ ...settings.current, [key]: value }))
+  stubApi({ settings: { set } })
+  render(SettingsModal, { open: true, onClose: vi.fn() })
+  await user.click(tab('Integrations'))
+  const name = screen.getByRole('checkbox', { name: 'Opponent’s name' })
+  const gameTime = screen.getByRole('radio', { name: 'Game' })
+  expect(name).toBeDisabled()
+  expect(gameTime).toBeDisabled()
+
+  await user.click(screen.getByRole('checkbox', { name: 'Discord Rich Presence' }))
+  await user.click(name)
+  expect(name).toBeChecked()
+  await user.click(gameTime)
+  expect(gameTime).toBeChecked()
+  expect(set).toHaveBeenLastCalledWith('discordTimer', 'game')
+
+  await user.click(screen.getByRole('checkbox', { name: 'Activity' }))
+  expect(name).toBeDisabled()
+  expect(gameTime).toBeEnabled()
+})
+
+it('shows that hidden ratings and opponents stay off Discord', async () => {
+  const user = userEvent.setup()
+  settings.current = {
+    ...defaultSettings,
+    discordRpcEnabled: true,
+    discordOwnRating: true,
+    discordOpponentName: true,
+    hideRatings: true,
+  }
+  render(SettingsModal, { open: true, onClose: vi.fn() })
+  await user.click(tab('Integrations'))
+
+  const rating = screen.getByRole('checkbox', { name: 'Your rating' })
+  expect(rating).toBeDisabled()
+  expect(rating).not.toBeChecked()
+  expect(screen.getAllByText('Off while Hide ratings is on.')).toHaveLength(2)
+  expect(screen.getByRole('checkbox', { name: 'Opponent’s name' })).toBeChecked()
 })
 
 it('keeps shortcut messages with the keyboard shortcuts', async () => {

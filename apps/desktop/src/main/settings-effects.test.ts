@@ -52,6 +52,22 @@ describe('applySetting', () => {
     expect(effect).toHaveBeenCalledExactlyOnceWith(contents, 'lichess', ...args)
   })
 
+  it.each([
+    'discordRpcEnabled',
+    'discordActivity',
+    'discordGameMode',
+    'discordOwnRating',
+    'discordOpponentName',
+    'discordOpponentRating',
+    'discordTimer',
+    'hideOpponent',
+    'hideRatings',
+  ] as const)('refreshes Discord when %s changes', (key) => {
+    applySetting(null, defaultSettings, key)
+
+    expect(mocks.applyPresenceSettings).toHaveBeenCalledExactlyOnceWith(defaultSettings)
+  })
+
   it('applies always on top to the window and zoom to the active site', () => {
     const window = { setAlwaysOnTop: vi.fn() }
     const contents = { setZoomFactor: vi.fn() }

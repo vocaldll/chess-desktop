@@ -3,6 +3,10 @@ import { DEFAULT_SITE, isSiteId, type SiteId } from './sites'
 import { coerceSiteVolume, isSiteVolume, type SiteVolume } from './volume'
 import { coerceSiteZoom, isSiteZoom, type SiteZoom } from './zoom'
 
+const DISCORD_TIMERS = ['app', 'game', 'off'] as const
+
+export type DiscordTimer = (typeof DISCORD_TIMERS)[number]
+
 export interface Settings {
   activeSite: SiteId
   singleSite: SiteId | null
@@ -23,6 +27,12 @@ export interface Settings {
   moveNotifications: boolean
   moveNotificationSound: boolean
   discordRpcEnabled: boolean
+  discordActivity: boolean
+  discordGameMode: boolean
+  discordOwnRating: boolean
+  discordOpponentName: boolean
+  discordOpponentRating: boolean
+  discordTimer: DiscordTimer
   anonymousErrorReporting: boolean
   onboardingCompleted: boolean
   shortcutOverrides: ShortcutOverrides
@@ -50,6 +60,12 @@ export const defaultSettings: Settings = {
   moveNotifications: false,
   moveNotificationSound: false,
   discordRpcEnabled: false,
+  discordActivity: true,
+  discordGameMode: true,
+  discordOwnRating: false,
+  discordOpponentName: false,
+  discordOpponentRating: false,
+  discordTimer: 'app',
   anonymousErrorReporting: true,
   onboardingCompleted: false,
   shortcutOverrides: {},
@@ -76,6 +92,10 @@ export function isValidSettingValue<K extends SettingKey>(
 
   if (key === 'singleSite') {
     return value === null || isSiteId(value)
+  }
+
+  if (key === 'discordTimer') {
+    return DISCORD_TIMERS.includes(value as DiscordTimer)
   }
 
   if (key === 'zoom') {

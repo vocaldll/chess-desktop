@@ -7,6 +7,8 @@ const ALLOWED_FILES = new Set([
   'shared/theme.ts',
   // Chess.com's logo keeps its brand colors in every theme.
   'renderer/lib/marks/ChessComMark.svelte',
+  // The preview uses Discord's own colors in every theme.
+  'renderer/lib/DiscordPreview.svelte',
 ])
 const COLOR_LITERALS = [
   /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b/i,

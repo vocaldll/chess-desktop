@@ -182,7 +182,16 @@ const OWN_TURN = `
       return Boolean(game) && game.getTurn() === game.getPlayingAs()
 `
 
+// Variants run in their own client, which shares no markup with the regular board.
+const PLAYING_VARIANT = `
+      return location.pathname.includes('/variants/') ? window.isPlaying === true : null
+`
+
 const GAME_MODE = `
+      const variant = location.pathname.match(/\\/variants\\/([^/]+)\\/game\\//)?.[1]
+      if (variant === 'custom') return 'Custom Variant'
+      if (variant) return variant.replace(/-/g, ' ').replace(/\\b(?!of|the)\\w/g, (letter) => letter.toUpperCase())
+
       const game = document.querySelector('wc-chess-board')?.game
       const time = game?.timeControl?.get()
       if (!time) return null
@@ -195,8 +204,29 @@ const GAME_MODE = `
       return [
         game.getHeaders().Variant,
         type.charAt(0).toUpperCase() + type.slice(1),
-        increment ? base + '+' + increment : base
+        type === 'daily' ? '' : increment ? base + '+' + increment : base
       ].filter(Boolean).join(' ')
+`
+
+const CORRESPONDENCE = `
+      const game = document.querySelector('wc-chess-board')?.game
+      return game?.timeControl?.getType() === 'daily'
+`
+
+const COMPUTER_OPPONENT = `
+      if (!location.pathname.includes('/play/')) return null
+
+      const game = document.querySelector('wc-chess-board').game
+      const side = game.getPlayingAs()
+      if (!side) return null
+
+      const headers = game.getHeaders()
+      const color = side === 1 ? 'Black' : 'White'
+
+      return {
+        name: headers[color],
+        rating: String(headers[color + 'Elo']).match(/^\\d+$/)?.[0] ?? null
+      }
 `
 
 export const chessComAdapter: SiteAdapter = {
@@ -206,12 +236,16 @@ export const chessComAdapter: SiteAdapter = {
     ready:
       'wc-chess-board, #board-layout-chessboard, [class*="board-layout"], [class*="chessboard"]',
     player:
-      '[aria-label="Resign" i], [aria-label="Abort" i], [aria-label="Draw" i], [aria-label="Undo" i], [aria-label="Takeback" i], [class*="resign-button"], [class*="draw-button"], [class*="abort-button"]',
+      'button [data-glyph^="game-flag"], [aria-label="Resign" i], [aria-label="Abort" i], [aria-label="Draw" i], [aria-label="Undo" i], [aria-label="Takeback" i], [class*="resign-button"], [class*="draw-button"], [class*="abort-button"]',
+    playing: PLAYING_VARIANT,
     finished: null,
     result: null,
   },
   ownTurn: OWN_TURN,
   gameMode: GAME_MODE,
+  correspondence: CORRESPONDENCE,
+  computerOpponent: COMPUTER_OPPONENT,
+  puzzleRating: '.user-rating-animated-rating',
   anonymity: {
     seatPrefix: '.player-',
     ratingSelectors: ['[class*="cc-user-rating"]', '.rating-score-component'],

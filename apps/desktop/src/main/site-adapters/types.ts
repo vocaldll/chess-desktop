@@ -23,6 +23,7 @@ export interface AnonymityAdapter {
 export interface GameRoleAdapter {
   ready: string
   player: string
+  playing?: string
   finished: string | null
   result: string | null
 }
@@ -32,5 +33,8 @@ export interface SiteAdapter {
   gameRole: GameRoleAdapter
   ownTurn: string
   gameMode: string
+  correspondence: string
+  computerOpponent?: string
+  puzzleRating: string
   anonymity: AnonymityAdapter
 }

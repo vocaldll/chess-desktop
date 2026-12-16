@@ -46,6 +46,19 @@ describe('setting keys and values', () => {
     ).toBe(true)
   })
 
+  it('keeps ratings and opponents off Discord unless they are turned on', () => {
+    expect(defaultSettings).toMatchObject({
+      discordOwnRating: false,
+      discordOpponentName: false,
+      discordOpponentRating: false,
+    })
+  })
+
+  it('accepts only known Discord timers', () => {
+    expect(isValidSettingValue('discordTimer', 'game')).toBe(true)
+    expect(isValidSettingValue('discordTimer', 'clock')).toBe(false)
+  })
+
   it('requires booleans for boolean settings', () => {
     expect(isValidSettingValue('soundMuted', true)).toBe(true)
     expect(isValidSettingValue('hideChat', false)).toBe(true)
@@ -88,6 +101,12 @@ describe('settings coercion', () => {
       moveNotifications: true,
       moveNotificationSound: true,
       discordRpcEnabled: true,
+      discordActivity: false,
+      discordGameMode: false,
+      discordOwnRating: true,
+      discordOpponentName: true,
+      discordOpponentRating: true,
+      discordTimer: 'game',
       anonymousErrorReporting: false,
       keepSitesLoaded: false,
       hardwareAcceleration: false,
