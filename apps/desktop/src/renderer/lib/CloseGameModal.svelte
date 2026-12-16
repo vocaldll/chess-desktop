@@ -16,6 +16,7 @@
   confirmLabel="Close app"
   cancelLabel="Keep playing"
   emphasizeCancel
+  danger
   onRespond={(confirmed) => window.api.window.respondToClose(confirmed)}
 >
   {#snippet status()}<Clock3 size={15} strokeWidth={1.8} /> Game in progress{/snippet}

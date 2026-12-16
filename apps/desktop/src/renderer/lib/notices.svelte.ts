@@ -31,7 +31,7 @@ class Notices {
     this.current = { ...notice }
   }
 
-  report(icon: AppNotice['icon'], title: string): void {
+  report(icon: NoticeIcon, title: string): void {
     this.current = { source: 'app', icon, title, keys: [], action: '' }
   }
 

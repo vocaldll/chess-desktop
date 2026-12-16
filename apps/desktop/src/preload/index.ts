@@ -67,6 +67,8 @@ const api = {
   },
   webview: {
     canUnload: (site: SiteId): Promise<boolean> => ipcRenderer.invoke(IPC.webview.canUnload, site),
+    isPlaying: (site: SiteId): Promise<boolean> => ipcRenderer.invoke(IPC.webview.isPlaying, site),
+    clearData: (site: SiteId): Promise<void> => ipcRenderer.invoke(IPC.webview.clearData, site),
     onSignInHelp: (listener: (provider: SignInProvider) => void): Unsubscribe =>
       subscribe(IPC.webview.signInHelp, listener),
     getLastSiteUrls: (): Promise<LastSiteUrls> => ipcRenderer.invoke(IPC.webview.getLastSiteUrls),

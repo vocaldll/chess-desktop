@@ -13,6 +13,7 @@
     cancelIcon?: Snippet
     cancelLabel: string
     emphasizeCancel?: boolean
+    danger?: boolean
     onRespond: (confirmed: boolean) => void
   }
 
@@ -26,6 +27,7 @@
     cancelLabel,
     cancelIcon,
     emphasizeCancel = false,
+    danger = false,
     onRespond
   }: Props = $props()
   const cancelIsMain = $derived(emphasizeCancel || !confirmLabel)
@@ -106,6 +108,7 @@
           type="button"
           class="button"
           class:quiet={cancelIsMain}
+          class:danger
           onclick={() => respond(true)}
         >{confirmLabel}</button>
       {/if}
@@ -214,5 +217,18 @@
 
   .quiet {
     order: -1;
+  }
+
+  .button.danger {
+    background: var(--cd-danger);
+    color: var(--cd-danger-contrast);
+  }
+
+  .button.danger:hover {
+    background: color-mix(in srgb, var(--cd-danger) 88%, var(--cd-danger-contrast));
+  }
+
+  .button.danger:active {
+    background: color-mix(in srgb, var(--cd-danger) 88%, var(--cd-background));
   }
 </style>

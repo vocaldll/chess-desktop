@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   applyVolume: vi.fn(),
   getSiteWebContents: vi.fn(),
   getLastSiteUrls: vi.fn(),
+  setLastSiteUrl: vi.fn(),
+  clearData: vi.fn(),
   importGameOnLichess: vi.fn(),
   rememberLichessReview: vi.fn(),
 }))
@@ -14,10 +16,16 @@ const mocks = vi.hoisted(() => ({
 vi.mock('electron', () => ({
   ipcMain: { handle: mocks.handle, on: mocks.on },
   shell: { openExternal: mocks.openExternal },
+  session: {
+    fromPartition: (partition: string) => ({ clearData: () => mocks.clearData(partition) }),
+  },
 }))
 vi.mock('../audio', () => ({ applyVolume: mocks.applyVolume }))
 vi.mock('../webview', () => ({ getSiteWebContents: mocks.getSiteWebContents }))
-vi.mock('../store', () => ({ getLastSiteUrls: mocks.getLastSiteUrls }))
+vi.mock('../store', () => ({
+  getLastSiteUrls: mocks.getLastSiteUrls,
+  setLastSiteUrl: mocks.setLastSiteUrl,
+}))
 vi.mock('../lichess-import', () => ({ importGameOnLichess: mocks.importGameOnLichess }))
 vi.mock('../lichess-review-state', () => ({ rememberLichessReview: mocks.rememberLichessReview }))
 
@@ -62,6 +70,19 @@ describe('supporting IPC services', () => {
     registerWebviewIpc(mocks)
 
     expect(registered(mocks.handle, IPC.webview.getLastSiteUrls)()).toBe(urls)
+  })
+
+  it('clears only the chosen site and forgets its last page', async () => {
+    mocks.clearData.mockResolvedValue(undefined)
+    registerWebviewIpc(mocks)
+    const clearData = registered(mocks.handle, IPC.webview.clearData)
+
+    await clearData({}, 'lichess')
+    expect(mocks.clearData.mock.calls).toEqual([['persist:lichess']])
+    expect(mocks.setLastSiteUrl).toHaveBeenCalledWith('lichess', 'https://lichess.org/')
+
+    await expect(clearData({}, 'example')).rejects.toThrow('Unknown site')
+    expect(mocks.clearData).toHaveBeenCalledOnce()
   })
 
   it('opens the repository in the system browser', () => {

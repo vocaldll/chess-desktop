@@ -11,7 +11,8 @@
   const activeSite = $derived(onboarding.displayedSite)
   const mountedSites = $derived(
     SITE_ORDER.filter((siteId) =>
-      siteId === activeSite || siteId === settings.current.activeSite || activeGame.retainedSites.includes(siteId)
+      siteId !== browser.clearing &&
+      (siteId === activeSite || siteId === settings.current.activeSite || activeGame.retainedSites.includes(siteId))
     )
   )
 

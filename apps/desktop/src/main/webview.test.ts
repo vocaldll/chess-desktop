@@ -398,6 +398,8 @@ describe('webview event scoping', () => {
       chesscom.emit('did-navigate', {}, chesscom.url)
       await vi.advanceTimersByTimeAsync(0)
       expect(mocks.updatePlayingState).toHaveBeenLastCalledWith(true)
+      expect(webview.isPlayingOnSite('chesscom')).toBe(true)
+      expect(webview.isPlayingOnSite('lichess')).toBe(false)
 
       settings.activeSite = 'lichess'
       webview.activateSite(window as never)
