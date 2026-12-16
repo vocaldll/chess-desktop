@@ -144,7 +144,7 @@
           <span>
             <strong>Send anonymous crash reports</strong>
             <small>
-              Share technical errors with the developer. No account, game, or page data is
+              Help fix problems by sharing technical details. No account, game, or page data is
               collected.
             </small>
           </span>
