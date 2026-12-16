@@ -1,12 +1,14 @@
 import {
   ArrowDown,
   ArrowUpRight,
+  Bell,
   ChevronDown,
   EyeOff,
   Keyboard,
   ListOrdered,
   PanelTop,
   ShieldCheck,
+  Volume2,
 } from 'lucide-preact'
 import DiscordMark from './components/DiscordMark'
 import Footer from './components/Footer'
@@ -36,6 +38,17 @@ const features = [
     title: 'Site switching',
     description:
       'Switch between Chess.com and Lichess from the title bar while staying signed in to both.',
+  },
+  {
+    icon: Bell,
+    title: 'Game notifications',
+    description:
+      'Know when a game starts while you’re in another window, and optionally when it’s your move.',
+  },
+  {
+    icon: Volume2,
+    title: 'Separate volume',
+    description: 'Set a different volume for Chess.com and Lichess from the title bar.',
   },
   {
     icon: Keyboard,
