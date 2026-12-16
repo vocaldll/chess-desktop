@@ -2,12 +2,7 @@ import type { AppNotice } from '$shared/ipc-channels'
 import { settings } from './settings.svelte'
 
 export type NoticeSource =
-  | 'app'
-  | 'review'
-  | 'fullscreen'
-  | 'mute'
-  | 'always-on-top'
-  | 'site-switch'
+  'app' | 'review' | 'fullscreen' | 'mute' | 'always-on-top' | 'site-switch'
 
 export type NoticeIcon =
   | AppNotice['icon']
