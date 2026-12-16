@@ -539,6 +539,18 @@ details p {
     font-size: 16px;
     max-width: 34ch;
   }
+  .stage::before,
+  .stage::after {
+    inset-block: -12px -64px;
+    mask-image: linear-gradient(transparent, #000 80px calc(100% - 80px), transparent);
+  }
+  .stage::before {
+    background: currentColor;
+    opacity: 0.5;
+  }
+  .stage::after {
+    background-size: 72px 72px;
+  }
   .shot-selector {
     gap: 0;
     margin-bottom: 12px;
@@ -550,5 +562,10 @@ details p {
   }
   .showcase-trigger {
     border-radius: 6px;
+  }
+  .stage .showcase-trigger {
+    box-shadow:
+      0 0 0 1px #ffffff26,
+      0 0 32px #0005;
   }
 }
