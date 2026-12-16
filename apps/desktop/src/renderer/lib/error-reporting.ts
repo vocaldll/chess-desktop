@@ -24,9 +24,8 @@ export function initializeRendererErrorReporting(enabled: boolean): void {
   initialized = true
 
   Sentry.init({
-    sendDefaultPii: false,
+    dataCollection: { userInfo: false },
     sendClientReports: false,
-    enableLogs: false,
     tracesSampleRate: 0,
     maxBreadcrumbs: 0,
     integrations: (defaults) =>
