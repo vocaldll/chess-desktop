@@ -12,6 +12,7 @@
   import { browser } from './browser.svelte'
   import { lichessReview } from './lichess-review.svelte'
   import { notices } from './notices.svelte'
+  import OffTheBoard from './OffTheBoard.svelte'
   import type { FailedLoadEvent, GuestIpcMessageEvent, SiteWebviewElement } from './webview-element'
 
   const ABORTED_BY_USER = -3
@@ -20,6 +21,7 @@
     title: string
     description: string
     action: string
+    code?: string
   }
 
   let { siteId, active }: { siteId: SiteId; active: boolean } = $props()
@@ -48,7 +50,12 @@
     const onLoadFailed = (event: Event) => {
       const { errorCode, errorDescription, isMainFrame } = event as FailedLoadEvent
       if (!isMainFrame || errorCode === ABORTED_BY_USER) return
-      problem = { title: `Can't reach ${site.name}`, description: errorDescription, action: 'Try again' }
+      problem = {
+        title: `Can't reach ${site.name}`,
+        description: 'Check your internet connection and try again.',
+        action: 'Try again',
+        code: errorDescription,
+      }
     }
     const onCrashed = () => {
       problem = {
@@ -142,7 +149,7 @@
 <webview
   bind:this={element}
   class="frame"
-  class:active
+  class:active={active && !problem}
   src={resumeUrl}
   partition={site.partition}
   allowpopups
@@ -150,10 +157,14 @@
 
 {#if active && problem}
   <div class="error">
-    <div class="card">
+    <div>
+      <OffTheBoard {siteId} />
       <h2>{problem.title}</h2>
       <p>{problem.description}</p>
       <button type="button" class="button" onclick={() => browser.reload()}>{problem.action}</button>
+      {#if problem.code}
+        <small>{problem.code}</small>
+      {/if}
     </div>
   </div>
 {/if}
@@ -178,24 +189,28 @@
     inset: 0;
     display: grid;
     place-items: center;
-    background: var(--cd-background);
-  }
-
-  .card {
-    max-width: 380px;
+    isolation: isolate;
     padding: var(--cd-space-6);
+    overflow: hidden;
     text-align: center;
   }
 
-  .card h2 {
+  h2 {
     margin: 0 0 var(--cd-space-2);
     font-size: var(--cd-font-size-xl);
   }
 
-  .card p {
+  p {
     margin: 0 0 var(--cd-space-5);
     color: var(--cd-text-muted);
     line-height: 1.5;
-    word-break: break-word;
+  }
+
+  small {
+    display: block;
+    margin-top: var(--cd-space-5);
+    color: var(--cd-text-subtle);
+    font-size: var(--cd-font-size-xs);
+    user-select: text;
   }
 </style>
