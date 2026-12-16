@@ -1,6 +1,7 @@
 import { Expand, X } from 'lucide-preact'
 import type { ComponentType } from 'preact'
 import { useRef, useState } from 'preact/hooks'
+import { useSwipe } from '../useSwipe'
 import ChessComMark from './ChessComMark'
 import LichessMark from './LichessMark'
 
@@ -46,11 +47,40 @@ const heroShots: readonly [Screenshot, ...Screenshot[]] = [
   windowShot('lichess-home', 'Lichess', 'Lichess quick pairing in Chess Desktop', LichessMark),
 ]
 
+type SlidesProps = {
+  shots: readonly Screenshot[]
+  active: number
+  sizes: string
+  loading: 'eager' | 'lazy'
+}
+
+function Slides({ shots, active, sizes, loading }: SlidesProps) {
+  return (
+    <span className="slides" style={{ '--active': active }}>
+      {shots.map((shot, index) => (
+        <span key={shot.src} className="slide">
+          <img
+            src={shot.src}
+            srcSet={shot.srcSet}
+            sizes={sizes}
+            width={shot.width}
+            height={shot.height}
+            alt={index === active ? shot.alt : ''}
+            loading={loading}
+            fetchPriority={loading === 'lazy' ? 'auto' : index === active ? 'high' : 'low'}
+            draggable={false}
+          />
+        </span>
+      ))}
+    </span>
+  )
+}
+
 export default function Showcase({ shots = heroShots, loading = 'eager' }: ShowcaseProps) {
   const lightbox = useRef<HTMLDialogElement>(null)
   const [active, setActive] = useState(0)
   const [expanded, setExpanded] = useState(false)
-  const shot = shots[active]
+  const swipe = useSwipe(active, shots.length, setActive)
   const selector = shots.length > 1 && (
     <fieldset className="shot-selector" aria-label="Choose screenshot">
       {shots.map(({ label, mark: Mark }, index) => (
@@ -68,30 +98,26 @@ export default function Showcase({ shots = heroShots, loading = 'eager' }: Showc
   )
   return (
     <>
-      <figure data-active-shot={shot.label}>
+      <figure data-active-shot={shots[active].label}>
         {selector}
         <button
           type="button"
           className="showcase-trigger"
+          {...swipe}
           onClick={() => {
             lightbox.current?.showModal()
             setExpanded(true)
           }}
         >
-          <img
-            className="showcase-image"
-            src={shot.src}
-            srcSet={shot.srcSet}
+          <Slides
+            shots={shots}
+            active={active}
             sizes={
               shots.length > 1 ? 'min(92vw, 1000px)' : '(max-width: 800px) 92vw, min(49vw, 570px)'
             }
-            width={shot.width}
-            height={shot.height}
-            alt={shot.alt}
             loading={loading}
-            fetchPriority={loading === 'eager' ? 'high' : 'auto'}
           />
-          <span>
+          <span className="view-full">
             <Expand size={14} aria-hidden="true" />
             View full size
           </span>
@@ -102,7 +128,9 @@ export default function Showcase({ shots = heroShots, loading = 'eager' }: Showc
         aria-label="Screenshot preview"
         onClose={() => setExpanded(false)}
         onClick={(event) => {
-          if (event.target === event.currentTarget) event.currentTarget.close()
+          if (event.target instanceof Element && !event.target.closest('img, fieldset, form')) {
+            event.currentTarget.close()
+          }
         }}
         onKeyDown={(event) => {
           if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
@@ -112,14 +140,14 @@ export default function Showcase({ shots = heroShots, loading = 'eager' }: Showc
         }}
       >
         {expanded && (
-          <img
-            src={shot.src}
-            srcSet={shot.srcSet}
-            sizes={`min(96vw, ${shot.width}px)`}
-            width={shot.width}
-            height={shot.height}
-            alt={shot.alt}
-          />
+          <div className="full-size" {...swipe}>
+            <Slides
+              shots={shots}
+              active={active}
+              sizes={`min(96vw, ${shots[active].width}px)`}
+              loading="eager"
+            />
+          </div>
         )}
         {selector}
         <form method="dialog">

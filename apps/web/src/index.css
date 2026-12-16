@@ -257,7 +257,7 @@ em {
   margin: 0 auto 18px;
 }
 .shot-selector button,
-.showcase-trigger span {
+.view-full {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -290,11 +290,32 @@ em {
     0 0 0 1px #ffffff26,
     0 24px 70px #0007;
 }
-.showcase-image {
+.slides {
+  display: flex;
+  transform: translateX(calc(var(--active) * -100% + var(--drag, 0px)));
+}
+:not(.swiping) > .slides {
+  transition: transform 350ms ease;
+}
+.slide {
+  display: grid;
+  flex: 0 0 100%;
+  grid-template-columns: 100%;
+  place-items: center;
+}
+.showcase-trigger,
+.full-size {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+.swiping {
+  cursor: grabbing;
+}
+.showcase-trigger img {
   width: 100%;
   height: auto;
 }
-.showcase-trigger span {
+.view-full {
   position: absolute;
   right: 12px;
   bottom: 12px;
@@ -305,7 +326,7 @@ em {
   opacity: 0;
   transition: opacity 0.15s;
 }
-.showcase-trigger:is(:hover, :focus-visible) span {
+.showcase-trigger:is(:hover, :focus-visible) .view-full {
   opacity: 1;
 }
 dialog {
@@ -322,7 +343,11 @@ dialog::backdrop {
 body:has(dialog[open]) {
   overflow: hidden;
 }
-dialog img {
+.full-size {
+  width: 96vw;
+  overflow: clip;
+}
+.full-size img {
   max-height: calc(100dvh - 144px);
   width: auto;
   border-radius: 10px;

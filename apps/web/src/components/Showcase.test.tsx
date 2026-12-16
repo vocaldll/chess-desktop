@@ -2,6 +2,14 @@ import { fireEvent, render, screen, within } from '@testing-library/preact'
 import { describe, expect, it } from 'vitest'
 import Showcase from './Showcase'
 
+function drag(element: Element, distance: number) {
+  const pointer = { isPrimary: true, button: 0, buttons: 1 }
+  fireEvent.pointerDown(element, { ...pointer, clientX: 200 })
+  fireEvent.pointerMove(element, { ...pointer, clientX: 200 + distance })
+  fireEvent.pointerUp(element, { ...pointer, clientX: 200 + distance })
+  fireEvent.click(element, { detail: 1 })
+}
+
 describe('Showcase', () => {
   it('loads the selected window and opens the same view at full size', () => {
     render(<Showcase />)
@@ -30,5 +38,24 @@ describe('Showcase', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Lichess' }))
     fireEvent.click(dialog)
     expect(screen.getByRole('img')).toHaveAttribute('src', '/lichess-home-1440.webp')
+  })
+
+  it('swipes between windows without opening the full size view', () => {
+    render(<Showcase />)
+    const figure = screen.getByRole('figure')
+    const trigger = within(figure).getByRole('button', { name: /View full size/ })
+
+    drag(trigger, -20)
+    expect(figure).toHaveAttribute('data-active-shot', 'Chess.com')
+    drag(trigger, 80)
+    expect(figure).toHaveAttribute('data-active-shot', 'Chess.com')
+    drag(trigger, -80)
+    expect(figure).toHaveAttribute('data-active-shot', 'Lichess')
+    drag(trigger, 80)
+    expect(figure).toHaveAttribute('data-active-shot', 'Chess.com')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    fireEvent.click(trigger, { detail: 0 })
+    expect(screen.getByRole('dialog')).toHaveAttribute('open')
   })
 })
