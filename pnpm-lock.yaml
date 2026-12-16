@@ -188,6 +188,7 @@ overrides:
   mocha@12>glob: ^14.0.6
   minimatch@>=7 <11.0.8: ^11.0.8
   css-what@6: ^8.1.0
+  electron-updater@6>semver: ^7.8.6
   '@electron/asar@3': ^4.3.4
   app-builder-lib@26>electron-builder-squirrel-windows: '-'
 
@@ -6437,7 +6438,7 @@ snapshots:
       lazy-val: 1.0.5
       lodash.escaperegexp: 4.1.2
       lodash.isequal: 4.5.0
-      semver: 7.7.4
+      semver: 7.8.6
       tiny-typed-emitter: 2.1.0
     transitivePeerDependencies:
       - supports-color

@@ -28,6 +28,7 @@ overrides:
   'mocha@12>glob': ^14.0.6
   'minimatch@>=7 <11.0.8': ^11.0.8
   'css-what@6': ^8.1.0
+  'electron-updater@6>semver': ^7.8.6
   '@electron/asar@3': ^4.3.4
   # The Windows installer uses NSIS. Squirrel pulls in an obsolete rimraf and glob.
   'app-builder-lib@26>electron-builder-squirrel-windows': '-'
