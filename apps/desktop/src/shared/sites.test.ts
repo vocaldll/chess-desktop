@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  coerceLastSiteUrls,
-  DEFAULT_LAST_SITE_URLS,
-  isOpenableExternally,
-  isSiteId,
-  isSiteURL,
-  normalizeSiteInput,
-} from './sites'
+import { isOpenableExternally, isSiteId, isSiteURL, normalizeSiteInput } from './sites'
 
 describe('site identifiers', () => {
   it.each(['chesscom', 'lichess'])('accepts %s', (value) => {
@@ -39,36 +32,6 @@ describe('site URL validation', () => {
     ['lichess', 'not a URL'],
   ] as const)('rejects %s URL %s', (siteId, url) => {
     expect(isSiteURL(siteId, url)).toBe(false)
-  })
-})
-
-describe('last site URL coercion', () => {
-  it('preserves valid URLs independently', () => {
-    expect(
-      coerceLastSiteUrls({
-        chesscom: 'https://www.chess.com/game/live/123',
-        lichess: 'http://lichess.org/abcdefgh',
-      }),
-    ).toEqual({
-      chesscom: 'https://www.chess.com/game/live/123',
-      lichess: 'https://lichess.org/abcdefgh',
-    })
-  })
-
-  it.each([null, undefined, [], 'invalid'])('uses defaults for %j', (value) => {
-    expect(coerceLastSiteUrls(value)).toEqual(DEFAULT_LAST_SITE_URLS)
-  })
-
-  it('replaces only invalid entries', () => {
-    expect(
-      coerceLastSiteUrls({
-        chesscom: 'https://example.com/',
-        lichess: 'https://lichess.org/training',
-      }),
-    ).toEqual({
-      chesscom: DEFAULT_LAST_SITE_URLS.chesscom,
-      lichess: 'https://lichess.org/training',
-    })
   })
 })
 

@@ -133,7 +133,7 @@
   }
 
   onMount(() => {
-    Promise.all([settings.load(), browser.load()]).then(() => {
+    settings.load().then(() => {
       if (!settings.current.onboardingCompleted) {
         onboarding.start()
       }
