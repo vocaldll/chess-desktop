@@ -12,10 +12,19 @@ html {
   scroll-padding-top: 32px;
 }
 body {
-  background: linear-gradient(160deg, var(--color-backdrop-top), var(--color-backdrop-bottom));
+  background: var(--color-backdrop-top);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+}
+/* iOS Safari does not reliably support background-attachment: fixed. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  height: 100lvh;
+  z-index: -1;
+  background: linear-gradient(160deg, var(--color-backdrop-top), var(--color-backdrop-bottom));
 }
 button,
 summary {
