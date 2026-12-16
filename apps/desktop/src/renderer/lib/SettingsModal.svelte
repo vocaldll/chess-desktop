@@ -535,6 +535,7 @@
     confirmLabel="Clear data"
     cancelLabel="Cancel"
     emphasizeCancel={playingOnSite}
+    danger
     onRespond={clearSiteData}
   >
     {#snippet status()}
