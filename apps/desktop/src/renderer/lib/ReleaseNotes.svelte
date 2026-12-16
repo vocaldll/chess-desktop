@@ -62,7 +62,6 @@
     overflow-wrap: anywhere;
     color: var(--cd-text-muted);
     line-height: 1.5;
-    scrollbar-width: thin;
   }
 
   .notes :global(a) {
