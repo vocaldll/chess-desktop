@@ -33,7 +33,7 @@
 
   const site = $derived(SITES[siteId])
   const reviewEnabled = $derived(canReviewOnLichess(settings.current))
-  const resumeUrl = $derived(browser.rememberedUrl(siteId))
+  const openingUrl = untrack(() => (siteId === 'lichess' && lichessReview.openingUrl) || site.startUrl)
 
   $effect(() => {
     const frame = element
@@ -85,10 +85,10 @@
     }
 
     const webview = element as unknown as SiteWebviewElement
-    browser.enterSite(siteId)
+    browser.enterSite(openingUrl)
     browser.attach(webview)
 
-    const sync = () => browser.syncHistory(siteId)
+    const sync = () => browser.syncHistory()
     if (ready) {
       untrack(sync)
       browser.isLoading = webview.isLoading()
@@ -153,7 +153,7 @@
   bind:this={element}
   class="frame"
   class:active={active && !problem}
-  src={resumeUrl}
+  src={openingUrl}
   partition={site.partition}
   allowpopups
 ></webview>

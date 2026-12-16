@@ -69,7 +69,6 @@ describe('preload API', () => {
     await api.activeGame.isPlaying()
     await api.settings.getAll()
     await api.settings.set('soundMuted', true)
-    await api.webview.getLastSiteUrls()
     await api.reviewOnLichess.start('[Event "Live Chess"]')
     await api.updates.getInfo()
     await api.updates.check()
@@ -91,7 +90,6 @@ describe('preload API', () => {
       [IPC.activeGame.isPlaying],
       [IPC.settings.getAll],
       [IPC.settings.set, 'soundMuted', true],
-      [IPC.webview.getLastSiteUrls],
       [IPC.reviewOnLichess.start, '[Event "Live Chess"]'],
       [IPC.updates.info],
       [IPC.updates.check],

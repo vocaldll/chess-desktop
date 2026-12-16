@@ -331,7 +331,7 @@
         {
           key: 'keepSitesLoaded',
           label: 'Keep both sites loaded',
-          description: 'Switch instantly. When off, the site you leave closes.',
+          description: 'Switch instantly and keep your page. When off, the site you leave closes.',
           requiresBothSites: true
         }
       ]

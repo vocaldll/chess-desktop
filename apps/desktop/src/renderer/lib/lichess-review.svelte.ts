@@ -6,6 +6,7 @@ import { settings } from './settings.svelte'
 
 class LichessReview {
   ready = $state<string | null>(null)
+  openingUrl: string | null = null
 
   async import(source: string): Promise<string | null> {
     try {
@@ -48,12 +49,14 @@ class LichessReview {
     const loaded =
       settings.current.activeSite === 'lichess' || activeGame.retainedSites.includes('lichess')
     this.ready = null
-    browser.setRememberedUrl('lichess', url)
-    await activeGame.switchTo('lichess')
-    if (loaded && settings.current.activeSite === 'lichess') {
+    this.openingUrl = url
+    try {
+      await activeGame.switchTo('lichess')
       await tick()
-      browser.navigate(url)
+    } finally {
+      this.openingUrl = null
     }
+    if (loaded && settings.current.activeSite === 'lichess') browser.navigate(url)
   }
 
   fail(title: string): void {

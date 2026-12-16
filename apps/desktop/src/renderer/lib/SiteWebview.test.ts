@@ -105,6 +105,29 @@ describe('SiteWebview', () => {
     }
   })
 
+  it('reopens a site on its home page when keeping both loaded is off', async () => {
+    settings.current.keepSitesLoaded = false
+    const { container } = render(SiteWebview)
+    const chesscom = container.querySelector('webview') as HTMLElement
+    Object.assign(chesscom, {
+      getURL: () => 'https://www.chess.com/puzzles',
+      canGoBack: () => true,
+      canGoForward: () => false,
+      stopFindInPage: () => undefined,
+    })
+    chesscom.dispatchEvent(new Event('did-navigate'))
+    expect(browser.url).toBe('https://www.chess.com/puzzles')
+
+    settings.current = { ...settings.current, activeSite: 'lichess' }
+    await tick()
+    settings.current = { ...settings.current, activeSite: 'chesscom' }
+    await tick()
+
+    expect(container.querySelector('.active')).not.toBe(chesscom)
+    expect(container.querySelector('.active')).toHaveAttribute('src', 'https://www.chess.com/')
+    expect(browser.url).toBe('https://www.chess.com/')
+  })
+
   it('unloads a disabled site and waits for selection before loading it again', async () => {
     activeGame.retainedSites = ['lichess']
     const { container } = render(SiteWebview)
@@ -124,11 +147,10 @@ describe('SiteWebview', () => {
 
   it('closes a site while its data is cleared, then reopens its home page', async () => {
     activeGame.retainedSites = ['lichess']
-    browser.setRememberedUrl('chesscom', 'https://www.chess.com/settings')
     const { container } = render(SiteWebview)
+    const chesscom = container.querySelector('webview')
     const sources = () =>
       [...container.querySelectorAll('webview')].map((webview) => webview.getAttribute('src'))
-    expect(sources()).toEqual(['https://www.chess.com/settings', 'https://lichess.org/'])
 
     let openWhileClearing: (string | null)[] = []
     window.api.webview.clearData = vi.fn(async () => {
@@ -139,21 +161,17 @@ describe('SiteWebview', () => {
 
     expect(openWhileClearing).toEqual(['https://lichess.org/'])
     expect(sources()).toEqual(['https://www.chess.com/', 'https://lichess.org/'])
+    expect(container.querySelector('webview')).not.toBe(chesscom)
   })
 
-  it('reopens the site where it was when clearing fails', async () => {
-    browser.setRememberedUrl('chesscom', 'https://www.chess.com/settings')
+  it('reopens the site when clearing fails', async () => {
     const { container } = render(SiteWebview)
     window.api.webview.clearData = vi.fn().mockRejectedValue(new Error('failed'))
 
     await expect(browser.clearData('chesscom')).rejects.toThrow('failed')
     await tick()
 
-    expect(container.querySelector('webview')).toHaveAttribute(
-      'src',
-      'https://www.chess.com/settings',
-    )
-    browser.setRememberedUrl('chesscom', 'https://www.chess.com/')
+    expect(container.querySelector('webview')).toHaveAttribute('src', 'https://www.chess.com/')
   })
 
   it('closes the other site when keeping both sites loaded is turned off', async () => {

@@ -84,6 +84,24 @@ describe('Lichess reviews', () => {
     expect(webviewMethods.send).toHaveBeenCalledWith('review-on-lichess-finished')
   })
 
+  it('opens a finished import directly when Lichess is closed, then its home page next time', async () => {
+    settings.current.keepSitesLoaded = false
+    const [chesscom] = renderSites()
+    const lichess = () => document.querySelector('webview[partition="persist:lichess"]')
+
+    guestMessage(chesscom, 'review-on-lichess', pgn)
+
+    await vi.waitFor(() => expect(lichess()).toHaveAttribute('src', reviewUrl))
+    expect(webviewMethods.loadURL).not.toHaveBeenCalled()
+
+    await activeGame.switchTo('chesscom')
+    await tick()
+    expect(lichess()).toBeNull()
+    await activeGame.switchTo('lichess')
+    await tick()
+    expect(lichess()).toHaveAttribute('src', 'https://lichess.org/')
+  })
+
   it('leaves a live Lichess game alone and offers the review once it ends', async () => {
     activeGame.retainedSites = ['lichess']
     activeGame.playing = true

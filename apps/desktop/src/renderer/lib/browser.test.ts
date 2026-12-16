@@ -1,10 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-
-const getLastSiteUrls = vi.fn()
+import { describe, expect, it, vi } from 'vitest'
 
 async function freshBrowser() {
   vi.resetModules()
-  window.api = { webview: { getLastSiteUrls } } as unknown as typeof window.api
   return (await import('./browser.svelte')).browser
 }
 
@@ -21,41 +18,33 @@ function webview(url = 'https://www.chess.com/game/123') {
 }
 
 describe('browser store', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    getLastSiteUrls.mockResolvedValue({
-      chesscom: 'https://www.chess.com/home',
-      lichess: 'https://lichess.org/training',
-    })
-  })
-
-  it('loads and enters the remembered page for each site', async () => {
+  it('resets the title bar when entering a site', async () => {
     const browser = await freshBrowser()
 
-    expect(browser.rememberedUrl('chesscom')).toBe('https://www.chess.com/')
-    await browser.load()
-    browser.enterSite('lichess')
+    browser.attach(webview() as never)
+    browser.syncHistory()
 
-    expect(browser.url).toBe('https://lichess.org/training')
+    browser.enterSite('https://lichess.org/')
+
+    expect(browser.url).toBe('https://lichess.org/')
     expect(browser.canGoBack).toBe(false)
     expect(browser.canGoForward).toBe(false)
     expect(browser.isLoading).toBe(false)
   })
 
-  it('synchronizes history and remembers the latest non-empty URL', async () => {
+  it('synchronizes history and keeps the latest non-empty URL', async () => {
     const browser = await freshBrowser()
     const element = webview()
     browser.attach(element as never)
 
-    browser.syncHistory('chesscom')
+    browser.syncHistory()
 
     expect(browser.url).toBe('https://www.chess.com/game/123')
-    expect(browser.rememberedUrl('chesscom')).toBe('https://www.chess.com/game/123')
     expect(browser.canGoBack).toBe(true)
     expect(browser.canGoForward).toBe(false)
 
     element.getURL.mockReturnValue('')
-    browser.syncHistory('chesscom')
+    browser.syncHistory()
     expect(browser.url).toBe('https://www.chess.com/game/123')
   })
 

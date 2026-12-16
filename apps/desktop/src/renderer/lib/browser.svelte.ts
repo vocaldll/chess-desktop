@@ -1,5 +1,5 @@
 import { tick } from 'svelte'
-import { SITE_ORDER, SITES, type SignInProvider, type SiteId, signInProvider } from '$shared/sites'
+import { type SignInProvider, type SiteId, signInProvider } from '$shared/sites'
 import type { SiteWebviewElement } from './webview-element'
 
 class Browser {
@@ -13,23 +13,6 @@ class Browser {
 
   // Effect cleanups still see the old value of `element`, so a site being left checks this instead.
   #attached: SiteWebviewElement | null = null
-  #lastUrls = new Map<SiteId, string>()
-
-  async load(): Promise<void> {
-    const urls = await window.api.webview.getLastSiteUrls()
-
-    for (const id of SITE_ORDER) {
-      this.#lastUrls.set(id, urls[id])
-    }
-  }
-
-  rememberedUrl(siteId: SiteId): string {
-    return this.#lastUrls.get(siteId) ?? SITES[siteId].startUrl
-  }
-
-  setRememberedUrl(siteId: SiteId, url: string): void {
-    this.#lastUrls.set(siteId, url)
-  }
 
   async clearData(siteId: SiteId): Promise<void> {
     this.clearing = siteId
@@ -37,14 +20,13 @@ class Browser {
       // An open page could save its data again, so it has to close first.
       await tick()
       await window.api.webview.clearData(siteId)
-      this.setRememberedUrl(siteId, SITES[siteId].startUrl)
     } finally {
       this.clearing = null
     }
   }
 
-  enterSite(siteId: SiteId): void {
-    this.url = this.rememberedUrl(siteId)
+  enterSite(url: string): void {
+    this.url = url
     this.canGoBack = false
     this.canGoForward = false
     this.isLoading = false
@@ -62,7 +44,7 @@ class Browser {
     }
   }
 
-  syncHistory(siteId: SiteId): void {
+  syncHistory(): void {
     const element = this.element
     if (!element) {
       return
@@ -71,7 +53,6 @@ class Browser {
     const current = element.getURL()
     if (current) {
       this.url = current
-      this.#lastUrls.set(siteId, current)
     }
 
     this.canGoBack = element.canGoBack()
