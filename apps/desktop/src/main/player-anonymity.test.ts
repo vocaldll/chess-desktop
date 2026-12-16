@@ -598,6 +598,53 @@ describe('Chess.com game messages', () => {
     expect(sport?.textContent).toContain('TestRival')
   })
 
+  it.each([
+    {
+      language: 'German',
+      changes: 'Sieg +8 / Remis +0 / Niederlage -8',
+      rating: 'Dein neues Schnellschach Rating ist <strong>1952</strong> (+8).',
+    },
+    {
+      language: 'Japanese',
+      changes: '勝ち +8 / ドロー +0 / 負け -8',
+      rating: 'あなたの新しい ラピッド レーティングは <strong>1952</strong> (+8) です。',
+    },
+    {
+      language: 'Chinese',
+      changes: '赢+8/和棋+0/输-8',
+      rating: '您新的 快棋 等级分是 <strong>1952</strong> (+8)。',
+    },
+    {
+      language: 'Arabic',
+      changes: 'فوز +8 / تعادل +0 / خسارة -8',
+      rating: 'تقييمك سريع الجديد هو <strong>1952</strong> ا (+8).',
+    },
+  ])('removes ratings from messages in $language', ({ changes, rating }) => {
+    const self = '<a class="user-username" href="/de/member/TestSelf">TestSelf</a>'
+    const messages = `
+      <div class="game-start-message-component"><strong>Neue Partie</strong> ${self} (1944) (10 min) ${changes}</div>
+      <div class="game-over-message-component"><strong>Partie beendet</strong> ${self} (1952) gewinnt (10 min Gewertet) ${rating} Spielstand ${self}</div>`
+    const dom = renderWithSettings(
+      chesscomPage('TestRival', 'TestSelf', 'TestSelf', [], messages),
+      'chesscom',
+      false,
+      true,
+    )
+    const { document } = dom.window
+    const text = (kind: string) =>
+      document.querySelector(`.game-${kind}-message-component`)?.textContent
+
+    expect(text('start')).toBe('Neue Partie TestSelf (10 min)')
+    expect(text('over')).toBe(
+      'Partie beendet TestSelf gewinnt (10 min Gewertet) Spielstand TestSelf',
+    )
+
+    dom.window.eval(scriptFor('chesscom', false, false))
+
+    expect(text('start')).toContain(changes)
+    expect(text('over')).toContain(rating.replace(/<\/?strong>/g, ''))
+  })
+
   it('removes opponent rating details and tags their name when the opponent is hidden', () => {
     const dom = render(page(), 'chesscom')
     const { document } = dom.window

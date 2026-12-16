@@ -92,6 +92,11 @@ const MARK_LINKS = `
           }
         }
 
+        const isNewRating = (node) =>
+          node instanceof Element &&
+          node.matches('.game-over-message-component strong') &&
+          /^\\d+$/.test(sourceText(node.firstChild))
+
         for (const message of document.querySelectorAll(messageSelector)) {
           const textNodes = []
           const walker = document.createTreeWalker(message, NodeFilter.SHOW_TEXT)
@@ -112,18 +117,9 @@ const MARK_LINKS = `
             const followsOpponent =
               previous instanceof Element &&
               previous.matches('a.user-username[${OPPONENT_LINK_MARKER}]')
-            const ratingResult =
-              ratingsHidden &&
-              message.matches('.game-over-message-component') &&
-              node.parentElement &&
-              node.parentElement.matches('strong') &&
-              node.parentElement.previousSibling &&
-              /Your new\\s+.*?\\s+rating is\\s*$/i.test(
-                sourceText(node.parentElement.previousSibling)
-              )
 
             writeText(node, (source) => {
-              if (ratingResult) {
+              if (ratingsHidden && isNewRating(node.parentElement)) {
                 return ''
               }
 
@@ -136,16 +132,15 @@ const MARK_LINKS = `
               }
 
               if (opponentHidden || ratingsHidden) {
-                value = value.replace(
-                  /\\s*win\\s+[+-]?\\d+\\s*\\/\\s*draw\\s+[+-]?\\d+\\s*\\/\\s*lose\\s+[+-]?\\d+/gi,
-                  ''
-                )
+                value = value.replace(/[^()/]*[+-]\\d+\\s*\\/[^()/]*[+-]\\d+\\s*\\/[^()/]*[+-]\\d+/g, '')
               }
 
-              if (ratingsHidden && message.matches('.game-over-message-component')) {
-                value = value
-                  .replace(/Your new\\s+.*?\\s+rating is\\s*/gi, '')
-                  .replace(/^\\s*\\([+-]\\d+\\)\\.?/, '')
+              if (ratingsHidden && isNewRating(node.nextSibling)) {
+                value = value.replace(/[^)]*$/, '')
+              }
+
+              if (ratingsHidden && isNewRating(previous)) {
+                value = value.replace(/^[^()]*\\([+-]\\d+\\)[^.。]*[.。]?/, '')
               }
 
               return value
