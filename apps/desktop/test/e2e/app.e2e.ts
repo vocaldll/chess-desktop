@@ -281,7 +281,7 @@ describe('Chess Desktop', () => {
     for (const [width, height] of [
       [1024, 720],
       [1280, 820],
-      [1920, 1080],
+      [1600, 1000],
     ]) {
       await browser.electron.execute(
         (electron, w, h) => {
