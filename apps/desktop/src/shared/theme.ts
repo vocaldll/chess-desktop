@@ -49,6 +49,7 @@ export interface Theme {
     lg: string
     xl: string
     '2xl': string
+    '3xl': string
   }
   fontWeights: { regular: string; medium: string; semibold: string; bold: string }
   motion: { transition: string }
@@ -109,6 +110,7 @@ export const slateTheme: Theme = {
     lg: '15px',
     xl: '18px',
     '2xl': '19px',
+    '3xl': '22px',
   },
   fontWeights: { regular: '400', medium: '500', semibold: '600', bold: '700' },
   motion: { transition: '120ms ease' },

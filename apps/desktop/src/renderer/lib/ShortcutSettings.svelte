@@ -19,9 +19,28 @@
     index: number
   }
 
-  const shortcuts = $derived(settings.current.singleSite ? SINGLE_SITE_SHORTCUTS : SHORTCUTS)
+  interface Props {
+    matches: (...fields: string[]) => boolean
+    searching: boolean
+  }
+
+  let { matches, searching }: Props = $props()
+
+  const category = 'Keyboard shortcuts'
+  const shortcuts = $derived(
+    (settings.current.singleSite ? SINGLE_SITE_SHORTCUTS : SHORTCUTS).filter((shortcut) => {
+      if (!searching) return true
+      const keys = shortcut.chords.map((_, index) => chordFor(shortcut, index)?.label ?? '')
+      return matches(category, shortcut.description, ...keys)
+    })
+  )
+  const showMessages = $derived(matches(category, 'Shortcut messages'))
   const hasShortcutOverrides = $derived(
     Object.keys(settings.current.shortcutOverrides).length > 0
+  )
+
+  const showReset = $derived(
+    hasShortcutOverrides && matches(category, 'Reset all shortcuts to their defaults')
   )
 
   let editingShortcut = $state<EditingShortcut | null>(null)
@@ -152,74 +171,84 @@
 
 <svelte:window onkeydowncapture={onKeydown} />
 
-<div class="toolbar">
-  <div class="messages" title="Show a brief message for shortcuts like mute and full screen">
-    Shortcut messages
-    <Toggle
-      label="Shortcut messages"
-      checked={settings.current.shortcutMessages}
-      onchange={(value) => settings.set('shortcutMessages', value)}
-    />
-  </div>
-  {#if hasShortcutOverrides}
-    <button
-      type="button"
-      class="button quiet"
-      title="Reset all shortcuts to their defaults"
-      onclick={resetAllShortcuts}
-    >Reset all</button>
-  {/if}
-</div>
-
-<div class="shortcuts">
-  {#each shortcuts as shortcut (shortcut.command)}
-    <div class="shortcut-row">
-      <div>
-        {shortcut.description}
-        {#if editingShortcut?.command === shortcut.command}
-          <div class="recording-hint">Esc cancel · Del remove</div>
+{#if showMessages || showReset || shortcuts.length}
+  <section>
+    {#if searching}<h3>{category}</h3>{/if}
+    {#if showMessages || showReset}
+      <div class="toolbar">
+        {#if showMessages}
+          <div class="messages" title="Show a brief message for shortcuts like mute and full screen">
+            Shortcut messages
+            <Toggle
+              label="Shortcut messages"
+              checked={settings.current.shortcutMessages}
+              onchange={(value) => settings.set('shortcutMessages', value)}
+            />
+          </div>
+        {/if}
+        {#if showReset}
+          <button
+            type="button"
+            class="button quiet"
+            title="Reset all shortcuts to their defaults"
+            onclick={resetAllShortcuts}
+          >Reset all</button>
         {/if}
       </div>
-      <div class="keys">
-        {#each shortcut.chords as _, index}
-          {@const chord = chordFor(shortcut, index)}
-          {#if index > 0}<span class="or">or</span>{/if}
+    {/if}
 
-          {#if shortcut.customizable === false}
-            <span title="This shortcut is fixed">
-              <Key label={chord?.label ?? 'None'} />
-            </span>
-          {:else}
-            <button
-              type="button"
-              class="shortcut-key"
-              class:editing-slot={isEditing(shortcut.command, index)}
-              title={`Edit ${shortcut.description.toLowerCase()} shortcut`}
-              aria-label={`Edit ${shortcut.description.toLowerCase()} shortcut ${index + 1}`}
-              onclick={() => beginEditing(shortcut.command, index)}
-            >
-              {#if isEditing(shortcut.command, index)}
-                <span class="recorder" aria-live="polite">
-                  {#if recordingError}
-                    <span class="error">{recordingError}</span>
-                  {:else}
-                    <span>
-                      Press keys<span class="waiting-dots" aria-hidden="true">
-                        <span>.</span><span>.</span><span>.</span>
-                      </span>
-                    </span>
-                  {/if}
+    <div class="shortcuts">
+      {#each shortcuts as shortcut (shortcut.command)}
+        <div class="shortcut-row">
+          <div>
+            {shortcut.description}
+            {#if editingShortcut?.command === shortcut.command}
+              <div class="recording-hint">Esc cancel · Del remove</div>
+            {/if}
+          </div>
+          <div class="keys">
+            {#each shortcut.chords as _, index}
+              {@const chord = chordFor(shortcut, index)}
+              {#if index > 0}<span class="or">or</span>{/if}
+
+              {#if shortcut.customizable === false}
+                <span title="This shortcut is fixed">
+                  <Key label={chord?.label ?? 'None'} />
                 </span>
               {:else}
-                <Key label={chord?.label ?? 'None'} />
+                <button
+                  type="button"
+                  class="shortcut-key"
+                  class:editing-slot={isEditing(shortcut.command, index)}
+                  title={`Edit ${shortcut.description.toLowerCase()} shortcut`}
+                  aria-label={`Edit ${shortcut.description.toLowerCase()} shortcut ${index + 1}`}
+                  onblur={stopEditing}
+                  onclick={() => beginEditing(shortcut.command, index)}
+                >
+                  {#if isEditing(shortcut.command, index)}
+                    <span class="recorder" aria-live="polite">
+                      {#if recordingError}
+                        <span class="error">{recordingError}</span>
+                      {:else}
+                        <span>
+                          Press keys<span class="waiting-dots" aria-hidden="true">
+                            <span>.</span><span>.</span><span>.</span>
+                          </span>
+                        </span>
+                      {/if}
+                    </span>
+                  {:else}
+                    <Key label={chord?.label ?? 'None'} />
+                  {/if}
+                </button>
               {/if}
-            </button>
-          {/if}
-        {/each}
-      </div>
+            {/each}
+          </div>
+        </div>
+      {/each}
     </div>
-  {/each}
-</div>
+  </section>
+{/if}
 
 <style>
   .toolbar,
@@ -228,27 +257,30 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--cd-space-3);
+    gap: 14px;
   }
 
   .toolbar {
-    min-height: 36px;
-    margin-bottom: var(--cd-space-3);
+    min-height: 40px;
   }
 
   .messages {
-    font-size: var(--cd-font-size-md);
+    font-size: var(--cd-font-size-base);
   }
 
   .shortcuts {
-    padding: 0 var(--cd-space-4);
+    padding: 0 18px;
     background: var(--cd-surface-raised);
     border-radius: var(--cd-radius-lg);
   }
 
+  .toolbar + .shortcuts {
+    margin-top: 14px;
+  }
+
   .shortcut-row {
-    min-height: 46px;
-    padding: var(--cd-space-2) 0;
+    min-height: 52px;
+    padding: 10px 0;
   }
 
   .shortcut-row + .shortcut-row {
@@ -262,6 +294,12 @@
     flex-wrap: wrap;
     min-width: 0;
     gap: var(--cd-space-1);
+  }
+
+  .keys :global(kbd) {
+    height: 22px;
+    padding: 0 7px;
+    font-size: var(--cd-font-size-sm);
   }
 
   .shortcut-key {
@@ -293,8 +331,8 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    min-height: 26px;
-    max-width: 112px;
+    min-height: 28px;
+    max-width: 126px;
     min-width: 0;
     padding: 4px 8px;
     border: 1px solid var(--cd-accent);
@@ -302,7 +340,7 @@
     background: var(--cd-surface-raised);
     box-shadow: 0 0 0 2px var(--cd-accent-soft);
     color: var(--cd-accent);
-    font-size: var(--cd-font-size-sm);
+    font-size: var(--cd-font-size-md);
     font-weight: var(--cd-font-weight-semibold);
     overflow-wrap: anywhere;
     text-align: center;
@@ -341,13 +379,13 @@
   .recording-hint {
     margin-top: 2px;
     color: var(--cd-text-subtle);
-    font-size: var(--cd-font-size-xs);
+    font-size: var(--cd-font-size-sm);
     font-weight: var(--cd-font-weight-regular);
     line-height: 16px;
   }
 
   .or {
-    font-size: var(--cd-font-size-sm);
+    font-size: var(--cd-font-size-md);
     color: var(--cd-text-subtle);
   }
 

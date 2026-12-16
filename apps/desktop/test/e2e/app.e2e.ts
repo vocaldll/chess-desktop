@@ -117,7 +117,15 @@ describe('Chess Desktop', () => {
     await expect(settingsDialog).not.toExist()
     await $('.titlebar [aria-label="Settings"]').click()
 
-    for (const name of ['General', 'Sites', 'Gameplay', 'Integrations', 'Privacy', 'About']) {
+    for (const name of [
+      'General',
+      'Sites',
+      'Gameplay',
+      'Integrations',
+      'Performance',
+      'Privacy',
+      'About',
+    ]) {
       await selectSettingsTab(name)
       const overflow = await browser.execute(() => {
         const pane = document.querySelector('[role="tabpanel"] .body')
@@ -132,13 +140,19 @@ describe('Chess Desktop', () => {
       if (overflow) throw new Error(`${name} does not fit the smallest window`)
     }
 
-    await selectSettingsTab('Sites')
-    await expect(settingsDialog.$('input[aria-label="Keep both sites loaded"]')).toBeSelected()
+    const search = settingsDialog.$('aria/Search settings')
+    await search.setValue('gpu')
+    await expect(settingsDialog.$('div=Hardware acceleration')).toBeDisplayed()
+    await browser.keys('Escape')
+    await expect(search).toHaveValue('')
+    await expect(settingsDialog.$('[role="tabpanel"] h2')).toHaveText('About')
+
     await selectSettingsTab('Privacy')
     await expect(
       settingsDialog.$('input[aria-label="Send anonymous crash reports"]'),
     ).toBeSelected()
-    await selectSettingsTab('General')
+    await selectSettingsTab('Performance')
+    await expect(settingsDialog.$('input[aria-label="Keep both sites loaded"]')).toBeSelected()
     const acceleration = settingsDialog.$('input[aria-label="Hardware acceleration"]')
     await expect(acceleration).toBeSelected()
     await acceleration.click()
@@ -249,6 +263,43 @@ describe('Chess Desktop', () => {
     await browser.refresh()
     await expect($('aria/Address')).toHaveValue('https://lichess.org/')
     await expect(welcome).not.toExist()
+  })
+
+  it('resizes Settings with the window and leaves room to dismiss it outside the panel', async () => {
+    await $('.titlebar [aria-label="Settings"]').click()
+    await selectSettingsTab('General')
+    for (const [width, height] of [
+      [1024, 720],
+      [1280, 820],
+      [1920, 1080],
+    ]) {
+      await browser.electron.execute(
+        (electron, w, h) => {
+          electron.BrowserWindow.getAllWindows()[0].setSize(w, h)
+        },
+        width,
+        height,
+      )
+      await browser.waitUntil(() =>
+        browser.execute((w, h) => innerWidth === w && innerHeight === h, width, height),
+      )
+      const layout = await browser.execute(() => {
+        const panel = document.querySelector<HTMLElement>('.panel')
+        const titlebar = document.querySelector<HTMLElement>('.titlebar')
+        const card = document.querySelector<HTMLElement>('[role="tabpanel"] .card')
+        if (!panel || !titlebar || !card) throw new Error('Missing settings layout')
+        return {
+          width: panel.offsetWidth / innerWidth,
+          height: panel.offsetHeight / (innerHeight - titlebar.offsetHeight),
+          card: card.offsetWidth,
+        }
+      })
+      expect(layout.width).toBeCloseTo(0.92)
+      expect(layout.height).toBeCloseTo(0.92)
+      expect(layout.card).toBeLessThanOrEqual(820)
+    }
+    await browser.action('pointer').move({ x: 10, y: 120 }).down().up().perform()
+    await expect($('[role="dialog"][aria-label="Settings"]')).not.toExist()
   })
 
   it('switches away from a disabled site and keeps it closed across reloads', async () => {

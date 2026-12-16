@@ -3,14 +3,17 @@
   import ChessKnight from '@lucide/svelte/icons/chess-knight'
   import Clock3 from '@lucide/svelte/icons/clock-3'
   import ExternalLink from '@lucide/svelte/icons/external-link'
+  import Gauge from '@lucide/svelte/icons/gauge'
   import Globe from '@lucide/svelte/icons/globe'
   import Info from '@lucide/svelte/icons/info'
   import Keyboard from '@lucide/svelte/icons/keyboard'
   import RotateCw from '@lucide/svelte/icons/rotate-cw'
+  import Search from '@lucide/svelte/icons/search'
   import ShieldCheck from '@lucide/svelte/icons/shield-check'
   import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal'
   import Trash2 from '@lucide/svelte/icons/trash-2'
   import X from '@lucide/svelte/icons/x'
+  import type { Snippet } from 'svelte'
   import type { Settings } from '$shared/settings'
   import { SITE_ORDER, SITES, type SiteId } from '$shared/sites'
   import icon from '../../../resources/icon.png'
@@ -42,6 +45,7 @@
     { name: 'Sites', icon: Globe },
     { name: 'Gameplay', icon: ChessKnight },
     { name: 'Integrations', icon: Blocks },
+    { name: 'Performance', icon: Gauge },
     { name: 'Privacy', icon: ShieldCheck },
     { name: 'Keyboard shortcuts', icon: Keyboard },
     { name: 'About', icon: Info }
@@ -49,7 +53,22 @@
 
   let selected = $state(0)
   const category = $derived(categories[selected].name)
-  const tabs: HTMLButtonElement[] = []
+  let search = $state<HTMLInputElement>()
+  let query = $state('')
+  const terms = $derived(query.trim().toLowerCase().split(/\s+/).filter(Boolean))
+  const searching = $derived(terms.length > 0)
+
+  function matches(...fields: string[]): boolean {
+    const text = fields.join(' ').toLowerCase()
+    return terms.every((term) => text.includes(term))
+  }
+
+  function clearSearch(): void {
+    query = ''
+    search?.focus()
+  }
+
+  let tabs = $state<HTMLButtonElement[]>([])
   let panel = $state<HTMLElement>()
 
   $effect(() => {
@@ -57,6 +76,7 @@
   })
 
   $effect(() => {
+    if (!open) query = ''
     if (open && !updates.info) void updates.loadInfo()
   })
 
@@ -79,13 +99,19 @@
       default:
         return
     }
+    query = ''
     event.preventDefault()
   }
 
   function onKeydown(event: KeyboardEvent): void {
     if (!panel) return
     if (event.key === 'Escape') {
-      onClose()
+      if (query) {
+        event.preventDefault()
+        clearSearch()
+      } else {
+        onClose()
+      }
     } else if (event.key === 'Tab') {
       trapFocus(event, panel)
     }
@@ -160,19 +186,219 @@
 
   const opponentBetaNotice =
     'Opponent detection is still being tested and some screens may still show their name.'
+
+  type Category = (typeof categories)[number]['name']
+
+  interface Preference {
+    key: SwitchKey
+    label: string
+    description: string
+    beta?: string
+    requiresBothSites?: boolean
+  }
+
+  type Item =
+    | Preference
+    | { label: string; description?: string; content: Snippet<[string]> }
+    | { label: string; site: SiteId }
+
+  interface Group {
+    category: Category
+    title?: string
+    items: Item[]
+    note?: string
+    development?: boolean
+  }
+
+  const sites = SITE_ORDER.map((site) => ({ site, label: SITES[site].name }))
+
+  const groups: Group[] = [
+    {
+      category: 'General',
+      title: 'Window',
+      items: [
+        {
+          key: 'alwaysOnTop',
+          label: 'Always on top',
+          description: 'Keep Chess Desktop above other windows.'
+        }
+      ]
+    },
+    {
+      category: 'General',
+      title: 'Notifications',
+      items: [
+        {
+          key: 'notificationsEnabled',
+          label: 'Game start notifications',
+          description: 'Get notified when a game starts in the background.'
+        },
+        {
+          key: 'moveNotifications',
+          label: 'Move notifications',
+          description: 'Get notified when it’s your turn.'
+        }
+      ]
+    },
+    {
+      category: 'Sites',
+      title: 'Enabled sites',
+      items: sites,
+      note: 'Turning off a site closes it without signing you out. Keep at least one site enabled.'
+    },
+    {
+      category: 'Gameplay',
+      title: 'Players and chat',
+      items: [
+        {
+          key: 'hideOpponent',
+          label: 'Hide opponent',
+          description: "Hide your opponent’s name, avatar and rating.",
+          beta: opponentBetaNotice
+        },
+        {
+          key: 'hideRatings',
+          label: 'Hide ratings',
+          description: "Hide both players’ ratings."
+        },
+        {
+          key: 'hideChat',
+          label: 'Hide chat',
+          description: 'Hide the chat during games.'
+        }
+      ]
+    },
+    {
+      category: 'Gameplay',
+      title: 'Board',
+      items: [
+        {
+          key: 'numberedArrows',
+          label: 'Number drawn arrows',
+          description: 'Number right-click arrows in the order you draw them.'
+        }
+      ]
+    },
+    {
+      category: 'Integrations',
+      items: [
+        {
+          key: 'reviewOnLichess',
+          label: 'Review on Lichess',
+          description: 'Offer to import finished Chess.com games publicly on Lichess for computer analysis.',
+          requiresBothSites: true
+        },
+        {
+          key: 'discordRpcEnabled',
+          label: 'Discord Rich Presence',
+          description: 'Show your active site and activity on your Discord profile.',
+          beta: discordBetaNotice
+        }
+      ]
+    },
+    {
+      category: 'Performance',
+      items: [
+        {
+          key: 'hardwareAcceleration',
+          label: 'Hardware acceleration',
+          description: 'Use the GPU for graphics. Requires a restart.'
+        },
+        {
+          key: 'keepSitesLoaded',
+          label: 'Keep both sites loaded',
+          description: 'Switch instantly. When off, the site you leave closes.',
+          requiresBothSites: true
+        }
+      ]
+    },
+    {
+      category: 'Privacy',
+      title: 'Crash reports',
+      items: [
+        {
+          key: 'anonymousErrorReporting',
+          label: 'Send anonymous crash reports',
+          description: 'Share technical errors without account, game or page data.'
+        }
+      ]
+    },
+    {
+      category: 'Privacy',
+      title: 'Clear site data',
+      items: sites,
+      note: 'This signs you out on this device. Your account and game history stay on the site.'
+    },
+    {
+      category: 'About',
+      items: [
+        { label: 'Chess Desktop', description: 'Version, check for updates', content: version },
+        {
+          key: 'automaticUpdates',
+          label: 'Automatic updates',
+          description: 'Download and install new versions in the background.'
+        },
+        { label: 'View on GitHub', content: repository }
+      ]
+    },
+    {
+      category: 'About',
+      title: 'Developer',
+      development: true,
+      items: [
+        { label: 'Simulate update', content: simulateUpdate },
+        { label: "Show what's new", content: showNotes },
+        { label: 'Replay introduction', content: replay }
+      ]
+    }
+  ]
+
+  const visibleGroups = $derived.by(() => {
+    const visible: Group[] = []
+    for (const group of groups) {
+      if (!searching && category !== group.category) continue
+      if (group.development && !updates.info?.development) continue
+
+      const items = group.items.filter((item) => {
+        if ('key' in item && item.requiresBothSites && singleSite) return false
+        const description = 'description' in item ? item.description : ''
+        return matches(group.category, group.title ?? '', item.label, description ?? '')
+      })
+      if (items.length) visible.push({ ...group, items })
+    }
+    return visible
+  })
 </script>
 
 <svelte:window onkeydown={onKeydown} />
 
-{#snippet siteLabel(site: SiteId)}
+{#snippet siteRow(site: SiteId, category: Category)}
   {@const Mark = marks[site]}
-  <div class="identity">
-    <Mark size={24} />
-    <div class="label">{SITES[site].name}</div>
+  <div class="row">
+    <div class="identity">
+      <Mark size={26} />
+      <div class="label">{SITES[site].name}</div>
+    </div>
+    {#if category === 'Sites'}
+      <Toggle
+        label={SITES[site].name}
+        checked={!singleSite || singleSite === site}
+        disabled={changingSite || singleSite === site}
+        onchange={(enabled) => toggleSite(site, enabled)}
+      />
+    {:else}
+      <button
+        type="button"
+        class="button"
+        aria-label={`Clear ${SITES[site].name} data`}
+        disabled={browser.clearing !== null}
+        onclick={() => askToClear(site)}
+      >{browser.clearing === site ? 'Clearing…' : 'Clear data'}</button>
+    {/if}
   </div>
 {/snippet}
 
-{#snippet preference(key: SwitchKey, label: string, description: string, beta?: string)}
+{#snippet preference({key, label, description, beta}: Preference)}
   <div class="row">
     <div>
       <div class="label">
@@ -191,6 +417,54 @@
   </div>
 {/snippet}
 
+{#snippet version(label: string)}
+  <div class="row">
+    <div class="identity">
+      <img src={icon} width="48" height="48" alt="" />
+      <div>
+        <div class="label">{label}</div>
+        {#if updates.info}
+          <div class="description">Version {updates.info.version}</div>
+        {/if}
+      </div>
+    </div>
+    <UpdateButton />
+  </div>
+{/snippet}
+
+{#snippet repository(label: string)}
+  <button type="button" class="action" onclick={() => window.api.links.openRepository()}>
+    <GitHubMark size={18} /> {label}
+    <ExternalLink size={16} />
+  </button>
+{/snippet}
+
+{#snippet simulateUpdate(label: string)}
+  <div class="row">
+    <div>
+      <div class="label">{label}</div>
+      <div class="description">Preview an update without installing it.</div>
+    </div>
+    <Toggle {label} checked={updates.simulating} onchange={(enabled) => updates.simulate(enabled)} />
+  </div>
+{/snippet}
+
+{#snippet showNotes(label: string)}
+  <button type="button" class="action" disabled={updates.loadingNotes}
+    onclick={async () => {
+      await updates.showNotes()
+      onClose()
+    }}>
+    <Info size={18} />{updates.loadingNotes ? 'Loading…' : label}
+  </button>
+{/snippet}
+
+{#snippet replay(label: string)}
+  <button type="button" class="action" onclick={() => onboarding.start(true)}>
+    <RotateCw size={18} />{label}
+  </button>
+{/snippet}
+
 {#if open}
   <div
     class="modal"
@@ -204,6 +478,21 @@
     <div class="panel" bind:this={panel}>
       <div class="sidebar">
         <h2>Settings</h2>
+        <div class="search">
+          <Search size={17} strokeWidth={1.8} />
+          <input
+            type="search"
+            aria-label="Search settings"
+            placeholder="Search settings"
+            bind:this={search}
+            bind:value={query}
+          />
+          {#if query}
+            <button type="button" class="close" aria-label="Clear search" onclick={clearSearch}>
+              <X size={16} />
+            </button>
+          {/if}
+        </div>
         <div role="tablist" aria-label="Settings categories" aria-orientation="vertical">
           {#each categories as item, index (item.name)}
             {@const Icon = item.icon}
@@ -212,13 +501,16 @@
               role="tab"
               id="settings-tab-{index}"
               aria-controls="settings-pane"
-              aria-selected={selected === index}
+              aria-selected={!searching && selected === index}
               tabindex={selected === index ? 0 : -1}
               bind:this={tabs[index]}
-              onclick={() => (selected = index)}
+              onclick={() => {
+                query = ''
+                selected = index
+              }}
               onkeydown={navigate}
             >
-              <Icon size={17} strokeWidth={1.8} />
+              <Icon size={19} strokeWidth={1.8} />
               {item.name}
               {#if item.name === 'About' && updates.info}
                 <span class="version" aria-hidden="true">v{updates.info.version}</span>
@@ -228,150 +520,45 @@
         </div>
       </div>
 
-      <div class="pane" role="tabpanel" id="settings-pane" aria-labelledby="settings-tab-{selected}">
+      <div
+        class="pane"
+        role="tabpanel"
+        id="settings-pane"
+        aria-labelledby={searching ? 'settings-heading' : `settings-tab-${selected}`}
+      >
         <header>
-          <h2>{category}</h2>
+          <h2 id="settings-heading">{searching ? 'Search results' : category}</h2>
           <button type="button" class="close" title="Close" aria-label="Close" onclick={onClose}>
-            <X size={18} strokeWidth={1.8} />
+            <X size={20} strokeWidth={1.8} />
           </button>
         </header>
 
-        {#key category}
+        {#key searching ? `search:${query}` : category}
           <div class="body">
-            {#if category === 'General'}
+            {#each visibleGroups as group}
               <section>
-                <h3>Window</h3>
-                <div class="card">
-                  {@render preference('alwaysOnTop', 'Always on top', 'Keep Chess Desktop above other windows.')}
-                  {@render preference('hardwareAcceleration', 'Hardware acceleration', 'Use the GPU for graphics. Requires a restart.')}
-                </div>
-              </section>
-              <section>
-                <h3>Notifications</h3>
-                <div class="card">
-                  {@render preference('notificationsEnabled', 'Game start notifications', 'Get notified when a game starts in the background.')}
-                  {@render preference('moveNotifications', 'Move notifications', 'Get notified when it’s your turn.')}
-                </div>
-              </section>
-            {:else if category === 'Sites'}
-              <section>
-                <h3>Enabled sites</h3>
-                <div class="card">
-                  {#each SITE_ORDER as site (site)}
-                    <div class="row">
-                      {@render siteLabel(site)}
-                      <Toggle
-                        label={SITES[site].name}
-                        checked={!singleSite || singleSite === site}
-                        disabled={changingSite || singleSite === site}
-                        onchange={(enabled) => toggleSite(site, enabled)}
-                      />
-                    </div>
-                  {/each}
-                </div>
-                <p>Turning off a site closes it without signing you out. Keep at least one site enabled.</p>
-              </section>
-              {#if !singleSite}
-                <section>
-                  <h3>Performance</h3>
-                  <div class="card">
-                    {@render preference('keepSitesLoaded', 'Keep both sites loaded', 'Switch instantly. When off, the site you leave closes.')}
-                  </div>
-                </section>
-              {/if}
-            {:else if category === 'Gameplay'}
-              <section>
-                <h3>Players and chat</h3>
-                <div class="card">
-                  {@render preference('hideOpponent', 'Hide opponent', "Hide your opponent’s name, avatar and rating.", opponentBetaNotice)}
-                  {@render preference('hideRatings', 'Hide ratings', "Hide both players’ ratings.")}
-                  {@render preference('hideChat', 'Hide chat', 'Hide the chat during games.')}
-                </div>
-              </section>
-              <section>
-                <h3>Board</h3>
-                <div class="card">
-                  {@render preference('numberedArrows', 'Number drawn arrows', 'Number right-click arrows in the order you draw them.')}
-                </div>
-              </section>
-            {:else if category === 'Integrations'}
-              <div class="card">
-                {#if !singleSite}
-                  {@render preference('reviewOnLichess', 'Review on Lichess', 'Offer to import finished Chess.com games publicly on Lichess for computer analysis.')}
+                {#if searching || group.title}
+                  <h3>{searching ? [group.category, group.title].filter(Boolean).join(' / ') : group.title}</h3>
                 {/if}
-                {@render preference('discordRpcEnabled', 'Discord Rich Presence', 'Show your active site and activity on your Discord profile.', discordBetaNotice)}
-              </div>
-            {:else if category === 'Privacy'}
-              <section>
-                <h3>Crash reports</h3>
                 <div class="card">
-                  {@render preference('anonymousErrorReporting', 'Send anonymous crash reports', 'Share technical errors without account, game or page data.')}
-                </div>
-              </section>
-              <section>
-                <h3>Clear site data</h3>
-                <div class="card">
-                  {#each SITE_ORDER as site (site)}
-                    <div class="row">
-                      {@render siteLabel(site)}
-                      <button
-                        type="button"
-                        class="button"
-                        aria-label={`Clear ${SITES[site].name} data`}
-                        disabled={browser.clearing !== null}
-                        onclick={() => askToClear(site)}
-                      >{browser.clearing === site ? 'Clearing…' : 'Clear data'}</button>
-                    </div>
+                  {#each group.items as item (item.label)}
+                    {#if 'site' in item}
+                      {@render siteRow(item.site, group.category)}
+                    {:else if 'key' in item}
+                      {@render preference(item)}
+                    {:else}
+                      {@render item.content(item.label)}
+                    {/if}
                   {/each}
                 </div>
-                <p>This signs you out on this device. Your account and game history stay on the site.</p>
+                {#if group.note}<p>{group.note}</p>{/if}
               </section>
-            {:else if category === 'Keyboard shortcuts'}
-              <ShortcutSettings />
-            {:else if category === 'About'}
-              <div class="card">
-                <div class="row">
-                  <div class="identity">
-                    <img src={icon} width="42" height="42" alt="" />
-                    <div>
-                      <div class="label">Chess Desktop</div>
-                      {#if updates.info}
-                        <div class="description">Version {updates.info.version}</div>
-                      {/if}
-                    </div>
-                  </div>
-                  <UpdateButton />
-                </div>
-                {@render preference('automaticUpdates', 'Automatic updates', 'Download and install new versions in the background.')}
-                <button type="button" class="action" onclick={() => window.api.links.openRepository()}>
-                  <GitHubMark size={16} /> View on GitHub
-                  <ExternalLink size={14} />
-                </button>
-              </div>
-              {#if updates.info?.development}
-                <section>
-                  <h3>Developer</h3>
-                  <div class="card">
-                    <div class="row">
-                      <div>
-                        <div class="label">Simulate update</div>
-                        <div class="description">Preview an update without installing it.</div>
-                      </div>
-                      <Toggle label="Simulate update" checked={updates.simulating} onchange={(enabled) => updates.simulate(enabled)} />
-                    </div>
-                    <button type="button" class="action" disabled={updates.loadingNotes}
-                      onclick={async () => {
-                        await updates.showNotes()
-                        onClose()
-                      }}>
-                      <Info size={16} />{updates.loadingNotes ? 'Loading…' : "Show what's new"}
-                    </button>
-                    <button type="button" class="action" onclick={() => onboarding.start(true)}>
-                      <RotateCw size={16} />Replay introduction
-                    </button>
-                  </div>
-                </section>
-              {/if}
+            {/each}
+            {#if searching || category === 'Keyboard shortcuts'}
+              <ShortcutSettings {matches} {searching} />
+            {/if}
+            {#if searching}
+              <p class="empty" role="status">No settings found. Try a different search.</p>
             {/if}
           </div>
         {/key}
@@ -434,9 +621,8 @@
     inset: var(--cd-overlay-top) 0 0;
     z-index: 2000;
     display: grid;
-    place-items: center;
-    grid-template-rows: minmax(0, 1fr);
-    padding: 16px 24px;
+    grid-template: 92% / 92%;
+    place-content: center;
   }
 
   .backdrop {
@@ -444,7 +630,7 @@
     inset: 0;
     border: 0;
     padding: 0;
-    background: var(--cd-scrim);
+    background: var(--cd-spotlight);
     cursor: default;
     animation: fade 140ms ease;
   }
@@ -452,10 +638,9 @@
   .panel {
     position: relative;
     display: grid;
-    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-columns: 260px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
-    width: min(800px, 100%);
-    height: min(510px, 100%);
+    font-size: var(--cd-font-size-lg);
     background: var(--cd-surface);
     border: 1px solid var(--cd-border-strong);
     border-radius: var(--cd-radius-xl);
@@ -474,13 +659,13 @@
   .sidebar {
     background: var(--cd-surface-raised);
     border-right: 1px solid var(--cd-border);
-    padding: 0 12px 12px;
+    padding: 0 14px 14px;
     overflow-y: auto;
   }
 
   h2 {
     margin: 0;
-    font-size: var(--cd-font-size-2xl);
+    font-size: var(--cd-font-size-3xl);
     font-weight: var(--cd-font-weight-semibold);
   }
 
@@ -488,11 +673,48 @@
   header {
     display: flex;
     align-items: center;
-    min-height: 72px;
+    min-height: 80px;
   }
 
   .sidebar h2 {
-    padding-left: 12px;
+    padding-left: 14px;
+  }
+
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 38px;
+    margin-bottom: 16px;
+    padding: 0 7px 0 13px;
+    border: 1px solid var(--cd-border-strong);
+    border-radius: var(--cd-radius-md);
+    background: var(--cd-surface);
+    color: var(--cd-text-muted);
+  }
+
+  .search:focus-within {
+    border-color: var(--cd-focus-ring);
+  }
+
+  .search input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--cd-text);
+    font: inherit;
+    font-size: var(--cd-font-size-base);
+  }
+
+  .search input::placeholder {
+    color: var(--cd-text-muted);
+  }
+
+  .search input::-webkit-search-cancel-button {
+    display: none;
   }
 
   [role="tablist"] {
@@ -505,8 +727,8 @@
   .action {
     display: flex;
     align-items: center;
-    gap: var(--cd-space-3);
-    padding: 0 12px;
+    gap: 14px;
+    padding: 0 14px;
     border: 0;
     border-radius: var(--cd-radius-md);
     background: transparent;
@@ -518,7 +740,7 @@
   }
 
   [role="tab"] {
-    min-height: 40px;
+    min-height: 44px;
     transition: none;
   }
 
@@ -528,15 +750,20 @@
 
   .version {
     margin-left: auto;
-    font-size: var(--cd-font-size-sm);
+    font-size: var(--cd-font-size-md);
     color: var(--cd-text-subtle);
   }
 
   .close {
     justify-content: center;
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
     padding: 0;
+  }
+
+  .search .close {
+    width: 24px;
+    height: 24px;
   }
 
   [role="tab"]:hover,
@@ -555,32 +782,39 @@
     outline-offset: 2px;
   }
 
+  .pane {
+    --content-inset: max(32px, (100% - 820px) / 2);
+  }
+
   header {
     justify-content: space-between;
-    padding: 0 20px 0 28px;
+    padding: 0 24px 0 var(--content-inset);
   }
 
   .body {
     overflow-y: auto;
-    padding: 0 28px 24px;
+    padding: 0 var(--content-inset) 28px;
     scrollbar-color: var(--cd-text-subtle) transparent;
     scrollbar-width: thin;
   }
 
-  section + section,
-  .card + section {
-    margin-top: var(--cd-space-5);
+  .body > :global(section + section) {
+    margin-top: 28px;
   }
 
-  h3 {
-    margin: 0 0 10px;
-    font-size: var(--cd-font-size-md);
+  .empty:not(:only-child) {
+    display: none;
+  }
+
+  .body :global(h3) {
+    margin: 0 0 12px;
+    font-size: var(--cd-font-size-base);
     font-weight: var(--cd-font-weight-semibold);
     color: var(--cd-text-muted);
   }
 
   .card {
-    padding: 0 var(--cd-space-4);
+    padding: 0 18px;
     background: var(--cd-surface-raised);
     border-radius: var(--cd-radius-lg);
   }
@@ -589,30 +823,35 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--cd-space-5);
-    min-height: 76px;
-    padding: 14px 0;
+    gap: 28px;
+    min-height: 84px;
+    padding: 16px 0;
   }
 
   .row + .row,
-  .action {
+  .action:where(:not(:first-child)) {
     border-top: 1px solid var(--cd-border);
   }
 
   .identity {
     display: flex;
     align-items: center;
-    gap: var(--cd-space-3);
+    gap: 14px;
   }
 
   .row .button {
     flex: none;
+    font-size: var(--cd-font-size-md);
+  }
+
+  .row :global(.update-check) {
     min-height: 32px;
+    font-size: var(--cd-font-size-md);
   }
 
   .action {
     width: 100%;
-    padding: 10px 0;
+    padding: 11px 0;
     border-radius: 0;
     color: var(--cd-text);
   }
@@ -636,13 +875,13 @@
   .beta {
     display: inline-flex;
     align-items: center;
-    height: 16px;
-    padding: 0 5px;
+    height: 18px;
+    padding: 0 6px;
     border: 1px solid color-mix(in srgb, var(--cd-brand) 45%, transparent);
     border-radius: var(--cd-radius-pill);
     background: color-mix(in srgb, var(--cd-brand) 12%, transparent);
     color: var(--cd-brand-hover);
-    font-size: var(--cd-font-size-2xs);
+    font-size: var(--cd-font-size-xs);
     font-weight: var(--cd-font-weight-bold);
     letter-spacing: 0.06em;
     line-height: 1;
@@ -652,13 +891,13 @@
   p,
   .description {
     margin: 4px 0 0;
-    font-size: var(--cd-font-size-md);
+    font-size: var(--cd-font-size-base);
     color: var(--cd-text-muted);
     line-height: 1.45;
   }
 
   p {
-    margin-top: var(--cd-space-3);
+    margin-top: 14px;
   }
 
   @keyframes fade {
@@ -681,7 +920,7 @@
     }
   }
 
-  @media (max-width: 720px) {
+  @media (max-width: 800px) {
     .panel {
       grid-template-columns: 1fr;
       grid-template-rows: auto minmax(0, 1fr);
