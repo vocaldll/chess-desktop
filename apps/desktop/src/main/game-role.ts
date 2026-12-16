@@ -50,7 +50,12 @@ function ownTurnScript(siteId: SiteId): string {
 }
 
 function buildGameInfo(siteId: SiteId): string {
-  const { gameMode, correspondence, anonymity } = getSiteAdapter(siteId)
+  const {
+    gameMode,
+    correspondence,
+    computerSeats = 'return null',
+    anonymity,
+  } = getSiteAdapter(siteId)
   const { seatPrefix, ratingSelectors, readSelf, readSeat } = anonymity
 
   return `(() => {
@@ -77,16 +82,16 @@ function buildGameInfo(siteId: SiteId): string {
   const bottom = player('bottom')
   const onTop = Boolean(self) && self === normalize(top.name)
   const onBottom = Boolean(self) && self === normalize(bottom.name)
-  const seated = onTop !== onBottom
-  const own = onTop ? top : bottom
-  const opponent = onTop ? bottom : top
+  const seats =
+    attempt(() => {${computerSeats}}, null) ??
+    (onTop === onBottom ? null : onTop ? { own: top, opponent: bottom } : { own: bottom, opponent: top })
 
   return {
     mode: attempt(() => {${gameMode}}, null),
     correspondence: attempt(() => {${correspondence}}, false),
-    ownRating: seated ? own.rating : null,
-    opponent: seated && opponent.name ? opponent.name : null,
-    opponentRating: seated ? opponent.rating : null
+    ownRating: seats?.own.rating ?? null,
+    opponent: seats?.opponent.name || null,
+    opponentRating: seats?.opponent.rating ?? null
   }
 })()`
 }

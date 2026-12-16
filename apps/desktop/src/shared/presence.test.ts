@@ -81,6 +81,10 @@ describe('presence descriptions', () => {
     ['chesscom', 'https://www.chess.com/game/live/123', 'playing', 'In a game'],
     ['chesscom', 'https://www.chess.com/game/live/123', 'spectating', 'Game review'],
     ['chesscom', 'https://www.chess.com/game/live/123', 'finished', 'Game review'],
+    ['chesscom', 'https://www.chess.com/play/computer', 'unknown', 'Looking for a game'],
+    ['chesscom', 'https://www.chess.com/play/computer', 'playing', 'Bot Game'],
+    ['chesscom', 'https://www.chess.com/play/coach', 'playing', 'Coach Game'],
+    ['chesscom', 'https://www.chess.com/play/computer', 'finished', 'Game review'],
     ['lichess', 'https://lichess.org/training', 'unknown', 'Puzzles'],
     ['lichess', 'https://lichess.org/training/daily', 'unknown', 'Daily Puzzle'],
     ['lichess', 'https://lichess.org/storm', 'unknown', 'Puzzle Storm'],
@@ -167,6 +171,24 @@ describe('game details', () => {
     [{ ...everything, hideOpponent: true }, 'Rapid 10+5 · 1520 Elo', null],
   ])('with %j shows %j and %j', (settings, details, state) => {
     expect(describeGame(settings)).toMatchObject({ details, state })
+  })
+
+  it.each([
+    ['Blitz 5+5', {}, 'Bot Blitz 5+5'],
+    ['Blitz 5+5', { discordGameMode: false }, 'Bot Game'],
+    [null, {}, 'Bot Game'],
+  ])('describes a bot game with mode %j and %j as %j', (mode, settings, details) => {
+    const presence = describePresence(
+      {
+        siteId: 'chesscom',
+        url: 'https://www.chess.com/play/computer',
+        role: 'playing',
+        game: { ...GAME, mode, ownRating: null, opponent: 'Grook', opponentRating: '300' },
+      },
+      { ...defaultSettings, ...everything, ...settings },
+      APP_STARTED_AT,
+    )
+    expect(presence).toMatchObject({ details, state: 'vs Grook (300)' })
   })
 
   it('keeps only the site and the timer when the activity is hidden', () => {

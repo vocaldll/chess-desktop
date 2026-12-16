@@ -156,8 +156,7 @@ const LICHESS_PLAYER_LABELS: Record<GameRole, string> = {
   unknown: PLAYING,
 }
 
-const SOLO_PLAY_LABELS: Record<GameRole, string> = {
-  playing: PLAYING,
+const SOLO_PLAY_LABELS: Record<Exclude<GameRole, 'playing'>, string> = {
   spectating: LOOKING,
   finished: REVIEWING,
   aborted: LOOKING,
@@ -165,35 +164,40 @@ const SOLO_PLAY_LABELS: Record<GameRole, string> = {
   unknown: LOOKING,
 }
 
-const CHESSCOM_SOLO_MODES = new Set(['computer', 'coach'])
+const CHESSCOM_SOLO_OPPONENTS = new Map([
+  ['computer', 'Bot'],
+  ['coach', 'Coach'],
+])
 
 function chesscomGameLabels(second: string | undefined): Record<GameRole, string> {
   const ongoing = CHESSCOM_GAME_ID.test(second ?? '') || second === 'daily'
   return ongoing ? LIVE_GAME_LABELS : ARCHIVED_GAME_LABELS
 }
 
-function isChesscomSoloPlayURL(segments: string[]): boolean {
-  const [first, second] = segments
-  return first === 'play' && CHESSCOM_SOLO_MODES.has(second ?? '')
+function chesscomSoloOpponent([first, second]: string[]): string | undefined {
+  return first === 'play' ? CHESSCOM_SOLO_OPPONENTS.get(second ?? '') : undefined
 }
 
-function chesscomPlayActivity(
-  second: string | undefined,
-  third: string | undefined,
-  role: GameRole,
-): string {
-  if (CHESSCOM_SOLO_MODES.has(second ?? '')) {
-    return SOLO_PLAY_LABELS[role]
+function isChesscomSoloPlayURL(segments: string[]): boolean {
+  return chesscomSoloOpponent(segments) !== undefined
+}
+
+function chesscomPlayActivity(segments: string[], role: GameRole): string {
+  const third = segments[2]
+  const opponent = chesscomSoloOpponent(segments)
+
+  if (opponent) {
+    return role === 'playing' ? `${opponent} Game` : SOLO_PLAY_LABELS[role]
   }
 
   return third === 'watch' || third === 'tournaments' ? BROWSING : LOOKING
 }
 
 function chesscomActivity(segments: string[], role: GameRole): string {
-  const [first, second, third] = segments
+  const [first, second] = segments
 
   if (first === 'play') {
-    return chesscomPlayActivity(second, third, role)
+    return chesscomPlayActivity(segments, role)
   }
 
   if (first === 'puzzles') {
@@ -314,6 +318,12 @@ export function sharesOwnRating({
   return discordActivity && discordOwnRating && !hideRatings
 }
 
+function describeMode(siteId: SiteId, url: string, mode: string): string {
+  const opponent =
+    siteId === 'chesscom' ? chesscomSoloOpponent(pathSegments(siteId, url)) : undefined
+  return opponent ? `${opponent} ${mode}` : mode
+}
+
 function describeOpponent(game: CurrentGame, settings: PresenceSettings): string | null {
   if (settings.hideOpponent) {
     return null
@@ -349,7 +359,7 @@ export function describePresence(
 ): Presence {
   const { name } = SITES[siteId]
   const activity = describeActivity(siteId, url, role)
-  const mode = settings.discordGameMode && game?.mode
+  const mode = settings.discordGameMode && game?.mode && describeMode(siteId, url, game.mode)
   const ownRating = sharesOwnRating(settings) && (game ? game.ownRating : puzzleRating)
 
   return {

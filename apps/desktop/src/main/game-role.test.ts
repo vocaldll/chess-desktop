@@ -149,9 +149,10 @@ describe('combined game probing', () => {
 })
 
 describe('game details probing', () => {
-  async function gameInfo(siteId: SiteId, html: string, setup = '') {
+  async function gameInfo(siteId: SiteId, html: string, setup = '', url?: string) {
     const { window } = new JSDOM(`<!doctype html><html>${html}</html>`, {
       runScripts: 'outside-only',
+      url,
     })
     window.eval(setup)
     const executeJavaScript = async (script: string) => window.eval(script)
@@ -199,6 +200,45 @@ describe('game details probing', () => {
       opponent: 'SomePlayer',
       opponentRating: '1520',
     })
+  })
+
+  function computerGame(url: string, side: number | null, headers: Record<string, string>) {
+    const setup = `document.querySelector('wc-chess-board').game = {
+      timeControl: { get: () => null, getType: () => 'blitz' },
+      getPlayingAs: () => ${side},
+      getHeaders: () => (${JSON.stringify(headers)})
+    }`
+    return gameInfo('chesscom', '<body><wc-chess-board></wc-chess-board></body>', setup, url)
+  }
+
+  it.each([
+    [
+      'https://www.chess.com/play/computer',
+      1,
+      { White: 'null', WhiteElo: 'null', Black: 'Grook', BlackElo: '300' },
+      { ownRating: null, opponent: 'Grook', opponentRating: '300' },
+    ],
+    [
+      'https://www.chess.com/play/coach',
+      2,
+      { White: 'Coach David', WhiteElo: '100', Black: 'TestSelf', BlackElo: '1520' },
+      { ownRating: '1520', opponent: 'Coach David', opponentRating: '100' },
+    ],
+  ])('reads the computer opponent at %s', async (url, side, headers, players) => {
+    expect(await computerGame(url, side, headers)).toEqual({
+      mode: null,
+      correspondence: false,
+      ...players,
+    })
+  })
+
+  it('names no computer opponent before a side is chosen or outside computer games', async () => {
+    const headers = { White: 'null', WhiteElo: 'null', Black: 'Coach David', BlackElo: '100' }
+    const nobody = { ownRating: null, opponent: null, opponentRating: null }
+    expect(await computerGame('https://www.chess.com/play/coach', null, headers)).toMatchObject(
+      nobody,
+    )
+    expect(await computerGame('https://www.chess.com/game/123', 1, headers)).toMatchObject(nobody)
   })
 
   it('reads both players from a Lichess game', async () => {

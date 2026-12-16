@@ -204,6 +204,24 @@ const CORRESPONDENCE = `
       return game?.timeControl?.getType() === 'daily'
 `
 
+const COMPUTER_SEATS = `
+      if (!location.pathname.startsWith('/play/')) return null
+
+      const game = document.querySelector('wc-chess-board').game
+      const side = game.getPlayingAs()
+      if (!side) return null
+
+      const headers = game.getHeaders()
+      const seat = (color) => ({
+        name: headers[color],
+        rating: String(headers[color + 'Elo']).match(/^\\d+$/)?.[0] ?? null
+      })
+      const white = seat('White')
+      const black = seat('Black')
+
+      return side === 1 ? { own: white, opponent: black } : { own: black, opponent: white }
+`
+
 export const chessComAdapter: SiteAdapter = {
   chatHiddenCss:
     '.resizable-chat-area-component, [data-tab="GameViewTab.Chat"] { display: none !important; }',
@@ -218,6 +236,7 @@ export const chessComAdapter: SiteAdapter = {
   ownTurn: OWN_TURN,
   gameMode: GAME_MODE,
   correspondence: CORRESPONDENCE,
+  computerSeats: COMPUTER_SEATS,
   puzzleRating: '.user-rating-animated-rating',
   anonymity: {
     seatPrefix: '.player-',
