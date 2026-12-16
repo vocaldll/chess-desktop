@@ -51,6 +51,8 @@
 
   $effect(() =>
     window.api.shortcuts.onCommand((command) => {
+      if (overlays.open) return
+
       if (command === 'reload') {
         browser.reload()
       } else if (command === 'back') {
