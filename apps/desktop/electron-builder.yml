@@ -12,6 +12,12 @@ files:
   # The build bundles every dependency into out.
   - '!node_modules/**/*'
 
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+
 win:
   artifactName: Chess-Desktop-Setup.${ext}
   target:
