@@ -44,6 +44,9 @@ linux:
   category: Game
   synopsis: Desktop client for Chess.com and Lichess
   artifactName: Chess-Desktop-${arch}.${ext}
+  extraFiles:
+    - from: resources/app.chessdesktop.client.metainfo.xml
+      to: usr/share/metainfo/app.chessdesktop.client.metainfo.xml
   target:
     - target: AppImage
       arch:
