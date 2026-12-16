@@ -40,9 +40,8 @@ describe('main error reporting', () => {
     expect(options).toMatchObject({
       environment: 'production',
       release: 'chess-desktop@1.2.3',
-      sendDefaultPii: false,
+      dataCollection: { userInfo: false },
       sendClientReports: false,
-      enableLogs: false,
       tracesSampleRate: 0,
       maxBreadcrumbs: 0,
       attachScreenshot: false,
