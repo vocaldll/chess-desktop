@@ -14,6 +14,7 @@
   import Trash2 from '@lucide/svelte/icons/trash-2'
   import X from '@lucide/svelte/icons/x'
   import type { Snippet } from 'svelte'
+  import type { GameAlert } from '$shared/ipc-channels'
   import type { Settings } from '$shared/settings'
   import { resolveShortcutChords, SHORTCUTS } from '$shared/shortcuts'
   import { SITE_ORDER, SITES, type SiteId } from '$shared/sites'
@@ -210,6 +211,7 @@
     description: string
     beta?: string
     requiresBothSites?: boolean
+    testAlert?: GameAlert
   }
 
   type Item =
@@ -246,14 +248,17 @@
         {
           key: 'notificationsEnabled',
           label: 'Game start notifications',
-          description: 'Get notified when a game starts in the background.'
+          description: 'Get notified when a game starts in the background.',
+          testAlert: 'start'
         },
         {
           key: 'moveNotifications',
           label: 'Move notifications',
-          description: 'Get notified when it’s your turn.'
+          description: 'Get notified when it’s your turn.',
+          testAlert: 'move'
         }
-      ]
+      ],
+      note: 'If a test doesn’t appear, check Do Not Disturb and your system’s notification settings.'
     },
     {
       category: 'Sites',
@@ -424,7 +429,7 @@
   </div>
 {/snippet}
 
-{#snippet preference({key, label, description, beta}: Preference)}
+{#snippet preference({key, label, description, beta, testAlert}: Preference)}
   <div class="row">
     <div>
       <div class="label">
@@ -435,11 +440,21 @@
       </div>
       <div class="description">{description}</div>
     </div>
-    <Toggle
-      {label}
-      checked={settings.current[key]}
-      onchange={(value) => key === 'hardwareAcceleration' ? setHardwareAcceleration(value) : settings.set(key, value)}
-    />
+    <div class="controls">
+      {#if testAlert}
+        <button
+          type="button"
+          class="button"
+          aria-label={`Test ${label.toLowerCase()}`}
+          onclick={() => window.api.notifications.test(testAlert)}
+        >Test</button>
+      {/if}
+      <Toggle
+        {label}
+        checked={settings.current[key]}
+        onchange={(value) => key === 'hardwareAcceleration' ? setHardwareAcceleration(value) : settings.set(key, value)}
+      />
+    </div>
   </div>
 {/snippet}
 
@@ -860,7 +875,8 @@
     border-top: 1px solid var(--cd-border);
   }
 
-  .identity {
+  .identity,
+  .controls {
     display: flex;
     align-items: center;
     gap: 14px;

@@ -1,8 +1,6 @@
 import { type BrowserWindow, Notification } from 'electron'
-import { IPC } from '../shared/ipc-channels'
+import { type GameAlert, IPC } from '../shared/ipc-channels'
 import { SITES, type SiteId } from '../shared/sites'
-
-export type GameAlert = 'start' | 'move'
 
 const TITLES: Record<GameAlert, string> = {
   start: 'Your game has started',
@@ -11,11 +9,12 @@ const TITLES: Record<GameAlert, string> = {
 
 let current: Notification | null = null
 
-export function showGameNotification(
+function notify(
   window: BrowserWindow,
   siteId: SiteId,
   alert: GameAlert,
   mode: string | null,
+  onOpen?: () => void,
 ): void {
   const { name } = SITES[siteId]
 
@@ -30,9 +29,28 @@ export function showGameNotification(
     if (window.isDestroyed()) return
     if (window.isMinimized()) window.restore()
     window.focus()
-    window.webContents.send(IPC.shortcuts.triggered, `switch-${siteId}`)
+    onOpen?.()
   })
   current.show()
+}
+
+export function showGameNotification(
+  window: BrowserWindow,
+  siteId: SiteId,
+  alert: GameAlert,
+  mode: string | null,
+): void {
+  notify(window, siteId, alert, mode, () =>
+    window.webContents.send(IPC.shortcuts.triggered, `switch-${siteId}`),
+  )
+}
+
+export function showTestNotification(
+  window: BrowserWindow,
+  siteId: SiteId,
+  alert: GameAlert,
+): void {
+  notify(window, siteId, alert, 'Blitz 5+3')
 }
 
 export function clearGameAlerts(window: BrowserWindow): void {

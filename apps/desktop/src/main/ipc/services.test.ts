@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   clearData: vi.fn(),
   importGameOnLichess: vi.fn(),
   rememberLichessReview: vi.fn(),
+  showTestNotification: vi.fn(),
 }))
 
 vi.mock('electron', () => ({
@@ -22,6 +23,7 @@ vi.mock('electron', () => ({
   },
 }))
 vi.mock('../audio', () => ({ applyVolume: mocks.applyVolume }))
+vi.mock('../game-alerts', () => ({ showTestNotification: mocks.showTestNotification }))
 vi.mock('../webview', () => ({ getSiteWebContents: mocks.getSiteWebContents }))
 vi.mock('../store', () => ({
   getSettings: mocks.getSettings,
@@ -36,6 +38,7 @@ import { defaultSettings } from '../../shared/settings'
 import { registerAudioIpc } from './audio'
 import { registerLichessReviewIpc } from './lichess-review'
 import { registerLinksIpc } from './links'
+import { registerNotificationsIpc } from './notifications'
 import { registerWebviewIpc } from './webview'
 
 type Handler = (...args: unknown[]) => unknown
@@ -63,6 +66,18 @@ describe('supporting IPC services', () => {
     registered(mocks.on, IPC.audio.setVolume)({}, 45)
 
     expect(mocks.applyVolume).toHaveBeenCalledWith(contents, 45)
+  })
+
+  it('tests only known notifications on the active site', () => {
+    const window = {} as never
+    mocks.getSettings.mockReturnValue({ ...defaultSettings, activeSite: 'lichess' })
+    registerNotificationsIpc(mocks, () => window)
+    const test = registered(mocks.on, IPC.notifications.test)
+
+    test({}, 'move')
+    test({}, 'unknown')
+
+    expect(mocks.showTestNotification).toHaveBeenCalledExactlyOnceWith(window, 'lichess', 'move')
   })
 
   it('returns the persisted site URLs', () => {

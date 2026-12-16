@@ -152,6 +152,22 @@ it('focuses search with the find shortcut and shows its current key', async () =
   expect([search.selectionStart, search.selectionEnd]).toEqual([0, 4])
 })
 
+it('tests notifications without turning them on', async () => {
+  const user = userEvent.setup()
+  const test = vi.fn()
+  const set = vi.fn()
+  settings.current = { ...defaultSettings, notificationsEnabled: false, moveNotifications: false }
+  stubApi({ notifications: { test }, settings: { set } })
+  render(SettingsModal, { open: true, onClose: vi.fn() })
+  await user.click(tab('General'))
+
+  await user.click(screen.getByRole('button', { name: 'Test game start notifications' }))
+  await user.click(screen.getByRole('button', { name: 'Test move notifications' }))
+
+  expect(test.mock.calls).toEqual([['start'], ['move']])
+  expect(set).not.toHaveBeenCalled()
+})
+
 it('stops recording on Escape or when leaving the shortcuts tab', async () => {
   const user = userEvent.setup()
   const onClose = vi.fn()
