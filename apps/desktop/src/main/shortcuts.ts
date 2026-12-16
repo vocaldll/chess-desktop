@@ -4,6 +4,7 @@ import {
   resolveShortcutChords,
   SHORTCUTS,
   type ShortcutAction,
+  SINGLE_SITE_SHORTCUTS,
   shortcutChordMatchesBinding,
 } from '../shared/shortcuts'
 import { isAppRenderer } from './ipc/renderer'
@@ -23,9 +24,10 @@ function matchCommand(input: Input): ShortcutAction | null {
     alt: input.alt,
     shift: input.shift,
   }
-  const { shortcutOverrides } = getSettings()
+  const { shortcutOverrides, singleSite } = getSettings()
+  const shortcuts = singleSite ? SINGLE_SITE_SHORTCUTS : SHORTCUTS
 
-  const shortcut = SHORTCUTS.find((candidate) =>
+  const shortcut = shortcuts.find((candidate) =>
     resolveShortcutChords(candidate, shortcutOverrides).some((chord) =>
       shortcutChordMatchesBinding(chord, binding),
     ),

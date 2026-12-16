@@ -8,11 +8,13 @@
     REVIEW_ON_LICHESS_FINISHED_CHANNEL,
     REVIEW_ON_LICHESS_STARTED_CHANNEL,
   } from '$shared/lichess-review'
+  import { canReviewOnLichess } from '$shared/settings'
   import { SITES, type SiteId } from '$shared/sites'
   import { browser } from './browser.svelte'
   import { lichessReview } from './lichess-review.svelte'
   import { notices } from './notices.svelte'
   import OffTheBoard from './OffTheBoard.svelte'
+  import { settings } from './settings.svelte'
   import type { FailedLoadEvent, GuestIpcMessageEvent, SiteWebviewElement } from './webview-element'
 
   const ABORTED_BY_USER = -3
@@ -30,6 +32,7 @@
   let problem = $state<Problem | null>(null)
 
   const site = $derived(SITES[siteId])
+  const reviewEnabled = $derived(canReviewOnLichess(settings.current))
   const resumeUrl = $derived(browser.rememberedUrl(siteId))
 
   $effect(() => {
@@ -105,7 +108,7 @@
   })
 
   $effect(() => {
-    if (!element || siteId !== 'chesscom') return
+    if (!element || siteId !== 'chesscom' || !reviewEnabled) return
 
     const webview = element as unknown as SiteWebviewElement
     let reading = false
@@ -115,7 +118,7 @@
       lichessReview.fail("Couldn't read this game from Chess.com. Try again.")
     }
     const onPageGone = () => {
-      if (reading) readFailed()
+      if (reading && reviewEnabled) readFailed()
     }
     const onGuestMessage = async (event: Event) => {
       const { channel, args: [payload] } = event as GuestIpcMessageEvent

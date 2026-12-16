@@ -1,5 +1,5 @@
 import { defaultSettings, type SettingKey, type Settings } from '$shared/settings'
-import type { SiteId } from '$shared/sites'
+import { SITE_ORDER, type SiteId } from '$shared/sites'
 import {
   initializeRendererErrorReporting,
   setRendererErrorReportingEnabled,
@@ -9,6 +9,10 @@ class SettingsStore {
   current = $state<Settings>({ ...defaultSettings })
   initialAcceleration = $state(defaultSettings.hardwareAcceleration)
   loaded = $state(false)
+
+  get enabledSites(): readonly SiteId[] {
+    return this.current.singleSite ? [this.current.singleSite] : SITE_ORDER
+  }
 
   async load(): Promise<void> {
     const [current, startupAcceleration] = await Promise.all([

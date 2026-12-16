@@ -321,3 +321,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
     customizable: false,
   },
 ]
+
+export const SINGLE_SITE_SHORTCUTS = SHORTCUTS.filter(
+  ({ command }) => command !== 'switch-chesscom' && command !== 'switch-lichess',
+)

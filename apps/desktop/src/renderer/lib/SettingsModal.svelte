@@ -14,6 +14,7 @@
     type Shortcut,
     type ShortcutAction,
     type ShortcutBinding,
+    SINGLE_SITE_SHORTCUTS,
     shortcutChordMatchesBinding
   } from '$shared/shortcuts'
   import { SITE_ORDER, SITES, type SiteId } from '$shared/sites'
@@ -60,6 +61,31 @@
 
   const marks = { chesscom: ChessComMark, lichess: LichessMark }
 
+  let disableDialog = $state<ConfirmationDialog>()
+  let siteToDisable = $state<SiteId>('chesscom')
+  let changingSite = $state(false)
+  const singleSite = $derived(settings.current.singleSite)
+
+  async function toggleSite(site: SiteId, enabled: boolean): Promise<void> {
+    changingSite = true
+    try {
+      if (enabled) {
+        await settings.set('singleSite', null)
+      } else if (await window.api.webview.isPlaying(site)) {
+        siteToDisable = site
+        disableDialog?.show()
+      } else {
+        await disableSite(site)
+      }
+    } finally {
+      changingSite = false
+    }
+  }
+
+  function disableSite(site: SiteId): Promise<void> {
+    return settings.set('singleSite', site === 'chesscom' ? 'lichess' : 'chesscom')
+  }
+
   let clearDialog = $state<ConfirmationDialog>()
   let siteToClear = $state<SiteId>('chesscom')
   let playingOnSite = $state(false)
@@ -87,8 +113,9 @@
     index: number
   }
 
-  const split = Math.ceil(SHORTCUTS.length / 2)
-  const shortcutColumns = [SHORTCUTS.slice(0, split), SHORTCUTS.slice(split)]
+  const shortcuts = $derived(singleSite ? SINGLE_SITE_SHORTCUTS : SHORTCUTS)
+  const split = $derived(Math.ceil(shortcuts.length / 2))
+  const shortcutColumns = $derived([shortcuts.slice(0, split), shortcuts.slice(split)])
 
   let showShortcuts = $state(false)
   let editingShortcut = $state<EditingShortcut | null>(null)
@@ -437,7 +464,9 @@
             <section>
               <h3>Performance</h3>
               <div class="card">
-                {@render preference('keepSitesLoaded', 'Keep both sites loaded', 'Switch instantly. When off, the site you leave closes.')}
+                {#if !singleSite}
+                  {@render preference('keepSitesLoaded', 'Keep both sites loaded', 'Switch instantly. When off, the site you leave closes.')}
+                {/if}
                 {@render preference('hardwareAcceleration', 'Hardware acceleration', 'Use the GPU for graphics. Requires a restart.')}
               </div>
             </section>
@@ -468,18 +497,42 @@
           </div>
           <div class="column">
             <section>
+              <h3>Sites</h3>
+              <div class="card">
+                <div class="row">
+                  {#each SITE_ORDER as site (site)}
+                    {@const Mark = marks[site]}
+                    <div class="site-option">
+                      <div class="label"><Mark size={16} />{SITES[site].name}</div>
+                      <Toggle
+                        label={SITES[site].name}
+                        checked={!singleSite || singleSite === site}
+                        disabled={changingSite || singleSite === site}
+                        onchange={(enabled) => toggleSite(site, enabled)}
+                      />
+                    </div>
+                  {/each}
+                </div>
+                {#if singleSite}
+                  <div class="description site-hint">At least one site must stay enabled.</div>
+                {/if}
+              </div>
+            </section>
+            <section>
               <h3>Gameplay</h3>
               <div class="card">
                 {@render preference('hideOpponent', 'Hide opponent', "Hide your opponent’s name, avatar and rating.", opponentBetaNotice)}
                 {@render preference('hideRatings', 'Hide ratings', "Hide both players’ ratings.")}
-                {@render preference('hideChat', 'Hide chat', 'Hide game chat on both sites.')}
+                {@render preference('hideChat', 'Hide chat', 'Hide game chat.')}
                 {@render preference('numberedArrows', 'Number drawn arrows', 'Show the order of right-click arrows on the board.')}
               </div>
             </section>
             <section>
               <h3>Integrations</h3>
               <div class="card">
-                {@render preference('reviewOnLichess', 'Review on Lichess', 'Offer a public import on finished Chess.com games.')}
+                {#if !singleSite}
+                  {@render preference('reviewOnLichess', 'Review on Lichess', 'Offer a public import on finished Chess.com games.')}
+                {/if}
                 {@render preference('discordRpcEnabled', 'Discord Rich Presence', 'Share your activity and site on Discord.', discordBetaNotice)}
               </div>
             </section>
@@ -523,6 +576,20 @@
     onRespond={restart}
   >
     {#snippet status()}<RotateCw size={15} strokeWidth={1.8} /> Hardware acceleration{/snippet}
+  </ConfirmationDialog>
+
+  <ConfirmationDialog
+    bind:this={disableDialog}
+    id="disable-site"
+    title={`Disable ${SITES[siteToDisable].name}?`}
+    description="This closes the site while you’re playing. The clock won’t stop, so you could lose on time. Your sign-in and saved data will be kept."
+    confirmLabel="Disable site"
+    cancelLabel="Cancel"
+    emphasizeCancel
+    danger
+    onRespond={(confirmed) => { if (confirmed) void disableSite(siteToDisable) }}
+  >
+    {#snippet status()}<Clock3 size={15} strokeWidth={1.8} /> Game in progress{/snippet}
   </ConfirmationDialog>
 
   <ConfirmationDialog
@@ -728,7 +795,7 @@
     border-top: 1px solid var(--cd-border);
   }
 
-  @media (max-height: 700px) {
+  @media (max-height: 800px) {
     .row {
       min-height: 45px;
       padding-block: 4px;
@@ -737,6 +804,22 @@
     section + section {
       margin-top: 8px;
     }
+  }
+
+  .site-option {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .site-option + .site-option {
+    border-left: 1px solid var(--cd-border);
+    padding-left: 12px;
+  }
+
+  .site-hint {
+    padding-bottom: 10px;
   }
 
   .sites {

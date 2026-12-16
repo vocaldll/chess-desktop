@@ -59,6 +59,20 @@ describe('Lichess reviews', () => {
     } as unknown as typeof window.api
   })
 
+  it('discards a late review and ignores new requests after disabling Lichess', async () => {
+    const [chesscom] = renderSites()
+    guestMessage(chesscom, 'review-on-lichess', pgn)
+    settings.current.singleSite = 'chesscom'
+    await tick()
+    await vi.waitFor(() => expect(webviewMethods.send).toHaveBeenCalled())
+
+    guestMessage(chesscom, 'review-on-lichess', pgn)
+    expect(start).toHaveBeenCalledOnce()
+    expect(settings.current.activeSite).toBe('chesscom')
+    expect(lichessReview.ready).toBeNull()
+    expect(webviewMethods.loadURL).not.toHaveBeenCalled()
+  })
+
   it('opens a finished import in the loaded Lichess page', async () => {
     activeGame.retainedSites = ['lichess']
     const [chesscom] = renderSites()

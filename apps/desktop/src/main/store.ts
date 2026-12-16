@@ -164,6 +164,7 @@ export function getSettings(): Settings {
 export function setSetting<K extends SettingKey>(key: K, value: Settings[K]): Settings {
   const state = read()
   state.settings[key] = value
+  state.settings.activeSite = state.settings.singleSite ?? state.settings.activeSite
   scheduleWrite()
   return { ...state.settings }
 }

@@ -23,7 +23,7 @@ class ActiveGame {
 
   async switchTo(siteId: SiteId): Promise<void> {
     const current = settings.current.activeSite
-    if (current === siteId) {
+    if (current === siteId || settings.current.singleSite) {
       return
     }
 

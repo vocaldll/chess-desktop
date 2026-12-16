@@ -86,6 +86,24 @@ describe('state store', () => {
     })
   })
 
+  it('activates the remaining site and preserves preferences and saved pages across restarts', async () => {
+    const store = await freshStore()
+    store.setLastSiteUrl('chesscom', 'https://www.chess.com/puzzles')
+    store.setSetting('reviewOnLichess', false)
+    expect(store.setSetting('singleSite', 'lichess').activeSite).toBe('lichess')
+    expect(store.setSetting('activeSite', 'chesscom').activeSite).toBe('lichess')
+    await store.flushState()
+
+    const reopened = await freshStore()
+    expect(reopened.getSettings()).toMatchObject({ activeSite: 'lichess', singleSite: 'lichess' })
+    expect(reopened.setSetting('singleSite', null)).toMatchObject({
+      activeSite: 'lichess',
+      reviewOnLichess: false,
+    })
+    expect(reopened.getLastSiteUrls().chesscom).toBe('https://www.chess.com/puzzles')
+    expect(reopened.setSetting('activeSite', 'chesscom').activeSite).toBe('chesscom')
+  })
+
   it('debounces rapid mutations and persists the latest state', async () => {
     const store = await freshStore()
 

@@ -117,6 +117,18 @@ describe('shortcut interception', () => {
     },
   )
 
+  it('leaves both site shortcuts available to the page in single-site mode', () => {
+    mocks.getSettings.mockReturnValue({ ...defaultSettings, singleSite: 'chesscom' })
+    const { renderer, send } = setup()
+    const event = { preventDefault: vi.fn() }
+
+    renderer.emit('before-input-event', event, input({ key: '1' }))
+    renderer.emit('before-input-event', event, input({ key: '2' }))
+
+    expect(event.preventDefault).not.toHaveBeenCalled()
+    expect(send).not.toHaveBeenCalled()
+  })
+
   it('toggles fullscreen locally and only exits when fullscreen', () => {
     const { renderer, send, window } = setup()
     const event = { preventDefault: vi.fn() }

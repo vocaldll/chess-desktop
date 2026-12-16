@@ -69,7 +69,12 @@ const electron = vi.hoisted(() => {
 
 vi.mock('electron', () => ({ BrowserWindow: electron.BrowserWindow }))
 
-import { exportHistoryGame, importGameOnLichess, submitLichessImport } from './lichess-import'
+import {
+  closeReviewWindows,
+  exportHistoryGame,
+  importGameOnLichess,
+  submitLichessImport,
+} from './lichess-import'
 
 function latestWindow(): InstanceType<typeof electron.BrowserWindow> {
   const window = electron.BrowserWindow.instances.at(-1)
@@ -182,6 +187,16 @@ describe('hidden Lichess import window', () => {
   beforeEach(() => {
     electron.BrowserWindow.instances.length = 0
     vi.useRealTimers()
+  })
+
+  it('closes a pending review before it submits the game', async () => {
+    const result = importGameOnLichess('[Event "Test"]')
+    const window = latestWindow()
+    closeReviewWindows()
+
+    await expect(result).rejects.toThrow('window closed')
+    expect(window.destroyed).toBe(true)
+    expect(window.webContents.executeJavaScript).not.toHaveBeenCalled()
   })
 
   it('submits the PGN and resolves after navigation to a game', async () => {

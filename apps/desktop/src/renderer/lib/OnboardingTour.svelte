@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { SITE_ORDER, SITES, type SiteId } from '$shared/sites'
+  import { SITES, type SiteId } from '$shared/sites'
   import ChessComMark from './marks/ChessComMark.svelte'
   import LichessMark from './marks/LichessMark.svelte'
   import { onboarding, STEPS } from './onboarding.svelte'
@@ -126,7 +126,7 @@
         <p>{onboarding.step.body}</p>
 
         <div class="choices">
-          {#each SITE_ORDER as id (id)}
+          {#each settings.enabledSites as id (id)}
             {@const Mark = marks[id]}
             <button type="button" class="choice" onclick={() => pick(id)}>
               <Mark size={40} />
@@ -190,8 +190,13 @@
         </svg>
 
         <div class="card" style="left: {geometry.cardLeft}px; top: {geometry.cardTop}px">
-          <h2>{step.title}</h2>
-          <p>{step.body}</p>
+          {#if step.id === 'switcher' && settings.current.singleSite}
+            <h2>Choose your sites</h2>
+            <p>Enable both sites in Settings to switch between them here.</p>
+          {:else}
+            <h2>{step.title}</h2>
+            <p>{step.body}</p>
+          {/if}
 
           <footer>
             <div class="dots">
@@ -328,7 +333,8 @@
 
   .choices {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     gap: var(--cd-space-3);
     margin: var(--cd-space-5) 0 var(--cd-space-3);
   }
