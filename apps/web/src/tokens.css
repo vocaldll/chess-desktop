@@ -1,5 +1,7 @@
 @theme {
   --color-canvas: #101114;
+  --color-backdrop-top: #141619;
+  --color-backdrop-bottom: #060607;
   --color-surface-2: #1a1b1f;
   --color-control: #25272c;
   --color-control-hover: #2e3036;

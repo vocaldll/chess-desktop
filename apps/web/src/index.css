@@ -12,7 +12,7 @@ html {
   scroll-padding-top: 32px;
 }
 body {
-  background: var(--color-canvas);
+  background: linear-gradient(160deg, var(--color-backdrop-top), var(--color-backdrop-bottom));
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
