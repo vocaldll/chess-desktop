@@ -120,13 +120,13 @@ describe('combined game probing', () => {
       '<title>Your turn</title><cg-board></cg-board><div class="rcontrols"><button class="resign"></button></div>',
       "window.i18n = { site: { yourTurn: 'Your turn' } }",
     )
-    expect(await result).toEqual({ role: 'playing', ownTurn: true })
+    expect(await result).toMatchObject({ role: 'playing', ownTurn: true })
     expect(executeJavaScript).toHaveBeenCalledOnce()
   })
 
   it('still reads the role when the turn cannot be read', async () => {
     const setup = "document.querySelector('wc-chess-board').game = {}"
-    expect(await probePage('chesscom', board, setup).result).toEqual({
+    expect(await probePage('chesscom', board, setup).result).toMatchObject({
       role: 'spectating',
       ownTurn: false,
     })
@@ -137,6 +137,97 @@ describe('combined game probing', () => {
     expect(await probeGame(webContents as never, 'chesscom')).toEqual({
       role: 'unknown',
       ownTurn: false,
+      info: null,
+    })
+  })
+})
+
+describe('game details probing', () => {
+  async function gameInfo(siteId: SiteId, html: string, setup = '') {
+    const { window } = new JSDOM(`<!doctype html><html>${html}</html>`, {
+      runScripts: 'outside-only',
+    })
+    window.eval(setup)
+    const executeJavaScript = async (script: string) => window.eval(script)
+    return (await probeGame({ executeJavaScript } as never, siteId)).info
+  }
+
+  function chesscomPage(self: string, top: string, bottom: string): string {
+    const player = (side: string, name: string, rating: string) =>
+      `<div class="player-${side}">
+        <div data-test-element="user-tagline-username">${name}</div>
+        <div class="cc-user-rating-white">${rating}</div>
+      </div>`
+    const nav = `<nav><a href="https://www.chess.com/member/${self}">${self}</a></nav>`
+    return `<body>${nav}${player('top', top, '(1480)')}${player('bottom', bottom, '(1520)')}<wc-chess-board></wc-chess-board></body>`
+  }
+
+  function chesscomGame(type: string, baseTime: number): string {
+    return `document.querySelector('wc-chess-board').game = {
+      timeControl: { get: () => ({ baseTime: ${baseTime}, increment: 5000 }), getType: () => '${type}' },
+      getHeaders: () => ({})
+    }`
+  }
+
+  function lichessPage(self: string, setup: string): string {
+    const player = (side: string, name: string, rating: string) =>
+      `<div class="ruser-${side}"><a class="user-link" href="/@/${name}"><span class="utitle">IM</span>${name}</a><rating>${rating}</rating></div>`
+    return `<body data-user="${self}"><div class="game__meta"><div class="setup">${setup}</div></div>${player('top', 'SomePlayer', '1480?')}${player('bottom', 'TestSelf', '1520')}</body>`
+  }
+
+  it('reads both players from a Chess.com game', async () => {
+    const page = chesscomPage('TestSelf', 'SomePlayer', 'TestSelf')
+    expect(await gameInfo('chesscom', page, chesscomGame('rapid', 600_000))).toEqual({
+      mode: 'Rapid 10+5',
+      correspondence: false,
+      ownRating: '1520',
+      opponent: 'SomePlayer',
+      opponentRating: '1480',
+    })
+  })
+
+  it('finds the player on a flipped board', async () => {
+    const page = chesscomPage('TestSelf', 'TestSelf', 'SomePlayer')
+    expect(await gameInfo('chesscom', page)).toMatchObject({
+      ownRating: '1480',
+      opponent: 'SomePlayer',
+      opponentRating: '1520',
+    })
+  })
+
+  it('reads both players from a Lichess game', async () => {
+    expect(await gameInfo('lichess', lichessPage('testself', '10+5 • Rated • Rapid'))).toEqual({
+      mode: 'Rapid 10+5',
+      correspondence: false,
+      ownRating: '1520',
+      opponent: 'SomePlayer',
+      opponentRating: '1480?',
+    })
+  })
+
+  it.each(['', 'SomeoneElse'])('names nobody when the player %j is not seated', async (self) => {
+    const nobody = { ownRating: null, opponent: null, opponentRating: null }
+    const game = chesscomPage(self, 'SomePlayer', 'TestSelf')
+    expect(await gameInfo('chesscom', game)).toMatchObject(nobody)
+    expect(await gameInfo('lichess', lichessPage(self, ''))).toMatchObject(nobody)
+  })
+
+  it.each([
+    ['10+5 • Rated • Rapid', false],
+    ['3 jours • Classée • Correspondance', true],
+    ['∞ • Casual • Correspondence', false],
+    ['', false],
+  ])('recognizes a Lichess correspondence game from %j', async (setup, correspondence) => {
+    expect(await gameInfo('lichess', lichessPage('testself', setup))).toMatchObject({
+      correspondence,
+    })
+  })
+
+  it('recognizes a Chess.com daily game and leaves out its clock', async () => {
+    const page = chesscomPage('TestSelf', 'SomePlayer', 'TestSelf')
+    expect(await gameInfo('chesscom', page, chesscomGame('daily', 259_200_000))).toMatchObject({
+      mode: 'Daily',
+      correspondence: true,
     })
   })
 })

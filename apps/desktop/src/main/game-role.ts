@@ -1,5 +1,5 @@
 import type { WebContents } from 'electron'
-import type { GameRole } from '../shared/presence'
+import type { GameInfo, GameRole } from '../shared/presence'
 import type { SiteId } from '../shared/sites'
 import { getSiteAdapter } from './site-adapters'
 
@@ -49,6 +49,53 @@ function ownTurnScript(siteId: SiteId): string {
   return `(() => {${getSiteAdapter(siteId).ownTurn}})()`
 }
 
+function buildGameInfo(siteId: SiteId): string {
+  const { gameMode, correspondence, anonymity } = getSiteAdapter(siteId)
+  const { seatPrefix, ratingSelectors, readSelf, readSeat } = anonymity
+
+  return `(() => {
+  const attempt = (read, fallback) => {
+    try {
+      return read()
+    } catch {
+      return fallback
+    }
+  }
+  const normalize = (name) => name.trim().toLowerCase()
+  const player = (side) => ({
+    name: attempt(() => {${readSeat}}, '').trim(),
+    rating: attempt(() => {
+      const selectors = ${JSON.stringify(ratingSelectors)}
+      const scoped = selectors.map((selector) => ${JSON.stringify(seatPrefix)} + side + ' ' + selector)
+      const text = document.querySelector(scoped.join(', '))?.textContent ?? ''
+      return text.match(/\\d{3,4}\\??/)?.[0] ?? null
+    }, null)
+  })
+
+  const self = normalize(attempt(() => {${readSelf}}, ''))
+  const top = player('top')
+  const bottom = player('bottom')
+  const onTop = Boolean(self) && self === normalize(top.name)
+  const onBottom = Boolean(self) && self === normalize(bottom.name)
+  const seated = onTop !== onBottom
+  const own = onTop ? top : bottom
+  const opponent = onTop ? bottom : top
+
+  return {
+    mode: attempt(() => {${gameMode}}, null),
+    correspondence: attempt(() => {${correspondence}}, false),
+    ownRating: seated ? own.rating : null,
+    opponent: seated && opponent.name ? opponent.name : null,
+    opponentRating: seated ? opponent.rating : null
+  }
+})()`
+}
+
+const GAME_INFO: Record<SiteId, string> = {
+  chesscom: buildGameInfo('chesscom'),
+  lichess: buildGameInfo('lichess'),
+}
+
 function toRole(result: ProbeResult): GameRole {
   if (result.player) {
     return 'playing'
@@ -84,20 +131,21 @@ export async function probeOwnTurn(contents: WebContents, siteId: SiteId): Promi
 export async function probeGame(
   contents: WebContents,
   siteId: SiteId,
-): Promise<{ role: GameRole; ownTurn: boolean }> {
+): Promise<{ role: GameRole; ownTurn: boolean; info: GameInfo | null }> {
   const script = `(() => {
   let ownTurn = false
   try {
     ownTurn = ${ownTurnScript(siteId)}
   } catch {}
-  return { ...${PROBES[siteId]}, ownTurn }
+  return { ...${PROBES[siteId]}, ownTurn, info: ${GAME_INFO[siteId]} }
 })()`
 
   try {
-    const result: ProbeResult & { ownTurn: boolean } = await contents.executeJavaScript(script)
-    return { role: toRole(result), ownTurn: result.ownTurn }
+    const result: ProbeResult & { ownTurn: boolean; info: GameInfo } =
+      await contents.executeJavaScript(script)
+    return { role: toRole(result), ownTurn: result.ownTurn, info: result.info }
   } catch {
-    return { role: 'unknown', ownTurn: false }
+    return { role: 'unknown', ownTurn: false, info: null }
   }
 }
 

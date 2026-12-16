@@ -17,9 +17,11 @@ Chess Desktop requests computer analysis when available. You can hide both butto
 
 ## Discord Rich Presence
 
-Discord Rich Presence is off by default. If you enable it in **Settings → Integrations**, Chess Desktop sends the active site's name, your activity (such as playing a game or solving puzzles), and a start time to the Discord desktop app. Discord can show this information on your profile according to your activity sharing settings.
+Discord Rich Presence is off by default. If you enable it in **Settings → Integrations**, Chess Desktop sends the active site's name, your activity (such as playing a game or solving puzzles), the mode and time control of your current game, and a start time to the Discord desktop app. You can turn off the game mode and the timer separately. Discord can show this information on your profile according to your activity sharing settings.
 
-Chess Desktop does not send Discord your chess username, opponent, moves, or game link.
+Your rating, your opponent's username, and your opponent's rating are each off by default and are sent only if you turn them on. While **Hide opponent** or **Hide ratings** is on, the details it hides are not sent to Discord either.
+
+Chess Desktop does not send Discord your chess username, moves, or game link.
 
 ## Anonymous crash reports
 

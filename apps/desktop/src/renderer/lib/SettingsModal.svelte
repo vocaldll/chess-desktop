@@ -17,7 +17,7 @@
   import X from '@lucide/svelte/icons/x'
   import type { Snippet } from 'svelte'
   import type { GameAlert } from '$shared/ipc-channels'
-  import type { Settings } from '$shared/settings'
+  import type { DiscordTimer, Settings } from '$shared/settings'
   import { resolveShortcutChords, SHORTCUTS } from '$shared/shortcuts'
   import { SITE_ORDER, SITES, type SiteId } from '$shared/sites'
   import icon from '../../../resources/icon.png'
@@ -30,6 +30,7 @@
   import { notices } from './notices.svelte'
   import { onboarding } from './onboarding.svelte'
   import { overlays, trapFocus } from './overlays.svelte'
+  import Segmented from './Segmented.svelte'
   import ShortcutSettings from './ShortcutSettings.svelte'
   import { settings } from './settings.svelte'
   import Toggle from './Toggle.svelte'
@@ -207,6 +208,14 @@
   const opponentBetaNotice =
     'Opponent detection is still being tested and some screens may still show their name.'
 
+  const PRIVACY_SWITCHES = { hideOpponent: 'Hide opponent', hideRatings: 'Hide ratings' } as const
+
+  const discordTimers: { value: DiscordTimer; label: string }[] = [
+    { value: 'app', label: 'App time' },
+    { value: 'game', label: 'Game time' },
+    { value: 'off', label: 'Off' }
+  ]
+
   type Category = (typeof categories)[number]['name']
 
   interface Preference {
@@ -215,12 +224,14 @@
     description: string
     beta?: string
     requiresBothSites?: boolean
+    requires?: SwitchKey
+    overriddenBy?: (keyof typeof PRIVACY_SWITCHES)[]
     notification?: { alert: GameAlert; sound: SwitchKey }
   }
 
   type Item =
     | Preference
-    | { label: string; description?: string; content: Snippet<[string]> }
+    | { label: string; description?: string; content: Snippet<[string, string]> }
     | { label: string; site: SiteId }
 
   interface Group {
@@ -276,13 +287,13 @@
       items: [
         {
           key: 'hideOpponent',
-          label: 'Hide opponent',
+          label: PRIVACY_SWITCHES.hideOpponent,
           description: "Hide your opponent’s name, avatar and rating.",
           beta: opponentBetaNotice
         },
         {
           key: 'hideRatings',
-          label: 'Hide ratings',
+          label: PRIVACY_SWITCHES.hideRatings,
           description: "Hide both players’ ratings."
         },
         {
@@ -311,12 +322,50 @@
           label: 'Review on Lichess',
           description: 'Offer to import finished Chess.com games publicly on Lichess for computer analysis.',
           requiresBothSites: true
-        },
+        }
+      ]
+    },
+    {
+      category: 'Integrations',
+      title: 'Discord',
+      items: [
         {
           key: 'discordRpcEnabled',
           label: 'Discord Rich Presence',
           description: 'Show your active site and activity on your Discord profile.',
           beta: discordBetaNotice
+        },
+        {
+          key: 'discordGameMode',
+          label: 'Game mode',
+          description: 'Show the mode and time control, such as Rapid 10+5.',
+          requires: 'discordRpcEnabled'
+        },
+        {
+          key: 'discordOwnRating',
+          label: 'Your rating',
+          description: 'Show your rating during games.',
+          requires: 'discordRpcEnabled',
+          overriddenBy: ['hideRatings']
+        },
+        {
+          key: 'discordOpponentName',
+          label: 'Opponent’s name',
+          description: 'Show who you’re playing against.',
+          requires: 'discordRpcEnabled',
+          overriddenBy: ['hideOpponent']
+        },
+        {
+          key: 'discordOpponentRating',
+          label: 'Opponent’s rating',
+          description: 'Show the rating of the player you’re facing.',
+          requires: 'discordRpcEnabled',
+          overriddenBy: ['hideOpponent', 'hideRatings']
+        },
+        {
+          label: 'Timer',
+          description: 'Game time applies to live games. Otherwise the timer shows app time.',
+          content: discordTimer
         }
       ]
     },
@@ -434,7 +483,24 @@
   </div>
 {/snippet}
 
-{#snippet preference({key, label, description, beta, notification}: Preference)}
+{#snippet discordTimer(label: string, description: string)}
+  <div class="row">
+    <div>
+      <div class="label">{label}</div>
+      <div class="description">{description}</div>
+    </div>
+    <Segmented
+      {label}
+      options={discordTimers}
+      value={settings.current.discordTimer}
+      disabled={!settings.current.discordRpcEnabled}
+      onchange={(value) => settings.set('discordTimer', value)}
+    />
+  </div>
+{/snippet}
+
+{#snippet preference({key, label, description, beta, notification, requires, overriddenBy}: Preference)}
+  {@const override = overriddenBy?.find((other) => settings.current[other])}
   <div class="row">
     <div>
       <div class="label">
@@ -443,7 +509,9 @@
           <span class="beta" role="note" title={beta} aria-label={`Beta: ${beta}`}>BETA</span>
         {/if}
       </div>
-      <div class="description">{description}</div>
+      <div class="description">
+        {override ? `Not shown while ${PRIVACY_SWITCHES[override]} is on.` : description}
+      </div>
     </div>
     <div class="controls">
       {#if notification}
@@ -469,7 +537,8 @@
       {/if}
       <Toggle
         {label}
-        checked={settings.current[key]}
+        checked={settings.current[key] && !override}
+        disabled={Boolean(override) || (requires !== undefined && !settings.current[requires])}
         onchange={(value) => key === 'hardwareAcceleration' ? setHardwareAcceleration(value) : settings.set(key, value)}
       />
     </div>
@@ -608,7 +677,7 @@
                     {:else if 'key' in item}
                       {@render preference(item)}
                     {:else}
-                      {@render item.content(item.label)}
+                      {@render item.content(item.label, item.description ?? '')}
                     {/if}
                   {/each}
                 </div>

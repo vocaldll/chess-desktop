@@ -195,8 +195,13 @@ const GAME_MODE = `
       return [
         game.getHeaders().Variant,
         type.charAt(0).toUpperCase() + type.slice(1),
-        increment ? base + '+' + increment : base
+        type === 'daily' ? '' : increment ? base + '+' + increment : base
       ].filter(Boolean).join(' ')
+`
+
+const CORRESPONDENCE = `
+      const game = document.querySelector('wc-chess-board')?.game
+      return game?.timeControl?.getType() === 'daily'
 `
 
 export const chessComAdapter: SiteAdapter = {
@@ -212,6 +217,7 @@ export const chessComAdapter: SiteAdapter = {
   },
   ownTurn: OWN_TURN,
   gameMode: GAME_MODE,
+  correspondence: CORRESPONDENCE,
   anonymity: {
     seatPrefix: '.player-',
     ratingSelectors: ['[class*="cc-user-rating"]', '.rating-score-component'],

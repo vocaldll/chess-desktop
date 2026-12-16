@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { describePresence, type GameRole, isPlayingGame, needsGameRole } from './presence'
+import {
+  type CurrentGame,
+  describePresence,
+  type GameRole,
+  isPlayingGame,
+  needsGameRole,
+  type PresenceSettings,
+} from './presence'
+import { defaultSettings } from './settings'
 import type { SiteId } from './sites'
+
+const APP_STARTED_AT = 1_000
 
 describe('game-role requirements', () => {
   it.each([
@@ -88,7 +98,11 @@ describe('presence descriptions', () => {
   ] as const)(
     'describes %s URL %s as %s',
     (siteId: SiteId, url: string, role: GameRole, expected: string) => {
-      const presence = describePresence({ siteId, url, role })
+      const presence = describePresence(
+        { siteId, url, role, game: null },
+        defaultSettings,
+        APP_STARTED_AT,
+      )
       expect(presence.details).toBe(expected)
       expect(presence.state).toBe(siteId === 'chesscom' ? 'Chess.com' : 'Lichess')
       expect(presence.assetKey).toBe(siteId)
@@ -97,10 +111,79 @@ describe('presence descriptions', () => {
 
   it('falls back to browsing for malformed and unknown routes', () => {
     const activity = (siteId: SiteId, url: string) =>
-      describePresence({ siteId, url, role: 'unknown' }).details
+      describePresence(
+        { siteId, url, role: 'unknown', game: null },
+        defaultSettings,
+        APP_STARTED_AT,
+      ).details
 
     expect(activity('chesscom', 'invalid')).toBe('Browsing')
     expect(activity('lichess', 'https://lichess.org/forum')).toBe('Browsing')
     expect(activity('lichess', 'https://lichess.org/abcdefgh')).toBe('Browsing')
+  })
+})
+
+describe('game details', () => {
+  const GAME: CurrentGame = {
+    mode: 'Rapid 10+5',
+    correspondence: false,
+    ownRating: '1520',
+    opponent: 'SomePlayer',
+    opponentRating: '1480',
+    startedAt: 2_000,
+  }
+  const everything: Partial<PresenceSettings> = {
+    discordOwnRating: true,
+    discordOpponentName: true,
+    discordOpponentRating: true,
+  }
+
+  function describeGame(settings: Partial<PresenceSettings>, game: Partial<CurrentGame> = {}) {
+    return describePresence(
+      {
+        siteId: 'chesscom',
+        url: 'https://www.chess.com/game/123',
+        role: 'playing',
+        game: { ...GAME, ...game },
+      },
+      { ...defaultSettings, ...settings },
+      APP_STARTED_AT,
+    )
+  }
+
+  it.each([
+    [{}, 'Playing Rapid 10+5', 'Chess.com'],
+    [{ discordGameMode: false }, 'Playing a game', 'Chess.com'],
+    [everything, 'Playing Rapid 10+5 · 1520 Elo', 'vs SomePlayer (1480)'],
+    [
+      { ...everything, discordGameMode: false },
+      'Playing a game · 1520 Elo',
+      'vs SomePlayer (1480)',
+    ],
+    [{ discordOpponentName: true }, 'Playing Rapid 10+5', 'vs SomePlayer'],
+    [{ discordOpponentRating: true }, 'Playing Rapid 10+5', 'vs 1480 Elo'],
+    [{ ...everything, hideRatings: true }, 'Playing Rapid 10+5', 'vs SomePlayer'],
+    [{ ...everything, hideOpponent: true }, 'Playing Rapid 10+5 · 1520 Elo', 'Chess.com'],
+  ])('with %j shows %j and %j', (settings, details, state) => {
+    expect(describeGame(settings)).toMatchObject({ details, state })
+  })
+
+  it('leaves out details that could not be read', () => {
+    const unread = { mode: null, ownRating: null, opponent: null, opponentRating: null }
+    expect(describeGame(everything, unread)).toMatchObject({
+      details: 'Playing a game',
+      state: 'Chess.com',
+    })
+    expect(describeGame(everything, { opponentRating: null }).state).toBe('vs SomePlayer')
+  })
+
+  it('counts from the game only while a live game is played', () => {
+    const start = (discordTimer: PresenceSettings['discordTimer'], correspondence = false) =>
+      describeGame({ discordTimer }, { correspondence }).startedAt
+
+    expect(start('app')).toBe(APP_STARTED_AT)
+    expect(start('game')).toBe(GAME.startedAt)
+    expect(start('game', true)).toBe(APP_STARTED_AT)
+    expect(start('off')).toBeNull()
   })
 })

@@ -45,6 +45,7 @@ export function applySetting(
         settings.hideOpponent,
         settings.hideRatings,
       )
+      applyPresenceSettings(settings)
       return
     case 'numberedArrows':
       applyNumberedArrows(contents, settings.activeSite, settings.numberedArrows)
@@ -59,6 +60,11 @@ export function applySetting(
       applyPresenceSettings(settings)
       return
     case 'discordRpcEnabled':
+    case 'discordGameMode':
+    case 'discordOwnRating':
+    case 'discordOpponentName':
+    case 'discordOpponentRating':
+    case 'discordTimer':
       applyPresenceSettings(settings)
       return
     case 'keepSitesLoaded':

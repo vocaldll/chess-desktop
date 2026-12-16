@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   probeGameRole: vi.fn(),
   probeOwnTurn: vi.fn(),
   probeGameMode: vi.fn(),
+  probeGameInfo: vi.fn(),
   showGameNotification: vi.fn(),
   clearGameAlerts: vi.fn(),
   updatePlayingState: vi.fn(),
@@ -42,11 +43,12 @@ vi.mock('./discord', () => ({
 }))
 vi.mock('./game-role', () => ({
   probeGame: async (...args: unknown[]) => {
-    const [role, ownTurn] = await Promise.all([
+    const [role, ownTurn, info] = await Promise.all([
       mocks.probeGameRole(...args),
       mocks.probeOwnTurn(...args),
+      mocks.probeGameInfo(...args),
     ])
-    return { role, ownTurn }
+    return { role, ownTurn, info }
   },
   probeGameRole: mocks.probeGameRole,
   probeOwnTurn: mocks.probeOwnTurn,
@@ -147,6 +149,7 @@ describe('webview event scoping', () => {
     mocks.probeGameRole.mockResolvedValue('unknown')
     mocks.probeOwnTurn.mockResolvedValue(false)
     mocks.probeGameMode.mockResolvedValue('Blitz 5+5')
+    mocks.probeGameInfo.mockResolvedValue(null)
   })
 
   it('reports only the major browser version, like Chrome', async () => {
@@ -400,6 +403,7 @@ describe('webview event scoping', () => {
         siteId: 'chesscom',
         url: contents.url,
         role: 'playing',
+        game: null,
       })
     })
     expect(mocks.updatePlayingState).toHaveBeenCalledWith(true)
@@ -436,6 +440,7 @@ describe('webview event scoping', () => {
         siteId: 'lichess',
         url: 'https://lichess.org/training',
         role: 'unknown',
+        game: null,
       })
 
       mocks.probeGameRole.mockResolvedValue('finished')
@@ -445,7 +450,40 @@ describe('webview event scoping', () => {
         siteId: 'chesscom',
         url: chesscom.url,
         role: 'finished',
+        game: null,
       })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('publishes game details as they load and times each game on the same page', async () => {
+    vi.useFakeTimers({ now: 1_000 })
+    try {
+      const contents = new FakeContents()
+      contents.url = 'https://www.chess.com/play/computer'
+      const loading = { mode: 'Rapid 10+5', opponent: null }
+      const loaded = { mode: 'Rapid 10+5', opponent: 'SomePlayer' }
+      const publishedGame = () => mocks.updatePresenceLocation.mock.lastCall?.[0].game
+      mocks.probeGameRole.mockResolvedValue('playing')
+      mocks.probeGameInfo.mockResolvedValue(loading)
+      await configure(contents)
+
+      contents.emit('did-navigate', {}, contents.url)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(publishedGame()).toEqual({ ...loading, startedAt: 1_000 })
+
+      mocks.probeGameInfo.mockResolvedValue(loaded)
+      await vi.advanceTimersByTimeAsync(3_000)
+      expect(publishedGame()).toEqual({ ...loaded, startedAt: 1_000 })
+
+      mocks.probeGameRole.mockResolvedValue('spectating')
+      await vi.advanceTimersByTimeAsync(6_000)
+      expect(publishedGame()).toBeNull()
+
+      mocks.probeGameRole.mockResolvedValue('playing')
+      await vi.advanceTimersByTimeAsync(3_000)
+      expect(publishedGame()).toEqual({ ...loaded, startedAt: 13_000 })
     } finally {
       vi.useRealTimers()
     }
@@ -605,6 +643,7 @@ describe('webview event scoping', () => {
       siteId: 'lichess',
       url: contents.url,
       role: 'reviewing',
+      game: null,
     })
     expect(mocks.probeGameRole).not.toHaveBeenCalled()
   })

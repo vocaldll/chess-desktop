@@ -5,12 +5,13 @@ import {
   type Presence,
   type PresenceLocation,
 } from '../../shared/presence'
-import type { Settings } from '../../shared/settings'
-import { DEFAULT_SITE, SITES, type SiteId } from '../../shared/sites'
+import { defaultSettings, type Settings } from '../../shared/settings'
+import { SITES, type SiteId } from '../../shared/sites'
 import { connect, type DiscordTransport } from './transport'
 
 const CLIENT_ID = '1534631869575073923'
 const RECONNECT_DELAY = 15_000
+const APP_STARTED_AT = Date.now()
 const MIN_UPDATE_INTERVAL = 4_000
 const BUTTONS = [{ label: 'Chess Desktop', url: 'https://chessdesktop.app' }]
 
@@ -20,8 +21,7 @@ let flushTimer: NodeJS.Timeout | null = null
 
 let enabled = false
 let ready = false
-let sessionStart: number | null = null
-let activeSite: SiteId = DEFAULT_SITE
+let settings = defaultSettings
 const locations = new Map<SiteId, PresenceLocation>()
 let lastSent = ''
 let lastSentAt = 0
@@ -37,7 +37,7 @@ function setActivity(presence: Presence | null): void {
             details: presence.details,
             state: presence.state,
             assets: { large_image: presence.assetKey, large_text: presence.assetText },
-            timestamps: { start: sessionStart ?? Date.now() },
+            timestamps: presence.startedAt ? { start: presence.startedAt } : undefined,
             buttons: BUTTONS,
           }
         : undefined,
@@ -46,15 +46,18 @@ function setActivity(presence: Presence | null): void {
 }
 
 function currentLocation(): PresenceLocation {
+  const { activeSite } = settings
   const visible = locations.get(activeSite) ?? {
     siteId: activeSite,
     url: SITES[activeSite].startUrl,
     role: 'unknown',
+    game: null,
   }
 
+  // A correspondence game can stay open for days, so it never outranks the visible site.
   return (
-    [visible, ...locations.values()].find(({ siteId, url, role }) =>
-      isPlayingGame(siteId, url, role),
+    [visible, ...locations.values()].find(
+      ({ siteId, url, role, game }) => isPlayingGame(siteId, url, role) && !game?.correspondence,
     ) ?? visible
   )
 }
@@ -64,7 +67,7 @@ function push(): void {
     return
   }
 
-  const presence = describePresence(currentLocation())
+  const presence = describePresence(currentLocation(), settings, APP_STARTED_AT)
   const serialized = JSON.stringify(presence)
 
   if (serialized === lastSent) {
@@ -109,7 +112,6 @@ function start(): void {
   transport = connect(CLIENT_ID, {
     onReady: () => {
       ready = true
-      sessionStart ??= Date.now()
       push()
     },
     onClose: () => {
@@ -142,13 +144,12 @@ function stop(): void {
   transport?.close()
   transport = null
   ready = false
-  sessionStart = null
   lastSent = ''
   lastSentAt = 0
 }
 
-export function applyPresenceSettings(settings: Settings): void {
-  activeSite = settings.activeSite
+export function applyPresenceSettings(next: Settings): void {
+  settings = next
 
   if (settings.discordRpcEnabled === enabled) {
     push()

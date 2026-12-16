@@ -1,18 +1,44 @@
+import type { Settings } from './settings'
 import { SITES, type SiteId } from './sites'
 
 export type GameRole = 'unknown' | 'playing' | 'spectating' | 'finished' | 'aborted' | 'reviewing'
+
+export interface GameInfo {
+  mode: string | null
+  correspondence: boolean
+  ownRating: string | null
+  opponent: string | null
+  opponentRating: string | null
+}
+
+export interface CurrentGame extends GameInfo {
+  startedAt: number
+}
 
 export interface PresenceLocation {
   siteId: SiteId
   url: string
   role: GameRole
+  game: CurrentGame | null
 }
+
+export type PresenceSettings = Pick<
+  Settings,
+  | 'discordGameMode'
+  | 'discordOwnRating'
+  | 'discordOpponentName'
+  | 'discordOpponentRating'
+  | 'discordTimer'
+  | 'hideOpponent'
+  | 'hideRatings'
+>
 
 export interface Presence {
   details: string
   state: string
   assetKey: string
   assetText: string
+  startedAt: number | null
 }
 
 const BROWSING = 'Browsing'
@@ -254,15 +280,53 @@ export function isPlayingGame(siteId: SiteId, url: string, role: GameRole = 'unk
   return (isChesscomGameURL(segments) || isChesscomSoloPlayURL(segments)) && role === 'playing'
 }
 
-export function describePresence({ siteId, url, role }: PresenceLocation): Presence {
+function describeOpponent(game: CurrentGame, settings: PresenceSettings): string | null {
+  if (settings.hideOpponent) {
+    return null
+  }
+
+  const name = settings.discordOpponentName ? game.opponent : null
+  const rating =
+    settings.discordOpponentRating && !settings.hideRatings ? game.opponentRating : null
+
+  if (name) {
+    return rating ? `vs ${name} (${rating})` : `vs ${name}`
+  }
+
+  return rating && `vs ${rating} Elo`
+}
+
+function presenceStart(
+  game: CurrentGame | null,
+  timer: PresenceSettings['discordTimer'],
+  appStartedAt: number,
+): number | null {
+  if (timer === 'off') {
+    return null
+  }
+
+  return timer === 'game' && game && !game.correspondence ? game.startedAt : appStartedAt
+}
+
+export function describePresence(
+  { siteId, url, role, game }: PresenceLocation,
+  settings: PresenceSettings,
+  appStartedAt: number,
+): Presence {
   const { name } = SITES[siteId]
   const segments = pathSegments(siteId, url)
+  const activity =
+    siteId === 'lichess' ? lichessActivity(segments, role) : chesscomActivity(segments, role)
+  const mode = settings.discordGameMode && game?.mode
+  const ownRating = settings.discordOwnRating && !settings.hideRatings && game?.ownRating
 
   return {
-    details:
-      siteId === 'lichess' ? lichessActivity(segments, role) : chesscomActivity(segments, role),
-    state: name,
+    details: [mode ? `Playing ${mode}` : activity, ownRating && `${ownRating} Elo`]
+      .filter(Boolean)
+      .join(' · '),
+    state: (game && describeOpponent(game, settings)) ?? name,
     assetKey: siteId,
     assetText: name,
+    startedAt: presenceStart(game, settings.discordTimer, appStartedAt),
   }
 }

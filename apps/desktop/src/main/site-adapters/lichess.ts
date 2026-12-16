@@ -71,6 +71,13 @@ const GAME_MODE = `
       return mode ? mode + ' ' + clock : null
 `
 
+// The labels are translated, but only clocks such as 10+5 contain a plus. Unlimited games show an infinity sign.
+const CORRESPONDENCE = `
+      const setup = document.querySelector('.game__meta .setup')?.textContent ?? ''
+      const clock = setup.split('•')[0].trim()
+      return clock !== '' && clock !== '∞' && !clock.includes('+')
+`
+
 export const lichessAdapter: SiteAdapter = {
   chatHiddenCss: '.mchat { display: none !important; }',
   gameRole: {
@@ -82,6 +89,7 @@ export const lichessAdapter: SiteAdapter = {
   },
   ownTurn: OWN_TURN,
   gameMode: GAME_MODE,
+  correspondence: CORRESPONDENCE,
   anonymity: {
     seatPrefix: '.ruser-',
     ratingSelectors: ['rating'],

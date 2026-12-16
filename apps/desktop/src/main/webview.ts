@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { app, type BrowserWindow, type WebContents } from 'electron'
 import { type GameAlert, IPC } from '../shared/ipc-channels'
-import { type GameRole, isPlayingGame, needsGameRole } from '../shared/presence'
+import { type CurrentGame, type GameRole, isPlayingGame, needsGameRole } from '../shared/presence'
 import { canReviewOnLichess } from '../shared/settings'
 import { isSiteURL, SITE_ORDER, SITES, type SiteId, signInProvider } from '../shared/sites'
 import { toZoomFactor } from '../shared/zoom'
@@ -33,6 +33,7 @@ interface TrackedGame {
   role: GameRole
   playing: boolean
   ownTurn: boolean
+  current: CurrentGame | null
   published: boolean
   probing: boolean
   nonPlayerStreak: number
@@ -157,6 +158,10 @@ function stopTracking(getWindow: GetWindow, siteId: SiteId): void {
   syncPlayingState(getWindow)
 }
 
+function publishPresence(siteId: SiteId, { url, role, playing, current }: TrackedGame): void {
+  updatePresenceLocation({ siteId, url, role, game: playing ? current : null })
+}
+
 function publishRole(
   getWindow: GetWindow,
   siteId: SiteId,
@@ -167,7 +172,7 @@ function publishRole(
   game.published = true
   game.playing = isPlayingGame(siteId, game.url, role)
   syncPlayingState(getWindow)
-  updatePresenceLocation({ siteId, url: game.url, role })
+  publishPresence(siteId, game)
 }
 
 async function refreshGame(getWindow: GetWindow, siteId: SiteId, game: TrackedGame): Promise<void> {
@@ -181,7 +186,7 @@ async function refreshGame(getWindow: GetWindow, siteId: SiteId, game: TrackedGa
   }
 
   game.probing = true
-  const { role, ownTurn } = await probeGame(contents, siteId)
+  const { role, ownTurn, info } = await probeGame(contents, siteId)
   game.probing = false
 
   if (trackedGames.get(siteId) !== game) {
@@ -190,6 +195,12 @@ async function refreshGame(getWindow: GetWindow, siteId: SiteId, game: TrackedGa
 
   const wasPlaying = game.playing
   const wasOwnTurn = game.ownTurn
+
+  if (role === 'playing' && info) {
+    const startedAt = (wasPlaying && game.current?.startedAt) || Date.now()
+    game.current = { ...info, startedAt }
+  }
+
   updateRole(getWindow, siteId, game, role)
 
   if (role === 'playing') {
@@ -227,6 +238,8 @@ function updateRole(getWindow: GetWindow, siteId: SiteId, game: TrackedGame, rol
 
   if (resolved !== game.role || !game.published) {
     publishRole(getWindow, siteId, game, resolved)
+  } else if (game.playing) {
+    publishPresence(siteId, game)
   }
 }
 
@@ -244,7 +257,12 @@ function trackSite(getWindow: GetWindow, siteId: SiteId, url: string): void {
 
   if (reviewing || !needsGameRole(siteId, url)) {
     stopTracking(getWindow, siteId)
-    updatePresenceLocation({ siteId, url, role: reviewing ? 'reviewing' : 'unknown' })
+    updatePresenceLocation({
+      siteId,
+      url,
+      role: reviewing ? 'reviewing' : 'unknown',
+      game: null,
+    })
     return
   }
 
@@ -261,6 +279,7 @@ function trackSite(getWindow: GetWindow, siteId: SiteId, url: string): void {
     role: 'unknown',
     playing: false,
     ownTurn: false,
+    current: null,
     published: false,
     probing: false,
     nonPlayerStreak: 0,

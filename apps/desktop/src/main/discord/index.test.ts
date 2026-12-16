@@ -20,6 +20,15 @@ interface Connection {
 
 const connections: Connection[] = []
 
+const RAPID_GAME = {
+  mode: 'Rapid 10+5',
+  correspondence: false,
+  ownRating: '1520',
+  opponent: 'SomePlayer',
+  opponentRating: '1480',
+  startedAt: 5_000,
+}
+
 async function freshPresence() {
   vi.resetModules()
   return import('./index')
@@ -83,11 +92,13 @@ describe('Discord Rich Presence lifecycle', () => {
       siteId: 'chesscom',
       url: 'https://www.chess.com/game/123',
       role: 'playing',
+      game: null,
     })
     presence.updatePresenceLocation({
       siteId: 'chesscom',
       url: 'https://www.chess.com/game/123',
       role: 'playing',
+      game: null,
     })
     expect(connections[0].send).not.toHaveBeenCalled()
 
@@ -101,6 +112,7 @@ describe('Discord Rich Presence lifecycle', () => {
       siteId: 'chesscom',
       url: 'https://www.chess.com/game/123',
       role: 'playing',
+      game: null,
     })
     await vi.advanceTimersByTimeAsync(4_000)
     expect(connections[0].send).toHaveBeenCalledOnce()
@@ -118,6 +130,7 @@ describe('Discord Rich Presence lifecycle', () => {
       siteId: 'lichess',
       url: 'https://lichess.org/Ab12Cd34',
       role: 'reviewing',
+      game: null,
     })
     presence.applyPresenceSettings({
       ...enabledSettings(),
@@ -146,17 +159,72 @@ describe('Discord Rich Presence lifecycle', () => {
       siteId: 'lichess',
       url: 'https://lichess.org/training',
       role: 'unknown',
+      game: null,
     })
-    presence.updatePresenceLocation({ ...game, role: 'playing' })
+    presence.updatePresenceLocation({ ...game, role: 'playing', game: null })
     expect(await published()).toMatchObject({ details: 'Playing a game', state: 'Chess.com' })
 
-    presence.updatePresenceLocation({ ...game, role: 'finished' })
+    presence.updatePresenceLocation({ ...game, role: 'finished', game: null })
     expect(await published()).toMatchObject({ details: 'Solving puzzles', state: 'Lichess' })
 
-    presence.updatePresenceLocation({ ...game, role: 'playing' })
+    presence.updatePresenceLocation({ ...game, role: 'playing', game: null })
     expect(await published()).toMatchObject({ details: 'Playing a game' })
     presence.clearPresenceLocation('chesscom')
     expect(await published()).toMatchObject({ details: 'Solving puzzles', state: 'Lichess' })
+
+    presence.shutdownPresence()
+  })
+
+  it('does not let a correspondence game replace the visible site', async () => {
+    const presence = await freshPresence()
+    presence.applyPresenceSettings({ ...enabledSettings(), activeSite: 'lichess' })
+    presence.updatePresenceLocation({
+      siteId: 'chesscom',
+      url: 'https://www.chess.com/game/daily/123',
+      role: 'playing',
+      game: { ...RAPID_GAME, mode: 'Daily', correspondence: true },
+    })
+    connections[0].handlers.onReady()
+
+    expect(connections[0].send.mock.lastCall?.[0].args.activity).toMatchObject({
+      details: 'Browsing',
+      state: 'Lichess',
+    })
+
+    presence.shutdownPresence()
+  })
+
+  it('updates the status as soon as a game detail or the timer changes', async () => {
+    const presence = await freshPresence()
+    const activity = () => connections[0].send.mock.lastCall?.[0].args.activity
+    presence.applyPresenceSettings(enabledSettings())
+    presence.updatePresenceLocation({
+      siteId: 'chesscom',
+      url: 'https://www.chess.com/game/123',
+      role: 'playing',
+      game: RAPID_GAME,
+    })
+    connections[0].handlers.onReady()
+    expect(activity()).toMatchObject({
+      details: 'Playing Rapid 10+5',
+      state: 'Chess.com',
+      timestamps: { start: 10_000 },
+    })
+
+    presence.applyPresenceSettings({
+      ...enabledSettings(),
+      discordOpponentName: true,
+      discordTimer: 'game',
+    })
+    await vi.advanceTimersByTimeAsync(4_000)
+    expect(activity()).toMatchObject({
+      state: 'vs SomePlayer',
+      timestamps: { start: RAPID_GAME.startedAt },
+    })
+
+    presence.applyPresenceSettings({ ...enabledSettings(), discordTimer: 'off' })
+    await vi.advanceTimersByTimeAsync(4_000)
+    expect(activity().timestamps).toBeUndefined()
 
     presence.shutdownPresence()
   })

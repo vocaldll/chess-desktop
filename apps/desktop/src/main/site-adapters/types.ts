@@ -32,5 +32,6 @@ export interface SiteAdapter {
   gameRole: GameRoleAdapter
   ownTurn: string
   gameMode: string
+  correspondence: string
   anonymity: AnonymityAdapter
 }

@@ -305,6 +305,44 @@ it('keeps a background game open until disabling its site is confirmed', async (
   expect(lichess).not.toBeChecked()
 })
 
+it('unlocks the Discord details and saves the chosen timer', async () => {
+  const user = userEvent.setup()
+  const set = vi.fn(async (key: string, value: unknown) => ({ ...settings.current, [key]: value }))
+  stubApi({ settings: { set } })
+  render(SettingsModal, { open: true, onClose: vi.fn() })
+  await user.click(tab('Integrations'))
+  const name = screen.getByRole('checkbox', { name: 'Opponent’s name' })
+  const gameTime = screen.getByRole('radio', { name: 'Game time' })
+  expect(name).toBeDisabled()
+  expect(gameTime).toBeDisabled()
+
+  await user.click(screen.getByRole('checkbox', { name: 'Discord Rich Presence' }))
+  await user.click(name)
+  expect(name).toBeChecked()
+  await user.click(gameTime)
+  expect(gameTime).toBeChecked()
+  expect(set).toHaveBeenLastCalledWith('discordTimer', 'game')
+})
+
+it('shows that hidden ratings and opponents stay off Discord', async () => {
+  const user = userEvent.setup()
+  settings.current = {
+    ...defaultSettings,
+    discordRpcEnabled: true,
+    discordOwnRating: true,
+    discordOpponentName: true,
+    hideRatings: true,
+  }
+  render(SettingsModal, { open: true, onClose: vi.fn() })
+  await user.click(tab('Integrations'))
+
+  const rating = screen.getByRole('checkbox', { name: 'Your rating' })
+  expect(rating).toBeDisabled()
+  expect(rating).not.toBeChecked()
+  expect(screen.getAllByText('Not shown while Hide ratings is on.')).toHaveLength(2)
+  expect(screen.getByRole('checkbox', { name: 'Opponent’s name' })).toBeChecked()
+})
+
 it('keeps shortcut messages with the keyboard shortcuts', async () => {
   const user = userEvent.setup()
   const set = vi.fn(async (key: string, value: boolean) => ({ ...defaultSettings, [key]: value }))
