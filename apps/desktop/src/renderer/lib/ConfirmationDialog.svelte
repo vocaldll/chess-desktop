@@ -216,6 +216,10 @@
     letter-spacing: -0.02em;
   }
 
+  .large h2 {
+    font-size: var(--cd-font-size-3xl);
+  }
+
   p {
     margin: 0;
     color: var(--cd-text-muted);

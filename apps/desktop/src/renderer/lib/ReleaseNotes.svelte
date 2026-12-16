@@ -55,12 +55,14 @@
 <style>
   .notes {
     min-height: 0;
+    margin: var(--cd-space-3) calc(-1 * var(--cd-space-5)) calc(-1 * var(--cd-space-5));
+    padding: var(--cd-space-5);
+    border-top: 1px solid var(--cd-border);
     overflow: auto;
     overflow-wrap: anywhere;
     color: var(--cd-text-muted);
     line-height: 1.5;
     scrollbar-width: thin;
-    padding-right: 8px;
   }
 
   .notes :global(a) {
