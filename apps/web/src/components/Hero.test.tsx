@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/preact'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { downloadLinuxArm64, downloadLinuxX64, downloadWindows, repository } from '../site'
@@ -11,6 +11,13 @@ vi.mock('../useGitHubStars', async (importOriginal) => ({
   useGitHubStars: mocks.useGitHubStars,
 }))
 
+function downloadMenu() {
+  return {
+    trigger: screen.getByText('Download Chess Desktop'),
+    windowsLink: screen.getByLabelText('Download for Windows'),
+  }
+}
+
 describe('Hero', () => {
   beforeEach(() => {
     mocks.useGitHubStars.mockReturnValue(null)
@@ -19,11 +26,11 @@ describe('Hero', () => {
   it('links to the current release downloads and source repository', async () => {
     const user = userEvent.setup()
     render(<Hero />)
+    const { trigger, windowsLink } = downloadMenu()
 
-    expect(screen.queryByRole('link', { name: 'Download for Windows' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Download for Linux x64' })).not.toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Download Chess Desktop' }))
+    expect(windowsLink).not.toBeVisible()
+    await user.click(trigger)
+    expect(windowsLink).toBeVisible()
 
     expect(screen.getByRole('link', { name: 'Download for Windows' })).toHaveAttribute(
       'href',
@@ -44,9 +51,7 @@ describe('Hero', () => {
   it('keeps the call to action out of search result snippets', () => {
     render(<Hero />)
 
-    expect(
-      screen.getByRole('button', { name: 'Download Chess Desktop' }).closest('[data-nosnippet]'),
-    ).not.toBeNull()
+    expect(downloadMenu().trigger.closest('[data-nosnippet]')).not.toBeNull()
     expect(
       screen.getByRole('link', { name: /View on GitHub/ }).closest('[data-nosnippet]'),
     ).not.toBeNull()
@@ -55,28 +60,37 @@ describe('Hero', () => {
   it('closes the download options with Escape and restores focus', async () => {
     const user = userEvent.setup()
     render(<Hero />)
-    const trigger = screen.getByRole('button', { name: 'Download Chess Desktop' })
+    const { trigger, windowsLink } = downloadMenu()
 
-    expect(trigger).toHaveAttribute('aria-expanded', 'false')
     await user.click(trigger)
-    expect(trigger).toHaveAttribute('aria-expanded', 'true')
-
+    await user.tab()
     await user.keyboard('{Escape}')
 
-    expect(trigger).toHaveAttribute('aria-expanded', 'false')
-    expect(trigger).toHaveFocus()
-    expect(screen.queryByRole('link', { name: 'Download for Windows' })).not.toBeInTheDocument()
+    expect(windowsLink).not.toBeVisible()
+    expect(trigger.closest('summary')).toHaveFocus()
   })
 
   it('closes the download options after an outside press', async () => {
     const user = userEvent.setup()
     render(<Hero />)
-    const trigger = screen.getByRole('button', { name: 'Download Chess Desktop' })
+    const { trigger, windowsLink } = downloadMenu()
 
     await user.click(trigger)
     await user.click(screen.getByRole('heading', { level: 1 }))
 
-    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(windowsLink).not.toBeVisible()
+  })
+
+  it('closes the download options after choosing one', async () => {
+    const user = userEvent.setup()
+    render(<Hero />)
+    const { trigger, windowsLink } = downloadMenu()
+    windowsLink.addEventListener('click', (event) => event.preventDefault())
+
+    await user.click(trigger)
+    await user.click(windowsLink)
+
+    expect(windowsLink).not.toBeVisible()
   })
 
   it('shows a compact star count after it loads', () => {

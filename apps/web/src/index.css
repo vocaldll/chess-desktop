@@ -21,6 +21,12 @@ button,
 summary {
   cursor: pointer;
 }
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
 :focus-visible {
   outline: 2px solid var(--color-brand);
   outline-offset: 4px;
@@ -55,12 +61,12 @@ summary {
 .source-link,
 .star-count,
 .help,
-summary {
+.questions summary {
   display: flex;
   align-items: center;
 }
 .site-header,
-summary {
+.questions summary {
   justify-content: space-between;
 }
 .site-header {
@@ -357,7 +363,7 @@ article > svg {
   flex-shrink: 0;
 }
 h3,
-summary {
+.questions summary {
   font-size: 17px;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -380,18 +386,14 @@ article p {
   gap: 6px;
   width: fit-content;
 }
-details + details {
+.questions details + details {
   border-top: 1px solid var(--color-line);
 }
-summary {
+.questions summary {
   gap: 20px;
-  list-style: none;
   padding-block: 21px;
 }
-summary::-webkit-details-marker {
-  display: none;
-}
-details:where(:first-child) summary {
+.questions details:where(:first-child) summary {
   padding-top: 6px;
 }
 .chevron {
@@ -404,14 +406,14 @@ details[open] .chevron {
 details p {
   padding: 0 24px 22px 0;
 }
-details a {
+.questions details a {
   color: var(--color-brand);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .site-header button:not(.header-download):hover,
 .help:hover,
-summary:hover {
+.questions summary:hover {
   color: var(--color-brand);
 }
 .header-download:hover,

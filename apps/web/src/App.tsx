@@ -7,7 +7,7 @@ import {
   ListOrdered,
   PanelTop,
   ShieldCheck,
-} from 'lucide-react'
+} from 'lucide-preact'
 import DiscordMark from './components/DiscordMark'
 import Footer from './components/Footer'
 import Hero from './components/Hero'
