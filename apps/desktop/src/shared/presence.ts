@@ -50,6 +50,7 @@ const WATCHING_GAME = 'Spectating'
 const LOOKING = 'Looking for a game'
 const REVIEWING = 'Game review'
 const PUZZLES = 'Puzzles'
+const DAILY_PUZZLE = 'Daily Puzzle'
 const LESSON = 'Lessons'
 const ANALYSIS = 'Analysis'
 const OPENINGS = 'Openings'
@@ -61,7 +62,7 @@ const CHESSCOM_PUZZLE_MODES: Record<string, string> = {
 
 const CHESSCOM_ACTIVITIES: Record<string, string> = {
   'solo-chess': 'Solo Chess',
-  daily: PUZZLES,
+  daily: DAILY_PUZZLE,
   learn: LESSON,
   courses: LESSON,
   classroom: LESSON,
@@ -250,6 +251,10 @@ function lichessActivity(segments: string[], role: GameRole): string {
 
   if (first === 'training' && second === 'coordinate') {
     return LESSON
+  }
+
+  if (first === 'training' && second === 'daily') {
+    return DAILY_PUZZLE
   }
 
   if (first === 'broadcast' || first === 'relay') {
