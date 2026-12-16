@@ -101,6 +101,7 @@ describe('settings coercion', () => {
       moveNotifications: true,
       moveNotificationSound: true,
       discordRpcEnabled: true,
+      discordActivity: false,
       discordGameMode: false,
       discordOwnRating: true,
       discordOpponentName: true,

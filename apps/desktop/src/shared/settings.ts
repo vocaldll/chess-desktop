@@ -27,6 +27,7 @@ export interface Settings {
   moveNotifications: boolean
   moveNotificationSound: boolean
   discordRpcEnabled: boolean
+  discordActivity: boolean
   discordGameMode: boolean
   discordOwnRating: boolean
   discordOpponentName: boolean
@@ -59,6 +60,7 @@ export const defaultSettings: Settings = {
   moveNotifications: false,
   moveNotificationSound: false,
   discordRpcEnabled: false,
+  discordActivity: true,
   discordGameMode: true,
   discordOwnRating: false,
   discordOpponentName: false,

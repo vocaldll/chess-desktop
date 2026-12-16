@@ -34,7 +34,7 @@ function setActivity(presence: Presence | null): void {
       pid: process.pid,
       activity: presence
         ? {
-            details: presence.details,
+            details: presence.details ?? undefined,
             state: presence.state ?? undefined,
             assets: { large_image: presence.assetKey, large_text: presence.assetText },
             timestamps: presence.startedAt ? { start: presence.startedAt } : undefined,

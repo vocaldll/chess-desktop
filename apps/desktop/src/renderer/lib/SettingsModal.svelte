@@ -225,14 +225,14 @@
     description: string
     beta?: string
     requiresBothSites?: boolean
-    requires?: SwitchKey
+    requires?: SwitchKey[]
     overriddenBy?: (keyof typeof PRIVACY_SWITCHES)[]
     notification?: { alert: GameAlert; sound: SwitchKey }
   }
 
   type Item =
     | Preference
-    | { label: string; description?: string; content: Snippet<[string, string]> }
+    | { label: string; description?: string; content: Snippet<[string]> }
     | { label: string; site: SiteId }
 
   interface Group {
@@ -339,35 +339,40 @@
           beta: discordBetaNotice
         },
         {
+          key: 'discordActivity',
+          label: 'Activity',
+          description: 'For example, Puzzles.',
+          requires: ['discordRpcEnabled']
+        },
+        {
           key: 'discordGameMode',
           label: 'Game mode',
           description: 'For example, Rapid 10+5.',
-          requires: 'discordRpcEnabled'
+          requires: ['discordRpcEnabled', 'discordActivity']
         },
         {
           key: 'discordOwnRating',
           label: 'Your rating',
           description: 'In games and rated puzzles.',
-          requires: 'discordRpcEnabled',
+          requires: ['discordRpcEnabled', 'discordActivity'],
           overriddenBy: ['hideRatings']
         },
         {
           key: 'discordOpponentName',
           label: 'Opponent’s name',
           description: 'Show who you’re playing.',
-          requires: 'discordRpcEnabled',
+          requires: ['discordRpcEnabled', 'discordActivity'],
           overriddenBy: ['hideOpponent']
         },
         {
           key: 'discordOpponentRating',
           label: 'Opponent’s rating',
           description: 'Show their rating during games.',
-          requires: 'discordRpcEnabled',
+          requires: ['discordRpcEnabled', 'discordActivity'],
           overriddenBy: ['hideOpponent', 'hideRatings']
         },
         {
           label: 'Timer',
-          description: 'Game time needs a live game.',
           content: discordTimer
         }
       ],
@@ -487,12 +492,9 @@
   </div>
 {/snippet}
 
-{#snippet discordTimer(label: string, description: string)}
-  <div class="row compact stacked">
-    <div>
-      <div class="label">{label}</div>
-      <div class="description">{description}</div>
-    </div>
+{#snippet discordTimer(label: string)}
+  <div class="row compact timer">
+    <div class="label">{label}</div>
     <Segmented
       {label}
       options={discordTimers}
@@ -542,7 +544,7 @@
       <Toggle
         {label}
         checked={settings.current[key] && !override}
-        disabled={Boolean(override) || (requires !== undefined && !settings.current[requires])}
+        disabled={Boolean(override) || requires?.some((other) => !settings.current[other])}
         onchange={(value) => key === 'hardwareAcceleration' ? setHardwareAcceleration(value) : settings.set(key, value)}
       />
     </div>
@@ -682,7 +684,7 @@
                       {:else if 'key' in item}
                         {@render preference(item)}
                       {:else}
-                        {@render item.content(item.label, item.description ?? '')}
+                        {@render item.content(item.label)}
                       {/if}
                     {/each}
                   </div>
@@ -991,11 +993,9 @@
     padding: 8px 0;
   }
 
-  .row.stacked {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-    padding-bottom: 16px;
+  .timer {
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
   .row + .row,

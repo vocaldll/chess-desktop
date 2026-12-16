@@ -238,6 +238,29 @@ describe('Discord Rich Presence lifecycle', () => {
     presence.shutdownPresence()
   })
 
+  it('keeps the status unchanged by what the player does while the activity is hidden', async () => {
+    const presence = await freshPresence()
+    presence.applyPresenceSettings({ ...enabledSettings(), discordActivity: false })
+    connections[0].handlers.onReady()
+    const { activity } = connections[0].send.mock.lastCall?.[0].args ?? {}
+    expect(JSON.parse(JSON.stringify(activity))).toEqual({
+      assets: { large_image: 'chesscom', large_text: 'Chess.com' },
+      timestamps: { start: 10_000 },
+      buttons: [{ label: 'Chess Desktop', url: 'https://chessdesktop.app' }],
+    })
+
+    presence.updatePresenceLocation({
+      siteId: 'chesscom',
+      url: 'https://www.chess.com/game/123',
+      role: 'playing',
+      game: RAPID_GAME,
+    })
+    await vi.advanceTimersByTimeAsync(8_000)
+    expect(connections[0].send).toHaveBeenCalledOnce()
+
+    presence.shutdownPresence()
+  })
+
   it('reconnects after a remote close while still enabled', async () => {
     const presence = await freshPresence()
     presence.applyPresenceSettings(enabledSettings())

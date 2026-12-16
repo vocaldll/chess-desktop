@@ -84,7 +84,9 @@
           <div class="artwork" title={presence.assetText}><Mark size={40} /></div>
           <div class="lines">
             <div class="app">Chess</div>
-            <div class="line" title={presence.details}>{presence.details}</div>
+            {#if presence.details}
+              <div class="line" title={presence.details}>{presence.details}</div>
+            {/if}
             {#if presence.state}
               <div class="line" title={presence.state}>{presence.state}</div>
             {/if}

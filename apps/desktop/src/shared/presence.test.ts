@@ -169,6 +169,17 @@ describe('game details', () => {
     expect(describeGame(settings)).toMatchObject({ details, state })
   })
 
+  it('keeps only the site and the timer when the activity is hidden', () => {
+    const hidden = { ...everything, discordActivity: false, discordTimer: 'game' } as const
+    expect(describeGame(hidden)).toEqual({
+      details: null,
+      state: null,
+      assetKey: 'chesscom',
+      assetText: 'Chess.com',
+      startedAt: GAME.startedAt,
+    })
+  })
+
   it('leaves out details that could not be read', () => {
     const unread = { mode: null, ownRating: null, opponent: null, opponentRating: null }
     expect(describeGame(everything, unread)).toMatchObject({

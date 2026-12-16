@@ -25,6 +25,7 @@ export interface PresenceLocation {
 
 export type PresenceSettings = Pick<
   Settings,
+  | 'discordActivity'
   | 'discordGameMode'
   | 'discordOwnRating'
   | 'discordOpponentName'
@@ -35,7 +36,7 @@ export type PresenceSettings = Pick<
 >
 
 export interface Presence {
-  details: string
+  details: string | null
   state: string | null
   assetKey: string
   assetText: string
@@ -306,10 +307,11 @@ export function isPuzzlePage(siteId: SiteId, url: string): boolean {
 }
 
 export function sharesOwnRating({
+  discordActivity,
   discordOwnRating,
   hideRatings,
-}: Pick<Settings, 'discordOwnRating' | 'hideRatings'>): boolean {
-  return discordOwnRating && !hideRatings
+}: PresenceSettings): boolean {
+  return discordActivity && discordOwnRating && !hideRatings
 }
 
 function describeOpponent(game: CurrentGame, settings: PresenceSettings): string | null {
@@ -351,8 +353,10 @@ export function describePresence(
   const ownRating = sharesOwnRating(settings) && (game ? game.ownRating : puzzleRating)
 
   return {
-    details: [mode || activity, ownRating && `${ownRating} Elo`].filter(Boolean).join(' · '),
-    state: game && describeOpponent(game, settings),
+    details: settings.discordActivity
+      ? [mode || activity, ownRating && `${ownRating} Elo`].filter(Boolean).join(' · ')
+      : null,
+    state: settings.discordActivity && game ? describeOpponent(game, settings) : null,
     assetKey: siteId,
     assetText: name,
     startedAt: presenceStart(game, settings.discordTimer, appStartedAt),

@@ -508,6 +508,7 @@ describe('webview event scoping', () => {
       mocks.getSettings.mockReturnValue({
         ...mocks.getSettings(),
         activeSite: 'lichess',
+        discordActivity: true,
         hideRatings: false,
         ...settings,
       })
@@ -540,6 +541,7 @@ describe('webview event scoping', () => {
       { discordRpcEnabled: false, discordOwnRating: true },
       { discordRpcEnabled: true, discordOwnRating: false },
       { discordRpcEnabled: true, discordOwnRating: true, hideRatings: true },
+      { discordRpcEnabled: true, discordOwnRating: true, discordActivity: false },
     ])('does not read the rating with %j', async (settings) => {
       await openPuzzles(settings)
       expect(mocks.probePuzzleRating).not.toHaveBeenCalled()

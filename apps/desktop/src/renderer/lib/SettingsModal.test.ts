@@ -320,6 +320,10 @@ it('unlocks the Discord details and saves the chosen timer', async () => {
   await user.click(gameTime)
   expect(gameTime).toBeChecked()
   expect(set).toHaveBeenLastCalledWith('discordTimer', 'game')
+
+  await user.click(screen.getByRole('checkbox', { name: 'Activity' }))
+  expect(name).toBeDisabled()
+  expect(gameTime).toBeEnabled()
 })
 
 it('shows that hidden ratings and opponents stay off Discord', async () => {

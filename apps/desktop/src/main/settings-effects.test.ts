@@ -54,6 +54,7 @@ describe('applySetting', () => {
 
   it.each([
     'discordRpcEnabled',
+    'discordActivity',
     'discordGameMode',
     'discordOwnRating',
     'discordOpponentName',

@@ -60,6 +60,7 @@ export function applySetting(
       applyPresenceSettings(settings)
       return
     case 'discordRpcEnabled':
+    case 'discordActivity':
     case 'discordGameMode':
     case 'discordOwnRating':
     case 'discordOpponentName':

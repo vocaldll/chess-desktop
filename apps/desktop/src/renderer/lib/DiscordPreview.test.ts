@@ -31,6 +31,16 @@ it('follows the Discord settings as they change', async () => {
   expect(profile).toHaveTextContent(/(?<!:)4:12/)
 })
 
+it('keeps the site logo and timer when the activity is hidden', () => {
+  settings.current = { ...defaultSettings, discordActivity: false, discordOpponentName: true }
+  render(DiscordPreview)
+  const profile = screen.getByRole('region', { name: 'Discord profile preview' })
+  expect(profile).not.toHaveTextContent('Rapid')
+  expect(profile).not.toHaveTextContent('SomePlayer')
+  expect(profile).toHaveTextContent('1:04:12')
+  expect(screen.getByTitle('Chess.com')).toBeVisible()
+})
+
 it('previews activities other than playing', async () => {
   const user = userEvent.setup()
   render(DiscordPreview)
