@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   applyReviewOnLichess: vi.fn(),
   rejectCookieBanners: vi.fn(),
   updatePresenceLocation: vi.fn(),
+  clearPresenceLocation: vi.fn(),
   probeGameRole: vi.fn(),
   probeOwnTurn: vi.fn(),
   probeGameMode: vi.fn(),
@@ -35,7 +36,10 @@ vi.mock('./store', () => ({
 vi.mock('./audio', () => ({ applyVolume: mocks.applyVolume }))
 vi.mock('./chat-visibility', () => ({ applyChatVisibility: mocks.applyChatVisibility }))
 vi.mock('./consent', () => ({ rejectCookieBanners: mocks.rejectCookieBanners }))
-vi.mock('./discord', () => ({ updatePresenceLocation: mocks.updatePresenceLocation }))
+vi.mock('./discord', () => ({
+  updatePresenceLocation: mocks.updatePresenceLocation,
+  clearPresenceLocation: mocks.clearPresenceLocation,
+}))
 vi.mock('./game-role', () => ({
   probeGame: async (...args: unknown[]) => {
     const [role, ownTurn] = await Promise.all([
@@ -392,12 +396,17 @@ describe('webview event scoping', () => {
     contents.emit('did-navigate', {}, contents.url)
 
     await vi.waitFor(() => {
-      expect(mocks.updatePresenceLocation).toHaveBeenCalledWith('chesscom', contents.url, 'playing')
+      expect(mocks.updatePresenceLocation).toHaveBeenCalledWith({
+        siteId: 'chesscom',
+        url: contents.url,
+        role: 'playing',
+      })
     })
     expect(mocks.updatePlayingState).toHaveBeenCalledWith(true)
 
     contents.destroyed = true
     contents.emit('destroyed')
+    expect(mocks.clearPresenceLocation).toHaveBeenCalledExactlyOnceWith('chesscom')
   })
 
   it('keeps tracking a game after switching sites until it ends', async () => {
@@ -423,20 +432,20 @@ describe('webview event scoping', () => {
       webview.activateSite(window as never)
       lichess.emit('did-navigate', {}, 'https://lichess.org/training')
       expect(mocks.updatePlayingState).toHaveBeenLastCalledWith(true)
-      expect(mocks.updatePresenceLocation).toHaveBeenLastCalledWith(
-        'lichess',
-        'https://lichess.org/training',
-        'unknown',
-      )
+      expect(mocks.updatePresenceLocation).toHaveBeenLastCalledWith({
+        siteId: 'lichess',
+        url: 'https://lichess.org/training',
+        role: 'unknown',
+      })
 
       mocks.probeGameRole.mockResolvedValue('finished')
       await vi.advanceTimersByTimeAsync(6_000)
       expect(mocks.updatePlayingState).toHaveBeenLastCalledWith(false)
-      expect(mocks.updatePresenceLocation).not.toHaveBeenCalledWith(
-        'chesscom',
-        chesscom.url,
-        'finished',
-      )
+      expect(mocks.updatePresenceLocation).toHaveBeenLastCalledWith({
+        siteId: 'chesscom',
+        url: chesscom.url,
+        role: 'finished',
+      })
     } finally {
       vi.useRealTimers()
     }
@@ -592,11 +601,11 @@ describe('webview event scoping', () => {
 
     contents.emit('did-navigate', {}, contents.url)
 
-    expect(mocks.updatePresenceLocation).toHaveBeenLastCalledWith(
-      'lichess',
-      contents.url,
-      'reviewing',
-    )
+    expect(mocks.updatePresenceLocation).toHaveBeenLastCalledWith({
+      siteId: 'lichess',
+      url: contents.url,
+      role: 'reviewing',
+    })
     expect(mocks.probeGameRole).not.toHaveBeenCalled()
   })
 

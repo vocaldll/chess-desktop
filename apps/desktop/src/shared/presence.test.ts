@@ -88,7 +88,7 @@ describe('presence descriptions', () => {
   ] as const)(
     'describes %s URL %s as %s',
     (siteId: SiteId, url: string, role: GameRole, expected: string) => {
-      const presence = describePresence(siteId, url, role)
+      const presence = describePresence({ siteId, url, role })
       expect(presence.details).toBe(expected)
       expect(presence.state).toBe(siteId === 'chesscom' ? 'Chess.com' : 'Lichess')
       expect(presence.assetKey).toBe(siteId)
@@ -96,8 +96,11 @@ describe('presence descriptions', () => {
   )
 
   it('falls back to browsing for malformed and unknown routes', () => {
-    expect(describePresence('chesscom', 'invalid').details).toBe('Browsing')
-    expect(describePresence('lichess', 'https://lichess.org/forum').details).toBe('Browsing')
-    expect(describePresence('lichess', 'https://lichess.org/abcdefgh').details).toBe('Browsing')
+    const activity = (siteId: SiteId, url: string) =>
+      describePresence({ siteId, url, role: 'unknown' }).details
+
+    expect(activity('chesscom', 'invalid')).toBe('Browsing')
+    expect(activity('lichess', 'https://lichess.org/forum')).toBe('Browsing')
+    expect(activity('lichess', 'https://lichess.org/abcdefgh')).toBe('Browsing')
   })
 })

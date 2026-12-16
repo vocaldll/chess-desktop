@@ -9,7 +9,7 @@ import { isActiveGame, updateActiveGameState } from './active-game'
 import { applyVolume } from './audio'
 import { applyChatVisibility } from './chat-visibility'
 import { rejectCookieBanners } from './consent'
-import { updatePresenceLocation } from './discord'
+import { clearPresenceLocation, updatePresenceLocation } from './discord'
 import { openExternalUrl } from './external-links'
 import { clearGameAlerts, showGameNotification } from './game-alerts'
 import { probeGame, probeGameMode, probeGameRole, probeOwnTurn } from './game-role'
@@ -157,12 +157,6 @@ function stopTracking(getWindow: GetWindow, siteId: SiteId): void {
   syncPlayingState(getWindow)
 }
 
-function publishPresence(siteId: SiteId, url: string, role: GameRole): void {
-  if (siteId === getSettings().activeSite) {
-    updatePresenceLocation(siteId, url, role)
-  }
-}
-
 function publishRole(
   getWindow: GetWindow,
   siteId: SiteId,
@@ -173,7 +167,7 @@ function publishRole(
   game.published = true
   game.playing = isPlayingGame(siteId, game.url, role)
   syncPlayingState(getWindow)
-  publishPresence(siteId, game.url, role)
+  updatePresenceLocation({ siteId, url: game.url, role })
 }
 
 async function refreshGame(getWindow: GetWindow, siteId: SiteId, game: TrackedGame): Promise<void> {
@@ -250,16 +244,13 @@ function trackSite(getWindow: GetWindow, siteId: SiteId, url: string): void {
 
   if (reviewing || !needsGameRole(siteId, url)) {
     stopTracking(getWindow, siteId)
-    publishPresence(siteId, url, reviewing ? 'reviewing' : 'unknown')
+    updatePresenceLocation({ siteId, url, role: reviewing ? 'reviewing' : 'unknown' })
     return
   }
 
   const current = trackedGames.get(siteId)
 
   if (current?.url === url) {
-    if (current.published) {
-      publishPresence(siteId, url, current.role)
-    }
     return
   }
 
@@ -462,6 +453,7 @@ function configure(contents: WebContents, getWindow: () => BrowserWindow | null)
     if (siteId && siteContents.get(siteId) === contents) {
       siteContents.delete(siteId)
       stopTracking(getWindow, siteId)
+      clearPresenceLocation(siteId)
     }
   })
 }

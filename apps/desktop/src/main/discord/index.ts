@@ -1,19 +1,18 @@
 import { randomUUID } from 'node:crypto'
-import { describePresence, type GameRole, type Presence } from '../../shared/presence'
+import {
+  describePresence,
+  isPlayingGame,
+  type Presence,
+  type PresenceLocation,
+} from '../../shared/presence'
 import type { Settings } from '../../shared/settings'
-import { SITES, type SiteId } from '../../shared/sites'
+import { DEFAULT_SITE, SITES, type SiteId } from '../../shared/sites'
 import { connect, type DiscordTransport } from './transport'
 
 const CLIENT_ID = '1534631869575073923'
 const RECONNECT_DELAY = 15_000
 const MIN_UPDATE_INTERVAL = 4_000
 const BUTTONS = [{ label: 'Chess Desktop', url: 'https://chessdesktop.app' }]
-
-interface Location {
-  siteId: SiteId
-  url: string
-  role: GameRole
-}
 
 let transport: DiscordTransport | null = null
 let reconnectTimer: NodeJS.Timeout | null = null
@@ -22,7 +21,8 @@ let flushTimer: NodeJS.Timeout | null = null
 let enabled = false
 let ready = false
 let sessionStart: number | null = null
-let location: Location | null = null
+let activeSite: SiteId = DEFAULT_SITE
+const locations = new Map<SiteId, PresenceLocation>()
 let lastSent = ''
 let lastSentAt = 0
 
@@ -45,12 +45,26 @@ function setActivity(presence: Presence | null): void {
   })
 }
 
+function currentLocation(): PresenceLocation {
+  const visible = locations.get(activeSite) ?? {
+    siteId: activeSite,
+    url: SITES[activeSite].startUrl,
+    role: 'unknown',
+  }
+
+  return (
+    [visible, ...locations.values()].find(({ siteId, url, role }) =>
+      isPlayingGame(siteId, url, role),
+    ) ?? visible
+  )
+}
+
 function push(): void {
-  if (!enabled || !ready || !location) {
+  if (!enabled || !ready) {
     return
   }
 
-  const presence = describePresence(location.siteId, location.url, location.role)
+  const presence = describePresence(currentLocation())
   const serialized = JSON.stringify(presence)
 
   if (serialized === lastSent) {
@@ -134,13 +148,7 @@ function stop(): void {
 }
 
 export function applyPresenceSettings(settings: Settings): void {
-  if (!location || location.siteId !== settings.activeSite) {
-    location = {
-      siteId: settings.activeSite,
-      url: SITES[settings.activeSite].startUrl,
-      role: 'unknown',
-    }
-  }
+  activeSite = settings.activeSite
 
   if (settings.discordRpcEnabled === enabled) {
     push()
@@ -156,12 +164,13 @@ export function applyPresenceSettings(settings: Settings): void {
   }
 }
 
-export function updatePresenceLocation(
-  siteId: SiteId,
-  url: string,
-  role: GameRole = 'unknown',
-): void {
-  location = { siteId, url, role }
+export function updatePresenceLocation(location: PresenceLocation): void {
+  locations.set(location.siteId, location)
+  push()
+}
+
+export function clearPresenceLocation(siteId: SiteId): void {
+  locations.delete(siteId)
   push()
 }
 

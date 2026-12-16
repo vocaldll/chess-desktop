@@ -2,6 +2,12 @@ import { SITES, type SiteId } from './sites'
 
 export type GameRole = 'unknown' | 'playing' | 'spectating' | 'finished' | 'aborted' | 'reviewing'
 
+export interface PresenceLocation {
+  siteId: SiteId
+  url: string
+  role: GameRole
+}
+
 export interface Presence {
   details: string
   state: string
@@ -248,11 +254,7 @@ export function isPlayingGame(siteId: SiteId, url: string, role: GameRole = 'unk
   return (isChesscomGameURL(segments) || isChesscomSoloPlayURL(segments)) && role === 'playing'
 }
 
-export function describePresence(
-  siteId: SiteId,
-  url: string,
-  role: GameRole = 'unknown',
-): Presence {
+export function describePresence({ siteId, url, role }: PresenceLocation): Presence {
   const { name } = SITES[siteId]
   const segments = pathSegments(siteId, url)
 

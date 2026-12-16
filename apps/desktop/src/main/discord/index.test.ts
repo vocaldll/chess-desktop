@@ -79,8 +79,16 @@ describe('Discord Rich Presence lifecycle', () => {
     connections[0].handlers.onReady()
     connections[0].send.mockClear()
 
-    presence.updatePresenceLocation('chesscom', 'https://www.chess.com/game/123', 'playing')
-    presence.updatePresenceLocation('chesscom', 'https://www.chess.com/game/123', 'playing')
+    presence.updatePresenceLocation({
+      siteId: 'chesscom',
+      url: 'https://www.chess.com/game/123',
+      role: 'playing',
+    })
+    presence.updatePresenceLocation({
+      siteId: 'chesscom',
+      url: 'https://www.chess.com/game/123',
+      role: 'playing',
+    })
     expect(connections[0].send).not.toHaveBeenCalled()
 
     await vi.advanceTimersByTimeAsync(4_000)
@@ -89,7 +97,11 @@ describe('Discord Rich Presence lifecycle', () => {
       args: { activity: { details: 'Playing a game' } },
     })
 
-    presence.updatePresenceLocation('chesscom', 'https://www.chess.com/game/123', 'playing')
+    presence.updatePresenceLocation({
+      siteId: 'chesscom',
+      url: 'https://www.chess.com/game/123',
+      role: 'playing',
+    })
     await vi.advanceTimersByTimeAsync(4_000)
     expect(connections[0].send).toHaveBeenCalledOnce()
 
@@ -102,7 +114,11 @@ describe('Discord Rich Presence lifecycle', () => {
     connections[0].handlers.onReady()
     connections[0].send.mockClear()
 
-    presence.updatePresenceLocation('lichess', 'https://lichess.org/Ab12Cd34', 'reviewing')
+    presence.updatePresenceLocation({
+      siteId: 'lichess',
+      url: 'https://lichess.org/Ab12Cd34',
+      role: 'reviewing',
+    })
     presence.applyPresenceSettings({
       ...enabledSettings(),
       activeSite: 'lichess',
@@ -112,6 +128,35 @@ describe('Discord Rich Presence lifecycle', () => {
     expect(connections[0].send.mock.calls[0][0]).toMatchObject({
       args: { activity: { details: 'Reviewing a game' } },
     })
+
+    presence.shutdownPresence()
+  })
+
+  it('keeps a game in progress on the status while another site is open', async () => {
+    const presence = await freshPresence()
+    const game = { siteId: 'chesscom', url: 'https://www.chess.com/game/123' } as const
+    const published = async () => {
+      await vi.advanceTimersByTimeAsync(4_000)
+      return connections[0].send.mock.lastCall?.[0].args.activity
+    }
+    presence.applyPresenceSettings({ ...enabledSettings(), activeSite: 'lichess' })
+    connections[0].handlers.onReady()
+
+    presence.updatePresenceLocation({
+      siteId: 'lichess',
+      url: 'https://lichess.org/training',
+      role: 'unknown',
+    })
+    presence.updatePresenceLocation({ ...game, role: 'playing' })
+    expect(await published()).toMatchObject({ details: 'Playing a game', state: 'Chess.com' })
+
+    presence.updatePresenceLocation({ ...game, role: 'finished' })
+    expect(await published()).toMatchObject({ details: 'Solving puzzles', state: 'Lichess' })
+
+    presence.updatePresenceLocation({ ...game, role: 'playing' })
+    expect(await published()).toMatchObject({ details: 'Playing a game' })
+    presence.clearPresenceLocation('chesscom')
+    expect(await published()).toMatchObject({ details: 'Solving puzzles', state: 'Lichess' })
 
     presence.shutdownPresence()
   })
