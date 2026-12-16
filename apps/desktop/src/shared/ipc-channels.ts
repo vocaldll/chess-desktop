@@ -86,7 +86,4 @@ export interface AppUpdateInfo {
 export type PendingUpdate = { status: 'available' | 'downloading'; version: string }
 
 export type AppUpdateCheckResult =
-  | { status: 'current' }
-  | PendingUpdate
-  | { status: 'unsupported' }
-  | { status: 'error' }
+  { status: 'current' } | PendingUpdate | { status: 'unsupported' } | { status: 'error' }
