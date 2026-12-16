@@ -11,6 +11,8 @@ class Browser {
   signIn = $state<SignInProvider | null>(null)
   clearing = $state<SiteId | null>(null)
 
+  // Effect cleanups still see the old value of `element`, so a site being left checks this instead.
+  #attached: SiteWebviewElement | null = null
   #lastUrls = new Map<SiteId, string>()
 
   async load(): Promise<void> {
@@ -49,11 +51,13 @@ class Browser {
   }
 
   attach(element: SiteWebviewElement): void {
+    this.#attached = element
     this.element = element
   }
 
   detach(element?: SiteWebviewElement): void {
-    if (!element || this.element === element) {
+    if (!element || this.#attached === element) {
+      this.#attached = null
       this.element = null
     }
   }
