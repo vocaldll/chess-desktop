@@ -40,7 +40,6 @@ describe('browser store', () => {
     expect(browser.canGoBack).toBe(false)
     expect(browser.canGoForward).toBe(false)
     expect(browser.isLoading).toBe(false)
-    expect(browser.error).toBeNull()
   })
 
   it('synchronizes history and remembers the latest non-empty URL', async () => {
@@ -60,11 +59,10 @@ describe('browser store', () => {
     expect(browser.url).toBe('https://www.chess.com/game/123')
   })
 
-  it('routes navigation commands and clears stale errors', async () => {
+  it('routes navigation commands to the current page', async () => {
     const browser = await freshBrowser()
     const element = webview()
     browser.attach(element as never)
-    browser.error = { errorCode: -105, errorDescription: 'offline', validatedURL: 'test' }
 
     browser.back()
     browser.forward()
@@ -75,7 +73,6 @@ describe('browser store', () => {
     expect(element.goForward).toHaveBeenCalledOnce()
     expect(element.reload).toHaveBeenCalledOnce()
     expect(element.loadURL).toHaveBeenCalledWith('https://www.chess.com/puzzles')
-    expect(browser.error).toBeNull()
 
     browser.detach()
     expect(browser.element).toBeNull()

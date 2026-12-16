@@ -13,7 +13,6 @@ describe('UrlBar', () => {
   beforeEach(() => {
     settings.current = { ...defaultSettings, zoom: { ...defaultSettings.zoom } }
     browser.url = 'https://www.chess.com/home'
-    browser.error = null
     shortcutListener = undefined
     vi.restoreAllMocks()
 

@@ -154,22 +154,6 @@ describe('webview event scoping', () => {
     )
   })
 
-  it('forwards only current main-frame load failures', async () => {
-    const contents = new FakeContents()
-    const { send } = await configure(contents)
-
-    contents.emit('did-fail-load', {}, -105, 'ERR_NAME_NOT_RESOLVED', contents.url, false)
-    contents.emit('did-fail-load', {}, -3, 'ERR_ABORTED', contents.url, true)
-    expect(send).not.toHaveBeenCalled()
-
-    contents.emit('did-fail-load', {}, -105, 'ERR_NAME_NOT_RESOLVED', contents.url, true)
-    expect(send).toHaveBeenCalledWith('webview:load-error', {
-      errorCode: -105,
-      errorDescription: 'ERR_NAME_NOT_RESOLVED',
-      validatedURL: contents.url,
-    })
-  })
-
   it('detects a game on the other site when checking whether closing is safe', async () => {
     const contents = new FakeContents()
     contents.url = 'https://www.chess.com/game/live/123456'

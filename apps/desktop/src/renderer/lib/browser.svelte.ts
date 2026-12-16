@@ -1,4 +1,3 @@
-import type { WebviewLoadError } from '$shared/ipc-channels'
 import { SITE_ORDER, SITES, type SignInProvider, type SiteId, signInProvider } from '$shared/sites'
 import type { SiteWebviewElement } from './webview-element'
 
@@ -9,7 +8,6 @@ class Browser {
   canGoForward = $state(false)
   isLoading = $state(false)
   signIn = $state<SignInProvider | null>(null)
-  error = $state<WebviewLoadError | null>(null)
 
   #lastUrls = new Map<SiteId, string>()
 
@@ -34,7 +32,6 @@ class Browser {
     this.canGoBack = false
     this.canGoForward = false
     this.isLoading = false
-    this.error = null
   }
 
   attach(element: SiteWebviewElement): void {
@@ -72,7 +69,6 @@ class Browser {
   }
 
   reload(): void {
-    this.error = null
     this.element?.reload()
   }
 
@@ -82,7 +78,6 @@ class Browser {
       this.signIn = provider
       return
     }
-    this.error = null
     this.element?.loadURL(url).catch(() => undefined)
   }
 }

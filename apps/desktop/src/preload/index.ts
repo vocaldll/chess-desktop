@@ -6,7 +6,6 @@ import {
   type AppUpdateInfo,
   IPC,
   type ReleaseNotes,
-  type WebviewLoadError,
 } from '../shared/ipc-channels'
 import type { SettingKey, Settings } from '../shared/settings'
 import type { ShortcutCommand } from '../shared/shortcuts'
@@ -73,8 +72,6 @@ const api = {
     getLastSiteUrls: (): Promise<LastSiteUrls> => ipcRenderer.invoke(IPC.webview.getLastSiteUrls),
     onLoadStart: (listener: () => void): Unsubscribe => subscribe(IPC.webview.loadStart, listener),
     onLoadStop: (listener: () => void): Unsubscribe => subscribe(IPC.webview.loadStop, listener),
-    onLoadError: (listener: (error: WebviewLoadError) => void): Unsubscribe =>
-      subscribe(IPC.webview.loadError, listener),
   },
   notices: {
     onShow: (listener: (notice: AppNotice) => void): Unsubscribe =>

@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { app, type BrowserWindow, type WebContents } from 'electron'
-import { IPC, type WebviewLoadError } from '../shared/ipc-channels'
+import { IPC } from '../shared/ipc-channels'
 import { type GameRole, isPlayingGame, needsGameRole } from '../shared/presence'
 import { isSiteURL, SITE_ORDER, SITES, type SiteId, signInProvider } from '../shared/sites'
 import { toZoomFactor } from '../shared/zoom'
@@ -19,7 +19,6 @@ import { applyNumberedArrows } from './numbered-arrows'
 import { applyPlayerAnonymity } from './player-anonymity'
 import { getSettings, setLastSiteUrl } from './store'
 
-const ABORTED_BY_USER = -3
 const ROLE_POLL_INTERVAL = 3_000
 const NON_PLAYER_CONFIRMATIONS = 2
 const UNKNOWN_ATTEMPTS = 3
@@ -446,15 +445,6 @@ function configure(contents: WebContents, getWindow: () => BrowserWindow | null)
     if (isCurrentSiteContents(contents)) {
       getWindow()?.webContents.send(IPC.webview.loadStop)
     }
-  })
-
-  contents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
-    if (errorCode === ABORTED_BY_USER || !isMainFrame || !isCurrentSiteContents(contents)) {
-      return
-    }
-
-    const payload: WebviewLoadError = { errorCode, errorDescription, validatedURL }
-    getWindow()?.webContents.send(IPC.webview.loadError, payload)
   })
 
   contents.on('destroyed', () => {
