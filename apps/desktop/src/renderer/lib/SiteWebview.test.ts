@@ -3,6 +3,7 @@ import { tick } from 'svelte'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultSettings } from '$shared/settings'
 import { activeGame } from './active-game.svelte'
+import { browser } from './browser.svelte'
 import { notices } from './notices.svelte'
 import SiteWebview from './SiteWebview.svelte'
 import { settings } from './settings.svelte'
@@ -129,5 +130,20 @@ describe('SiteWebview', () => {
     expect(frames[0]).not.toHaveClass('active')
     expect(frames[1]).toHaveAttribute('src', 'https://lichess.org/')
     expect(frames[1]).toHaveClass('active')
+  })
+
+  it('connects the title bar to the visible site after every switch', async () => {
+    activeGame.retainedSites = ['chesscom', 'lichess']
+    const { container, unmount } = render(SiteWebview)
+
+    for (const activeSite of ['lichess', 'chesscom', 'lichess', 'chesscom'] as const) {
+      settings.current = { ...settings.current, activeSite }
+      await tick()
+      expect(browser.element).not.toBeNull()
+      expect(browser.element).toBe(container.querySelector('.active'))
+    }
+
+    unmount()
+    expect(browser.element).toBeNull()
   })
 })
