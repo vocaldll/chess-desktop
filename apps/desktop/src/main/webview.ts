@@ -1,7 +1,14 @@
 import { join } from 'node:path'
 import { app, type BrowserWindow, type WebContents } from 'electron'
 import { type GameAlert, IPC } from '../shared/ipc-channels'
-import { type CurrentGame, type GameRole, isPlayingGame, needsGameRole } from '../shared/presence'
+import {
+  type CurrentGame,
+  type GameRole,
+  isPlayingGame,
+  isPuzzlePage,
+  needsGameRole,
+  sharesOwnRating,
+} from '../shared/presence'
 import { canReviewOnLichess } from '../shared/settings'
 import { isSiteURL, SITE_ORDER, SITES, type SiteId, signInProvider } from '../shared/sites'
 import { toZoomFactor } from '../shared/zoom'
@@ -12,7 +19,13 @@ import { rejectCookieBanners } from './consent'
 import { clearPresenceLocation, updatePresenceLocation } from './discord'
 import { openExternalUrl } from './external-links'
 import { clearGameAlerts, showGameNotification } from './game-alerts'
-import { probeGame, probeGameMode, probeGameRole, probeOwnTurn } from './game-role'
+import {
+  probeGame,
+  probeGameMode,
+  probeGameRole,
+  probeOwnTurn,
+  probePuzzleRating,
+} from './game-role'
 import { updatePlayingState } from './keep-awake'
 import { applyReviewOnLichess } from './lichess-review'
 import { isLichessReview } from './lichess-review-state'
@@ -27,6 +40,7 @@ const UNKNOWN_ATTEMPTS = 3
 const siteContents = new Map<SiteId, WebContents>()
 const contentsSites = new WeakMap<WebContents, SiteId>()
 const trackedGames = new Map<SiteId, TrackedGame>()
+const trackedPuzzles = new Map<SiteId, TrackedPuzzles>()
 
 interface TrackedGame {
   url: string
@@ -38,6 +52,12 @@ interface TrackedGame {
   probing: boolean
   nonPlayerStreak: number
   unknownStreak: number
+  timer: NodeJS.Timeout
+}
+
+interface TrackedPuzzles {
+  url: string
+  rating: string | null
   timer: NodeJS.Timeout
 }
 
@@ -243,7 +263,58 @@ function updateRole(getWindow: GetWindow, siteId: SiteId, game: TrackedGame, rol
   }
 }
 
+function stopTrackingPuzzles(siteId: SiteId): void {
+  clearInterval(trackedPuzzles.get(siteId)?.timer)
+  trackedPuzzles.delete(siteId)
+}
+
+function publishPuzzles(siteId: SiteId, { url, rating }: TrackedPuzzles): void {
+  updatePresenceLocation({ siteId, url, role: 'unknown', game: null, puzzleRating: rating })
+}
+
+async function refreshPuzzles(siteId: SiteId, puzzles: TrackedPuzzles): Promise<void> {
+  const settings = getSettings()
+  const contents = getSiteWebContents(siteId)
+
+  if (!contents || !settings.discordRpcEnabled || !sharesOwnRating(settings)) {
+    return
+  }
+
+  const rating = await probePuzzleRating(contents, siteId)
+
+  if (trackedPuzzles.get(siteId) === puzzles) {
+    puzzles.rating = rating
+    publishPuzzles(siteId, puzzles)
+  }
+}
+
+function trackPuzzles(siteId: SiteId, url: string): void {
+  const current = trackedPuzzles.get(siteId)
+
+  // Lichess changes the URL after every puzzle, so the last rating stays until it is read again.
+  if (current) {
+    current.url = url
+    publishPuzzles(siteId, current)
+    return
+  }
+
+  const puzzles: TrackedPuzzles = {
+    url,
+    rating: null,
+    timer: setInterval(() => {
+      void refreshPuzzles(siteId, puzzles)
+    }, ROLE_POLL_INTERVAL),
+  }
+  puzzles.timer.unref()
+  trackedPuzzles.set(siteId, puzzles)
+  publishPuzzles(siteId, puzzles)
+}
+
 function trackSite(getWindow: GetWindow, siteId: SiteId, url: string): void {
+  if (!isPuzzlePage(siteId, url)) {
+    stopTrackingPuzzles(siteId)
+  }
+
   if (!isSiteURL(siteId, url)) {
     stopTracking(getWindow, siteId)
     return
@@ -251,6 +322,12 @@ function trackSite(getWindow: GetWindow, siteId: SiteId, url: string): void {
 
   if (siteId === getSettings().activeSite) {
     setLastSiteUrl(siteId, url)
+  }
+
+  if (isPuzzlePage(siteId, url)) {
+    stopTracking(getWindow, siteId)
+    trackPuzzles(siteId, url)
+    return
   }
 
   const reviewing = siteId === 'lichess' && isLichessReview(url)
@@ -472,6 +549,7 @@ function configure(contents: WebContents, getWindow: () => BrowserWindow | null)
     if (siteId && siteContents.get(siteId) === contents) {
       siteContents.delete(siteId)
       stopTracking(getWindow, siteId)
+      stopTrackingPuzzles(siteId)
       clearPresenceLocation(siteId)
     }
   })

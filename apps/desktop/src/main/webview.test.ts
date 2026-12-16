@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   probeOwnTurn: vi.fn(),
   probeGameMode: vi.fn(),
   probeGameInfo: vi.fn(),
+  probePuzzleRating: vi.fn(),
   showGameNotification: vi.fn(),
   clearGameAlerts: vi.fn(),
   updatePlayingState: vi.fn(),
@@ -53,6 +54,7 @@ vi.mock('./game-role', () => ({
   probeGameRole: mocks.probeGameRole,
   probeOwnTurn: mocks.probeOwnTurn,
   probeGameMode: mocks.probeGameMode,
+  probePuzzleRating: mocks.probePuzzleRating,
 }))
 vi.mock('./game-alerts', () => ({
   showGameNotification: mocks.showGameNotification,
@@ -441,6 +443,7 @@ describe('webview event scoping', () => {
         url: 'https://lichess.org/training',
         role: 'unknown',
         game: null,
+        puzzleRating: null,
       })
 
       mocks.probeGameRole.mockResolvedValue('finished')
@@ -487,6 +490,60 @@ describe('webview event scoping', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  describe('puzzle ratings', () => {
+    const published = () => mocks.updatePresenceLocation.mock.lastCall?.[0]
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+      mocks.probePuzzleRating.mockResolvedValue('2100')
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    async function openPuzzles(settings: object) {
+      mocks.getSettings.mockReturnValue({
+        ...mocks.getSettings(),
+        activeSite: 'lichess',
+        hideRatings: false,
+        ...settings,
+      })
+      const contents = new FakeContents()
+      contents.url = 'https://lichess.org/training'
+      await configure(contents)
+      contents.emit('did-navigate', {}, contents.url)
+      await vi.advanceTimersByTimeAsync(3_000)
+      return contents
+    }
+
+    it('keeps the rating between puzzles and drops it on other pages', async () => {
+      const contents = await openPuzzles({ discordRpcEnabled: true, discordOwnRating: true })
+      expect(published()).toMatchObject({ puzzleRating: '2100' })
+
+      contents.emit('did-navigate-in-page', {}, 'https://lichess.org/training/mix/Ab12C', true)
+      expect(published()).toMatchObject({
+        url: expect.stringContaining('/mix/'),
+        puzzleRating: '2100',
+      })
+
+      contents.emit('did-navigate', {}, 'https://lichess.org/storm')
+      expect(published()).not.toHaveProperty('puzzleRating')
+      mocks.probePuzzleRating.mockClear()
+      await vi.advanceTimersByTimeAsync(6_000)
+      expect(mocks.probePuzzleRating).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      { discordRpcEnabled: false, discordOwnRating: true },
+      { discordRpcEnabled: true, discordOwnRating: false },
+      { discordRpcEnabled: true, discordOwnRating: true, hideRatings: true },
+    ])('does not read the rating with %j', async (settings) => {
+      await openPuzzles(settings)
+      expect(mocks.probePuzzleRating).not.toHaveBeenCalled()
+    })
   })
 
   it('waits for a slow page to answer before checking the game again', async () => {

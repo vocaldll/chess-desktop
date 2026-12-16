@@ -347,7 +347,7 @@
         {
           key: 'discordOwnRating',
           label: 'Your rating',
-          description: 'Show your rating during games.',
+          description: 'In games and rated puzzles.',
           requires: 'discordRpcEnabled',
           overriddenBy: ['hideRatings']
         },

@@ -218,6 +218,7 @@ export const chessComAdapter: SiteAdapter = {
   ownTurn: OWN_TURN,
   gameMode: GAME_MODE,
   correspondence: CORRESPONDENCE,
+  puzzleRating: '.user-rating-animated-rating',
   anonymity: {
     seatPrefix: '.player-',
     ratingSelectors: ['[class*="cc-user-rating"]', '.rating-score-component'],

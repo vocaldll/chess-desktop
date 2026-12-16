@@ -176,6 +176,26 @@ describe('game details', () => {
     expect(describeGame(everything, { opponentRating: null }).state).toBe('vs SomePlayer')
   })
 
+  it('adds the puzzle rating only while ratings are shared', () => {
+    const puzzles = (settings: Partial<PresenceSettings>, puzzleRating: string | null = '2100') =>
+      describePresence(
+        {
+          siteId: 'lichess',
+          url: 'https://lichess.org/training',
+          role: 'unknown',
+          game: null,
+          puzzleRating,
+        },
+        { ...defaultSettings, ...settings },
+        APP_STARTED_AT,
+      ).details
+
+    expect(puzzles({})).toBe('Puzzles')
+    expect(puzzles({ discordOwnRating: true })).toBe('Puzzles · 2100 Elo')
+    expect(puzzles({ discordOwnRating: true }, null)).toBe('Puzzles')
+    expect(puzzles({ discordOwnRating: true, hideRatings: true })).toBe('Puzzles')
+  })
+
   it('counts from the game only while a live game is played', () => {
     const start = (discordTimer: PresenceSettings['discordTimer'], correspondence = false) =>
       describeGame({ discordTimer }, { correspondence }).startedAt

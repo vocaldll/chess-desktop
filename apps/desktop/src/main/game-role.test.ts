@@ -1,7 +1,13 @@
 import { JSDOM } from 'jsdom'
 import { describe, expect, it, vi } from 'vitest'
 import type { SiteId } from '../shared/sites'
-import { probeGame, probeGameMode, probeGameRole, probeOwnTurn } from './game-role'
+import {
+  probeGame,
+  probeGameMode,
+  probeGameRole,
+  probeOwnTurn,
+  probePuzzleRating,
+} from './game-role'
 
 const contents = (result: unknown) => ({
   executeJavaScript: vi.fn().mockResolvedValue(result),
@@ -229,6 +235,33 @@ describe('game details probing', () => {
       mode: 'Daily',
       correspondence: true,
     })
+  })
+})
+
+describe('puzzle rating probing', () => {
+  function puzzleRating(siteId: SiteId, html: string) {
+    const { window } = new JSDOM(html, { runScripts: 'outside-only' })
+    const executeJavaScript = async (script: string) => window.eval(script)
+    return probePuzzleRating({ executeJavaScript } as never, siteId)
+  }
+
+  it.each([
+    ['chesscom', '<span class="user-rating-animated-rating">2150</span>', '2150'],
+    ['chesscom', '<span class="user-rating-animated-rating">12400</span>', '12400'],
+    [
+      'lichess',
+      '<div class="puzzle__side__user__rating"><strong>1987 <good class="rp">+8</good></strong></div>',
+      '1987',
+    ],
+    ['lichess', '<div class="puzzle__side__user__rating"><p>Casual</p></div>', null],
+    ['chesscom', '<div class="rated-sidebar-clock-and-rating"></div>', null],
+  ] as const)('reads %s markup %s as %s', async (siteId, html, rating) => {
+    expect(await puzzleRating(siteId, html)).toBe(rating)
+  })
+
+  it('has no rating when the page cannot be read', async () => {
+    const webContents = { executeJavaScript: vi.fn().mockRejectedValue(new Error('gone')) }
+    expect(await probePuzzleRating(webContents as never, 'lichess')).toBeNull()
   })
 })
 

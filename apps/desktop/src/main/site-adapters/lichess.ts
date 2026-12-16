@@ -90,6 +90,7 @@ export const lichessAdapter: SiteAdapter = {
   ownTurn: OWN_TURN,
   gameMode: GAME_MODE,
   correspondence: CORRESPONDENCE,
+  puzzleRating: '.puzzle__side__user__rating strong',
   anonymity: {
     seatPrefix: '.ruser-',
     ratingSelectors: ['rating'],

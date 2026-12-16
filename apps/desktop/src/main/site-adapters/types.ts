@@ -33,5 +33,6 @@ export interface SiteAdapter {
   ownTurn: string
   gameMode: string
   correspondence: string
+  puzzleRating: string
   anonymity: AnonymityAdapter
 }

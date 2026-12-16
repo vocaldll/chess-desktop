@@ -49,7 +49,7 @@
     const url = urls[siteId][scene]
     return scene === 'playing'
       ? { siteId, url, role: 'playing', game: exampleGame }
-      : { siteId, url, role: 'unknown', game: null }
+      : { siteId, url, role: 'unknown', game: null, puzzleRating: scene === 'puzzles' ? '2100' : null }
   })
   const presence = $derived(describePresence(location, settings.current, appStartedAt))
   const Mark = $derived(marks[location.siteId])

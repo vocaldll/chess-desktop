@@ -158,3 +158,19 @@ export async function probeGameMode(contents: WebContents, siteId: SiteId): Prom
     return null
   }
 }
+
+export async function probePuzzleRating(
+  contents: WebContents,
+  siteId: SiteId,
+): Promise<string | null> {
+  const selector = JSON.stringify(getSiteAdapter(siteId).puzzleRating)
+
+  try {
+    const text: unknown = await contents.executeJavaScript(
+      `document.querySelector(${selector})?.textContent`,
+    )
+    return typeof text === 'string' ? (text.match(/\d{3,}/)?.[0] ?? null) : null
+  } catch {
+    return null
+  }
+}

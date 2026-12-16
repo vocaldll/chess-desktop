@@ -39,6 +39,9 @@ it('previews activities other than playing', async () => {
   expect(screen.getAllByText('Puzzles')).toHaveLength(2)
   expect(screen.queryByText('Chess.com')).not.toBeInTheDocument()
 
+  settings.current = { ...defaultSettings, discordOwnRating: true }
+  expect(await screen.findByText('Puzzles · 2100 Elo')).toBeVisible()
+
   await user.click(screen.getByRole('radio', { name: 'Browsing' }))
   expect(screen.getAllByText('Browsing')).toHaveLength(2)
 })

@@ -20,6 +20,7 @@ export interface PresenceLocation {
   url: string
   role: GameRole
   game: CurrentGame | null
+  puzzleRating?: string | null
 }
 
 export type PresenceSettings = Pick<
@@ -290,6 +291,22 @@ export function isPlayingGame(siteId: SiteId, url: string, role: GameRole = 'unk
   return (isChesscomGameURL(segments) || isChesscomSoloPlayURL(segments)) && role === 'playing'
 }
 
+function describeActivity(siteId: SiteId, url: string, role: GameRole): string {
+  const segments = pathSegments(siteId, url)
+  return siteId === 'lichess' ? lichessActivity(segments, role) : chesscomActivity(segments, role)
+}
+
+export function isPuzzlePage(siteId: SiteId, url: string): boolean {
+  return describeActivity(siteId, url, 'unknown') === PUZZLES
+}
+
+export function sharesOwnRating({
+  discordOwnRating,
+  hideRatings,
+}: Pick<Settings, 'discordOwnRating' | 'hideRatings'>): boolean {
+  return discordOwnRating && !hideRatings
+}
+
 function describeOpponent(game: CurrentGame, settings: PresenceSettings): string | null {
   if (settings.hideOpponent) {
     return null
@@ -319,16 +336,14 @@ function presenceStart(
 }
 
 export function describePresence(
-  { siteId, url, role, game }: PresenceLocation,
+  { siteId, url, role, game, puzzleRating }: PresenceLocation,
   settings: PresenceSettings,
   appStartedAt: number,
 ): Presence {
   const { name } = SITES[siteId]
-  const segments = pathSegments(siteId, url)
-  const activity =
-    siteId === 'lichess' ? lichessActivity(segments, role) : chesscomActivity(segments, role)
+  const activity = describeActivity(siteId, url, role)
   const mode = settings.discordGameMode && game?.mode
-  const ownRating = settings.discordOwnRating && !settings.hideRatings && game?.ownRating
+  const ownRating = sharesOwnRating(settings) && (game ? game.ownRating : puzzleRating)
 
   return {
     details: [mode || activity, ownRating && `${ownRating} Elo`].filter(Boolean).join(' · '),
