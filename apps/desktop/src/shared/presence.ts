@@ -55,10 +55,20 @@ const DAILY_PUZZLE = 'Daily Puzzle'
 const LESSON = 'Lessons'
 const ANALYSIS = 'Analysis'
 const OPENINGS = 'Openings'
+const TOURNAMENT = 'Tournament'
+const SIMUL = 'Simul'
 
 const CHESSCOM_PUZZLE_MODES: Record<string, string> = {
   rush: 'Puzzle Rush',
   battle: 'Puzzle Battle',
+}
+
+const CHESSCOM_PLAY_PAGES: Record<string, string> = {
+  arena: TOURNAMENT,
+  tournament: TOURNAMENT,
+  tournaments: TOURNAMENT,
+  simul: SIMUL,
+  watch: WATCHING_GAME,
 }
 
 const CHESSCOM_ACTIVITIES: Record<string, string> = {
@@ -76,6 +86,9 @@ const CHESSCOM_ACTIVITIES: Record<string, string> = {
   'computer-chess-championship': WATCHING_GAME,
   variants: LOOKING,
   votechess: PLAYING,
+  openings: OPENINGS,
+  tournament: TOURNAMENT,
+  tournaments: TOURNAMENT,
 }
 
 const LICHESS_ACTIVITIES: Record<string, string> = {
@@ -94,6 +107,9 @@ const LICHESS_ACTIVITIES: Record<string, string> = {
   learn: LESSON,
   practice: LESSON,
   coordinate: LESSON,
+  tournament: TOURNAMENT,
+  swiss: TOURNAMENT,
+  simul: SIMUL,
 }
 
 const CHESSCOM_GAME_ID = /^\d+$/
@@ -193,14 +209,14 @@ function isChesscomSoloPlayURL(segments: string[]): boolean {
 }
 
 function chesscomPlayActivity(segments: string[], role: GameRole): string {
-  const third = segments[2]
+  const [, second, third] = segments
   const opponent = chesscomSoloOpponent(segments)
 
   if (opponent) {
     return role === 'playing' ? `${opponent} Game` : SOLO_PLAY_LABELS[role]
   }
 
-  return third === 'watch' || third === 'tournaments' ? BROWSING : LOOKING
+  return CHESSCOM_PLAY_PAGES[(second === 'online' ? third : second) ?? ''] ?? LOOKING
 }
 
 function chesscomActivity(segments: string[], role: GameRole): string {
@@ -262,7 +278,7 @@ function isLichessBroadcastURL([, slug, ...ids]: string[]): boolean {
 }
 
 function lichessActivity(segments: string[], role: GameRole): string {
-  const [first, second] = segments
+  const [first, second, third] = segments
 
   if (role === 'reviewing') {
     return REVIEWING
@@ -278,6 +294,14 @@ function lichessActivity(segments: string[], role: GameRole): string {
 
   if (first === 'training' && second === 'daily') {
     return DAILY_PUZZLE
+  }
+
+  if (first === 'games') {
+    return second === 'search' ? BROWSING : WATCHING_GAME
+  }
+
+  if (first === '@') {
+    return third === 'tv' ? WATCHING_GAME : BROWSING
   }
 
   if (first === 'broadcast' || first === 'relay') {
