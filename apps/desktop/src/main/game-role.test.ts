@@ -250,6 +250,24 @@ describe('game details probing', () => {
     })
   })
 
+  it('detects a Chess.com bot game in another language', async () => {
+    const html =
+      '<wc-chess-board></wc-chess-board><button aria-label="Aufgeben"><svg data-glyph="game-flag-straight"></svg></button>'
+    const { window } = new JSDOM(html, {
+      runScripts: 'outside-only',
+      url: 'https://www.chess.com/de/play/computer',
+    })
+    window.eval(`document.querySelector('wc-chess-board').game = {
+      getPlayingAs: () => 1,
+      getHeaders: () => ({ Black: 'Grook', BlackElo: '300' })
+    }`)
+    const executeJavaScript = async (script: string) => window.eval(script)
+    expect(await probeGame({ executeJavaScript } as never, 'chesscom')).toMatchObject({
+      role: 'playing',
+      info: { opponent: 'Grook', opponentRating: '300' },
+    })
+  })
+
   it('names no computer opponent before a side is chosen or outside computer games', async () => {
     const headers = { White: 'null', WhiteElo: 'null', Black: 'Coach David', BlackElo: '100' }
     const nobody = { ownRating: null, opponent: null, opponentRating: null }

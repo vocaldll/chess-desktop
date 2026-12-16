@@ -214,7 +214,7 @@ const CORRESPONDENCE = `
 `
 
 const COMPUTER_OPPONENT = `
-      if (!location.pathname.startsWith('/play/')) return null
+      if (!location.pathname.includes('/play/')) return null
 
       const game = document.querySelector('wc-chess-board').game
       const side = game.getPlayingAs()
@@ -236,7 +236,7 @@ export const chessComAdapter: SiteAdapter = {
     ready:
       'wc-chess-board, #board-layout-chessboard, [class*="board-layout"], [class*="chessboard"]',
     player:
-      '[aria-label="Resign" i], [aria-label="Abort" i], [aria-label="Draw" i], [aria-label="Undo" i], [aria-label="Takeback" i], [class*="resign-button"], [class*="draw-button"], [class*="abort-button"]',
+      'button [data-glyph^="game-flag"], [aria-label="Resign" i], [aria-label="Abort" i], [aria-label="Draw" i], [aria-label="Undo" i], [aria-label="Takeback" i], [class*="resign-button"], [class*="draw-button"], [class*="abort-button"]',
     playing: PLAYING_VARIANT,
     finished: null,
     result: null,

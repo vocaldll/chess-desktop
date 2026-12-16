@@ -119,9 +119,13 @@ const LICHESS_SPECTATOR_ID = /^[A-Za-z0-9]{8}$/
 const LICHESS_PLAYER_ID = /^[A-Za-z0-9]{12}$/
 const LICHESS_ID_ENTROPY = /[A-Z0-9]/
 
+// Translated pages start with a language, as in /de/puzzles or /pt-BR/puzzles. /tv is a page on both sites.
+const LANGUAGE_SEGMENT = /^(?!tv$)(?:[a-z]{2}(?:-[A-Z]{2})?|fil)$/
+
 function pathSegments(siteId: SiteId, url: string): string[] {
   try {
-    const segments = new URL(url).pathname.split('/').slice(1)
+    const path = new URL(url).pathname.split('/').slice(1)
+    const segments = LANGUAGE_SEGMENT.test(path[0] ?? '') ? path.slice(1) : path
     return siteId === 'lichess' && segments[0] === 'game' ? segments.slice(1) : segments
   } catch {
     return []

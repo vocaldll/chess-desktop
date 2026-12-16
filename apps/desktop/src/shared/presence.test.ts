@@ -18,6 +18,7 @@ describe('game-role requirements', () => {
     ['chesscom', 'https://www.chess.com/game/daily/456'],
     ['chesscom', 'https://www.chess.com/play/computer'],
     ['chesscom', 'https://www.chess.com/variants/atomic/game/123'],
+    ['chesscom', 'https://www.chess.com/de/play/computer'],
     ['lichess', 'https://lichess.org/Ab12Cd34'],
     ['lichess', 'https://lichess.org/Ab12Cd34Ef56'],
     ['lichess', 'https://lichess.org/game/Ab12Cd34'],
@@ -159,6 +160,20 @@ describe('presence descriptions', () => {
       expect(presence.assetKey).toBe(siteId)
     },
   )
+
+  it.each([
+    ['chesscom', 'https://www.chess.com/de/puzzles/rush', 'unknown', 'Puzzle Rush'],
+    ['chesscom', 'https://www.chess.com/pt-BR/play/computer', 'playing', 'Bot Game'],
+    ['chesscom', 'https://www.chess.com/fil/game/live/123', 'playing', 'In a game'],
+    ['chesscom', 'https://www.chess.com/de', 'unknown', 'Browsing'],
+    ['chesscom', 'https://www.chess.com/tv', 'unknown', 'Spectating'],
+    ['lichess', 'https://lichess.org/fr/training', 'unknown', 'Puzzles'],
+    ['lichess', 'https://lichess.org/fr/tv', 'unknown', 'Spectating'],
+    ['lichess', 'https://lichess.org/tv', 'unknown', 'Spectating'],
+  ] as const)('ignores the language in %s URL %s', (siteId, url, role, expected) => {
+    const location = { siteId, url, role, game: null }
+    expect(describePresence(location, defaultSettings, APP_STARTED_AT).details).toBe(expected)
+  })
 
   it('falls back to browsing for malformed and unknown routes', () => {
     const activity = (siteId: SiteId, url: string) =>
