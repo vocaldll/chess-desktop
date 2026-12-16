@@ -141,6 +141,16 @@ describe('Chess Desktop', () => {
     }
 
     const search = settingsDialog.$('aria/Search settings')
+    // WebDriver keys bypass before-input-event, which handles app shortcuts.
+    await browser.electron.execute((electron) => {
+      electron.BrowserWindow.getAllWindows()[0].webContents.sendInputEvent({
+        type: 'keyDown',
+        keyCode: 'F',
+        modifiers: ['control'],
+      })
+    })
+    await expect(search).toBeFocused()
+    await expect($('aria/Find on page')).not.toExist()
     await search.setValue('gpu')
     await expect(settingsDialog.$('div=Hardware acceleration')).toBeDisplayed()
     await browser.keys('Escape')
@@ -296,7 +306,9 @@ describe('Chess Desktop', () => {
         }
       })
       expect(Math.abs(layout.width - Math.min(width * 0.92, 1180))).toBeLessThanOrEqual(1)
-      expect(Math.abs(layout.height - Math.min(layout.available * 0.92, 800))).toBeLessThanOrEqual(1)
+      expect(Math.abs(layout.height - Math.min(layout.available * 0.92, 800))).toBeLessThanOrEqual(
+        1,
+      )
       expect(layout.card).toBeLessThanOrEqual(820)
     }
     await browser.action('pointer').move({ x: 10, y: 120 }).down().up().perform()
