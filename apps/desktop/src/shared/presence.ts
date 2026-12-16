@@ -41,6 +41,8 @@ export interface Presence {
   startedAt: number | null
 }
 
+export const PRESENCE_BUTTON = { label: 'Chess Desktop', url: 'https://chessdesktop.app' }
+
 const BROWSING = 'Browsing'
 const PLAYING = 'Playing a game'
 const WATCHING_GAME = 'Watching a game'

@@ -15,7 +15,7 @@
   import Volume2 from '@lucide/svelte/icons/volume-2'
   import VolumeX from '@lucide/svelte/icons/volume-x'
   import X from '@lucide/svelte/icons/x'
-  import type { Snippet } from 'svelte'
+  import type { Component, Snippet } from 'svelte'
   import type { GameAlert } from '$shared/ipc-channels'
   import type { DiscordTimer, Settings } from '$shared/settings'
   import { resolveShortcutChords, SHORTCUTS } from '$shared/shortcuts'
@@ -23,6 +23,7 @@
   import icon from '../../../resources/icon.png'
   import { browser } from './browser.svelte'
   import ConfirmationDialog from './ConfirmationDialog.svelte'
+  import DiscordPreview from './DiscordPreview.svelte'
   import Key from './Key.svelte'
   import ChessComMark from './marks/ChessComMark.svelte'
   import GitHubMark from './marks/GitHubMark.svelte'
@@ -239,6 +240,7 @@
     title?: string
     items: Item[]
     note?: string
+    aside?: Component
     development?: boolean
   }
 
@@ -367,7 +369,8 @@
           description: 'Game time applies to live games. Otherwise the timer shows app time.',
           content: discordTimer
         }
-      ]
+      ],
+      aside: DiscordPreview
     },
     {
       category: 'Performance',
@@ -484,7 +487,7 @@
 {/snippet}
 
 {#snippet discordTimer(label: string, description: string)}
-  <div class="row">
+  <div class="row stacked">
     <div>
       <div class="label">{label}</div>
       <div class="description">{description}</div>
@@ -670,16 +673,21 @@
                 {#if searching || group.title}
                   <h3>{searching ? [group.category, group.title].filter(Boolean).join(' / ') : group.title}</h3>
                 {/if}
-                <div class="card">
-                  {#each group.items as item (item.label)}
-                    {#if 'site' in item}
-                      {@render siteRow(item.site, group.category)}
-                    {:else if 'key' in item}
-                      {@render preference(item)}
-                    {:else}
-                      {@render item.content(item.label, item.description ?? '')}
-                    {/if}
-                  {/each}
+                <div class="columns">
+                  <div class="card">
+                    {#each group.items as item (item.label)}
+                      {#if 'site' in item}
+                        {@render siteRow(item.site, group.category)}
+                      {:else if 'key' in item}
+                        {@render preference(item)}
+                      {:else}
+                        {@render item.content(item.label, item.description ?? '')}
+                      {/if}
+                    {/each}
+                  </div>
+                  {#if group.aside && !searching}
+                    <div class="aside"><group.aside /></div>
+                  {/if}
                 </div>
                 {#if group.note}<p>{group.note}</p>{/if}
               </section>
@@ -946,7 +954,23 @@
     color: var(--cd-text-muted);
   }
 
+  .columns {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 20px;
+  }
+
+  .aside {
+    position: sticky;
+    top: 0;
+    flex: 1 0 280px;
+    min-width: 0;
+  }
+
   .card {
+    flex: 999 1 300px;
+    min-width: 0;
     padding: 0 18px;
     background: var(--cd-surface-raised);
     border-radius: var(--cd-radius-lg);
@@ -959,6 +983,12 @@
     gap: 28px;
     min-height: 84px;
     padding: 16px 0;
+  }
+
+  .row.stacked {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
   }
 
   .row + .row,

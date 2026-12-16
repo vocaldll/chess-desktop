@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import {
   describePresence,
   isPlayingGame,
+  PRESENCE_BUTTON,
   type Presence,
   type PresenceLocation,
 } from '../../shared/presence'
@@ -13,7 +14,6 @@ const CLIENT_ID = '1534631869575073923'
 const RECONNECT_DELAY = 15_000
 const APP_STARTED_AT = Date.now()
 const MIN_UPDATE_INTERVAL = 4_000
-const BUTTONS = [{ label: 'Chess Desktop', url: 'https://chessdesktop.app' }]
 
 let transport: DiscordTransport | null = null
 let reconnectTimer: NodeJS.Timeout | null = null
@@ -38,7 +38,7 @@ function setActivity(presence: Presence | null): void {
             state: presence.state,
             assets: { large_image: presence.assetKey, large_text: presence.assetText },
             timestamps: presence.startedAt ? { start: presence.startedAt } : undefined,
-            buttons: BUTTONS,
+            buttons: [PRESENCE_BUTTON],
           }
         : undefined,
     },

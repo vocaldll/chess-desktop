@@ -1,0 +1,44 @@
+import { render, screen } from '@testing-library/svelte'
+import userEvent from '@testing-library/user-event'
+import { tick } from 'svelte'
+import { afterEach, expect, it } from 'vitest'
+import { defaultSettings } from '$shared/settings'
+import DiscordPreview from './DiscordPreview.svelte'
+import { settings } from './settings.svelte'
+
+afterEach(() => {
+  settings.current = { ...defaultSettings }
+})
+
+it('follows the Discord settings as they change', async () => {
+  render(DiscordPreview)
+  const profile = screen.getByRole('region', { name: 'Discord profile preview' })
+  expect(profile).toHaveTextContent('Rapid 10+5')
+  expect(profile).toHaveTextContent('1:04:12')
+  expect(profile).not.toHaveTextContent('SomePlayer')
+
+  settings.current = {
+    ...defaultSettings,
+    activeSite: 'lichess',
+    discordOwnRating: true,
+    discordOpponentName: true,
+    discordOpponentRating: true,
+    discordTimer: 'game',
+  }
+  await tick()
+  expect(profile).toHaveTextContent('Rapid 10+5 · 1520 Elo')
+  expect(profile).toHaveTextContent('vs SomePlayer (1480)')
+  expect(profile).toHaveTextContent(/(?<!:)4:12/)
+})
+
+it('previews activities other than playing', async () => {
+  const user = userEvent.setup()
+  render(DiscordPreview)
+
+  await user.click(screen.getByRole('radio', { name: 'Puzzles' }))
+  expect(screen.getByText('Solving puzzles')).toBeVisible()
+  expect(screen.getByText('Chess.com')).toBeVisible()
+
+  await user.click(screen.getByRole('radio', { name: 'Browsing' }))
+  expect(screen.getAllByText('Browsing')).toHaveLength(2)
+})
