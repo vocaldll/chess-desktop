@@ -30,7 +30,8 @@ Free, open source, for Windows and Linux.
 - **Hide your opponent**: anonymizes their name, avatar, rating, and chat messages
 - **Numbered arrows**: right-click arrows are numbered in the order you drew them
 - **Review on Lichess**: one click imports a finished Chess.com game and starts a free computer analysis
-- **Desktop controls**: always-on-top mode, keep-awake during games, volume control from the title bar
+- **Game notifications**: know when a game starts while you're in another window, and optionally when it's your move
+- **Desktop controls**: always-on-top mode, keep-awake during games, a separate volume for each site in the title bar
 - **Feels like your browser**: familiar mouse navigation and customizable keyboard shortcuts
 - **Respects your privacy**: no usage tracking, separate cookies for each site, camera, microphone and location blocked, and both sites are asked not to sell or share your data
 - **Discord Rich Presence**: shows your current Chess Desktop activity on your profile
