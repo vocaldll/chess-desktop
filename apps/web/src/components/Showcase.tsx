@@ -15,11 +15,6 @@ type Screenshot = {
   mark?: ComponentType<{ size?: number }>
 }
 
-type ShowcaseProps = {
-  shots?: readonly [Screenshot, ...Screenshot[]]
-  loading?: 'eager' | 'lazy'
-}
-
 function windowShot(
   name: string,
   label: string,
@@ -37,7 +32,7 @@ function windowShot(
   }
 }
 
-const heroShots: readonly [Screenshot, ...Screenshot[]] = [
+const shots: readonly Screenshot[] = [
   windowShot(
     'chesscom-home',
     'Chess.com',
@@ -48,13 +43,11 @@ const heroShots: readonly [Screenshot, ...Screenshot[]] = [
 ]
 
 type SlidesProps = {
-  shots: readonly Screenshot[]
   active: number
   sizes: string
-  loading: 'eager' | 'lazy'
 }
 
-function Slides({ shots, active, sizes, loading }: SlidesProps) {
+function Slides({ active, sizes }: SlidesProps) {
   return (
     <span className="slides" style={{ '--active': active }}>
       {shots.map((shot, index) => (
@@ -66,8 +59,7 @@ function Slides({ shots, active, sizes, loading }: SlidesProps) {
             width={shot.width}
             height={shot.height}
             alt={index === active ? shot.alt : ''}
-            loading={loading}
-            fetchPriority={loading === 'lazy' ? 'auto' : index === active ? 'high' : 'low'}
+            fetchPriority={index === active ? 'high' : 'low'}
             draggable={false}
           />
         </span>
@@ -76,12 +68,12 @@ function Slides({ shots, active, sizes, loading }: SlidesProps) {
   )
 }
 
-export default function Showcase({ shots = heroShots, loading = 'eager' }: ShowcaseProps) {
+export default function Showcase() {
   const lightbox = useRef<HTMLDialogElement>(null)
   const [active, setActive] = useState(0)
   const [expanded, setExpanded] = useState(false)
   const swipe = useSwipe(active, shots.length, setActive)
-  const selector = shots.length > 1 && (
+  const selector = (
     <fieldset className="shot-selector" aria-label="Choose screenshot">
       {shots.map(({ label, mark: Mark }, index) => (
         <button
@@ -109,14 +101,7 @@ export default function Showcase({ shots = heroShots, loading = 'eager' }: Showc
             setExpanded(true)
           }}
         >
-          <Slides
-            shots={shots}
-            active={active}
-            sizes={
-              shots.length > 1 ? 'min(92vw, 1000px)' : '(max-width: 800px) 92vw, min(49vw, 570px)'
-            }
-            loading={loading}
-          />
+          <Slides active={active} sizes="min(92vw, 1000px)" />
           <span className="view-full">
             <Expand size={14} aria-hidden="true" />
             View full size
@@ -141,12 +126,7 @@ export default function Showcase({ shots = heroShots, loading = 'eager' }: Showc
       >
         {expanded && (
           <div className="full-size" {...swipe}>
-            <Slides
-              shots={shots}
-              active={active}
-              sizes={`min(96vw, ${shots[active].width}px)`}
-              loading="eager"
-            />
+            <Slides active={active} sizes={`min(96vw, ${shots[active].width}px)`} />
           </div>
         )}
         {selector}
