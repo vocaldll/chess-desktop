@@ -12,3 +12,5 @@ HTMLDialogElement.prototype.close = function close(): void {
   this.removeAttribute('open')
   this.dispatchEvent(new Event('close'))
 }
+
+HTMLElement.prototype.setPointerCapture = () => undefined
