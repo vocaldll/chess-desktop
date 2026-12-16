@@ -289,13 +289,14 @@ describe('Chess Desktop', () => {
         const card = document.querySelector<HTMLElement>('[role="tabpanel"] .card')
         if (!panel || !titlebar || !card) throw new Error('Missing settings layout')
         return {
-          width: panel.offsetWidth / innerWidth,
-          height: panel.offsetHeight / (innerHeight - titlebar.offsetHeight),
+          width: panel.offsetWidth,
+          height: panel.offsetHeight,
+          available: innerHeight - titlebar.offsetHeight,
           card: card.offsetWidth,
         }
       })
-      expect(layout.width).toBeCloseTo(0.92)
-      expect(layout.height).toBeCloseTo(0.92)
+      expect(Math.abs(layout.width - Math.min(width * 0.92, 1180))).toBeLessThanOrEqual(1)
+      expect(Math.abs(layout.height - Math.min(layout.available * 0.92, 800))).toBeLessThanOrEqual(1)
       expect(layout.card).toBeLessThanOrEqual(820)
     }
     await browser.action('pointer').move({ x: 10, y: 120 }).down().up().perform()

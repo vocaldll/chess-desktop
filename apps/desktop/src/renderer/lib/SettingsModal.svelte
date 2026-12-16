@@ -638,7 +638,7 @@
     inset: var(--cd-overlay-top) 0 0;
     z-index: 2000;
     display: grid;
-    grid-template: 92% / 92%;
+    grid-template: min(92%, 800px) / min(92%, 1180px);
     place-content: center;
   }
 
@@ -658,7 +658,7 @@
     grid-template-columns: 260px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     font-size: var(--cd-font-size-lg);
-    background: var(--cd-surface);
+    background: var(--cd-backdrop);
     border: 1px solid var(--cd-border-strong);
     border-radius: var(--cd-radius-xl);
     box-shadow: var(--cd-shadow-modal);
@@ -674,7 +674,6 @@
   }
 
   .sidebar {
-    background: var(--cd-surface-raised);
     border-right: 1px solid var(--cd-border);
     padding: 0 14px 14px;
     overflow-y: auto;
