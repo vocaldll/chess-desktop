@@ -71,8 +71,8 @@ const features = [
   },
   {
     icon: History,
-    title: 'Picks up where you left off',
-    description: 'Reopen the last page on each site, with the same window size and position.',
+    title: 'Opens how you left it',
+    description: 'Start on the site you used last, with the same window size and position.',
   },
   {
     icon: Pin,
