@@ -30,6 +30,8 @@ export const IPC = {
   webview: {
     signInHelp: 'webview:sign-in-help',
     canUnload: 'webview:can-unload',
+    isPlaying: 'webview:is-playing',
+    clearData: 'webview:clear-data',
     getLastSiteUrls: 'webview:get-last-site-urls',
     loadStart: 'webview:load-start',
     loadStop: 'webview:load-stop',

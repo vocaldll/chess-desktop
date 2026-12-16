@@ -3,6 +3,7 @@ import { tick } from 'svelte'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultSettings } from '$shared/settings'
 import { activeGame } from './active-game.svelte'
+import { browser } from './browser.svelte'
 import { notices } from './notices.svelte'
 import SiteWebview from './SiteWebview.svelte'
 import { settings } from './settings.svelte'
@@ -102,6 +103,40 @@ describe('SiteWebview', () => {
     } finally {
       set.mockRestore()
     }
+  })
+
+  it('closes a site while its data is cleared, then reopens its home page', async () => {
+    activeGame.retainedSites = ['lichess']
+    browser.setRememberedUrl('chesscom', 'https://www.chess.com/settings')
+    const { container } = render(SiteWebview)
+    const sources = () =>
+      [...container.querySelectorAll('webview')].map((webview) => webview.getAttribute('src'))
+    expect(sources()).toEqual(['https://www.chess.com/settings', 'https://lichess.org/'])
+
+    let openWhileClearing: (string | null)[] = []
+    window.api.webview.clearData = vi.fn(async () => {
+      openWhileClearing = sources()
+    })
+    await browser.clearData('chesscom')
+    await tick()
+
+    expect(openWhileClearing).toEqual(['https://lichess.org/'])
+    expect(sources()).toEqual(['https://www.chess.com/', 'https://lichess.org/'])
+  })
+
+  it('reopens the site where it was when clearing fails', async () => {
+    browser.setRememberedUrl('chesscom', 'https://www.chess.com/settings')
+    const { container } = render(SiteWebview)
+    window.api.webview.clearData = vi.fn().mockRejectedValue(new Error('failed'))
+
+    await expect(browser.clearData('chesscom')).rejects.toThrow('failed')
+    await tick()
+
+    expect(container.querySelector('webview')).toHaveAttribute(
+      'src',
+      'https://www.chess.com/settings',
+    )
+    browser.setRememberedUrl('chesscom', 'https://www.chess.com/')
   })
 
   it('closes the other site when keeping both sites loaded is turned off', async () => {

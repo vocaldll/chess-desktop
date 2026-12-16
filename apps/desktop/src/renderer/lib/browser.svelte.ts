@@ -1,3 +1,4 @@
+import { tick } from 'svelte'
 import { SITE_ORDER, SITES, type SignInProvider, type SiteId, signInProvider } from '$shared/sites'
 import type { SiteWebviewElement } from './webview-element'
 
@@ -8,6 +9,7 @@ class Browser {
   canGoForward = $state(false)
   isLoading = $state(false)
   signIn = $state<SignInProvider | null>(null)
+  clearing = $state<SiteId | null>(null)
 
   #lastUrls = new Map<SiteId, string>()
 
@@ -25,6 +27,18 @@ class Browser {
 
   setRememberedUrl(siteId: SiteId, url: string): void {
     this.#lastUrls.set(siteId, url)
+  }
+
+  async clearData(siteId: SiteId): Promise<void> {
+    this.clearing = siteId
+    try {
+      // An open page could save its data again, so it has to close first.
+      await tick()
+      await window.api.webview.clearData(siteId)
+      this.setRememberedUrl(siteId, SITES[siteId].startUrl)
+    } finally {
+      this.clearing = null
+    }
   }
 
   enterSite(siteId: SiteId): void {

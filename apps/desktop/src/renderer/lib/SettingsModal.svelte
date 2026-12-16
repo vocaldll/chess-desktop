@@ -1,8 +1,10 @@
 <script lang="ts">
   import ArrowLeft from '@lucide/svelte/icons/arrow-left'
+  import Clock3 from '@lucide/svelte/icons/clock-3'
   import Info from '@lucide/svelte/icons/info'
   import Keyboard from '@lucide/svelte/icons/keyboard'
   import RotateCw from '@lucide/svelte/icons/rotate-cw'
+  import Trash2 from '@lucide/svelte/icons/trash-2'
   import X from '@lucide/svelte/icons/x'
   import type { Settings } from '$shared/settings'
   import {
@@ -14,9 +16,14 @@
     type ShortcutBinding,
     shortcutChordMatchesBinding
   } from '$shared/shortcuts'
+  import { SITE_ORDER, SITES, type SiteId } from '$shared/sites'
+  import { browser } from './browser.svelte'
   import ConfirmationDialog from './ConfirmationDialog.svelte'
   import Key from './Key.svelte'
+  import ChessComMark from './marks/ChessComMark.svelte'
   import GitHubMark from './marks/GitHubMark.svelte'
+  import LichessMark from './marks/LichessMark.svelte'
+  import { notices } from './notices.svelte'
   import { onboarding } from './onboarding.svelte'
   import { overlays, trapFocus } from './overlays.svelte'
   import { settings } from './settings.svelte'
@@ -49,6 +56,30 @@
     if (!confirmed) return
     onClose()
     window.api.window.restart()
+  }
+
+  const marks = { chesscom: ChessComMark, lichess: LichessMark }
+
+  let clearDialog = $state<ConfirmationDialog>()
+  let siteToClear = $state<SiteId>('chesscom')
+  let playingOnSite = $state(false)
+  const siteName = $derived(SITES[siteToClear].name)
+
+  async function askToClear(site: SiteId): Promise<void> {
+    playingOnSite = await window.api.webview.isPlaying(site)
+    siteToClear = site
+    clearDialog?.show()
+  }
+
+  async function clearSiteData(confirmed: boolean): Promise<void> {
+    if (!confirmed) return
+    const name = siteName
+    try {
+      await browser.clearData(siteToClear)
+      notices.report('ready', `${name} data cleared`)
+    } catch {
+      notices.report('error', `Couldn't clear ${name} data. Try again.`)
+    }
   }
 
   interface EditingShortcut {
@@ -414,6 +445,24 @@
               <h3>Privacy</h3>
               <div class="card">
                 {@render preference('anonymousErrorReporting', 'Send anonymous crash reports', 'Share technical errors without account, game or page data.')}
+                <div class="row">
+                  <div class="info">
+                    <div class="label">Clear site data</div>
+                    <div class="description">Sign out and delete saved data.</div>
+                  </div>
+                  <div class="sites">
+                    {#each SITE_ORDER as site (site)}
+                      {@const Mark = marks[site]}
+                      <button
+                        type="button"
+                        class="site"
+                        aria-label={`Clear ${SITES[site].name} data`}
+                        disabled={browser.clearing !== null}
+                        onclick={() => askToClear(site)}
+                      ><Mark size={14} />{SITES[site].name}</button>
+                    {/each}
+                  </div>
+                </div>
               </div>
             </section>
           </div>
@@ -474,6 +523,27 @@
     onRespond={restart}
   >
     {#snippet status()}<RotateCw size={15} strokeWidth={1.8} /> Hardware acceleration{/snippet}
+  </ConfirmationDialog>
+
+  <ConfirmationDialog
+    bind:this={clearDialog}
+    id="clear-site-data"
+    title={`Clear ${siteName} data?`}
+    description={playingOnSite
+      ? `This signs you out in the middle of your game. The clock won’t stop, so you could lose on time. Everything ${siteName} saved in this app will be deleted.`
+      : `You’ll be signed out, and everything ${siteName} saved in this app will be deleted. Your account and games aren’t affected.`}
+    confirmLabel="Clear data"
+    cancelLabel="Cancel"
+    emphasizeCancel={playingOnSite}
+    onRespond={clearSiteData}
+  >
+    {#snippet status()}
+      {#if playingOnSite}
+        <Clock3 size={15} strokeWidth={1.8} /> Game in progress
+      {:else}
+        <Trash2 size={15} strokeWidth={1.8} /> Site data
+      {/if}
+    {/snippet}
   </ConfirmationDialog>
 {/if}
 
@@ -666,6 +736,43 @@
     section + section {
       margin-top: 8px;
     }
+  }
+
+  .sites {
+    display: flex;
+    flex-shrink: 0;
+    gap: 6px;
+  }
+
+  .site {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--cd-border);
+    border-radius: var(--cd-radius-sm);
+    background: transparent;
+    color: var(--cd-text-muted);
+    font-size: var(--cd-font-size-sm);
+    font-weight: var(--cd-font-weight-medium);
+    cursor: pointer;
+    transition: background var(--cd-transition), color var(--cd-transition);
+  }
+
+  .site:hover:where(:enabled) {
+    background: var(--cd-surface-hover);
+    color: var(--cd-text);
+  }
+
+  .site:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .site:focus-visible {
+    outline: 2px solid var(--cd-focus-ring);
+    outline-offset: 2px;
   }
 
   .developer {

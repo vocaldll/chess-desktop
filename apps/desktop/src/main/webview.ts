@@ -68,6 +68,10 @@ export async function canUnloadSite(site: SiteId): Promise<boolean> {
   )
 }
 
+export function isPlayingOnSite(site: SiteId): boolean {
+  return trackedGames.get(site)?.playing ?? false
+}
+
 export async function hasOngoingGame(): Promise<boolean> {
   if (isActiveGame()) {
     return true
