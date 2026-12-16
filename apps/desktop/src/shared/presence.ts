@@ -44,18 +44,22 @@ export interface Presence {
 export const PRESENCE_BUTTON = { label: 'Chess Desktop', url: 'https://chessdesktop.app' }
 
 const BROWSING = 'Browsing'
-const PLAYING = 'Playing a game'
-const WATCHING_GAME = 'Watching a game'
+const PLAYING = 'In a game'
+const WATCHING_GAME = 'Spectating'
 const LOOKING = 'Looking for a game'
-const REVIEWING = 'Reviewing a game'
-const PUZZLES = 'Solving puzzles'
-const LESSON = 'Taking a lesson'
-const ANALYSIS = 'Analyzing a position'
-const OPENINGS = 'Studying openings'
+const REVIEWING = 'Game review'
+const PUZZLES = 'Puzzles'
+const LESSON = 'Lessons'
+const ANALYSIS = 'Analysis'
+const OPENINGS = 'Openings'
+
+const CHESSCOM_PUZZLE_MODES: Record<string, string> = {
+  rush: 'Puzzle Rush',
+  battle: 'Puzzle Battle',
+}
 
 const CHESSCOM_ACTIVITIES: Record<string, string> = {
-  puzzles: PUZZLES,
-  'solo-chess': PUZZLES,
+  'solo-chess': 'Solo Chess',
   daily: PUZZLES,
   learn: LESSON,
   courses: LESSON,
@@ -74,9 +78,9 @@ const CHESSCOM_ACTIVITIES: Record<string, string> = {
 const LICHESS_ACTIVITIES: Record<string, string> = {
   training: PUZZLES,
   puzzle: PUZZLES,
-  storm: PUZZLES,
-  racer: PUZZLES,
-  streak: PUZZLES,
+  storm: 'Puzzle Storm',
+  racer: 'Puzzle Racer',
+  streak: 'Puzzle Streak',
   analysis: ANALYSIS,
   study: ANALYSIS,
   editor: ANALYSIS,
@@ -187,6 +191,10 @@ function chesscomActivity(segments: string[], role: GameRole): string {
 
   if (first === 'play') {
     return chesscomPlayActivity(second, third, role)
+  }
+
+  if (first === 'puzzles') {
+    return CHESSCOM_PUZZLE_MODES[second ?? ''] ?? PUZZLES
   }
 
   if (first === 'analysis') {

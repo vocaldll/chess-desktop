@@ -36,7 +36,7 @@ it('previews activities other than playing', async () => {
   render(DiscordPreview)
 
   await user.click(screen.getByRole('radio', { name: 'Puzzles' }))
-  expect(screen.getByText('Solving puzzles')).toBeVisible()
+  expect(screen.getAllByText('Puzzles')).toHaveLength(2)
   expect(screen.queryByText('Chess.com')).not.toBeInTheDocument()
 
   await user.click(screen.getByRole('radio', { name: 'Browsing' }))

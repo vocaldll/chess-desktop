@@ -70,31 +70,33 @@ describe('playing state', () => {
 describe('presence descriptions', () => {
   it.each([
     ['chesscom', 'https://www.chess.com/', 'unknown', 'Browsing'],
-    ['chesscom', 'https://www.chess.com/puzzles', 'unknown', 'Solving puzzles'],
-    [
-      'chesscom',
-      'https://www.chess.com/lessons/learn-the-openings',
-      'unknown',
-      'Studying openings',
-    ],
-    ['chesscom', 'https://www.chess.com/analysis', 'unknown', 'Analyzing a position'],
-    ['chesscom', 'https://www.chess.com/game/live/123', 'playing', 'Playing a game'],
-    ['chesscom', 'https://www.chess.com/game/live/123', 'spectating', 'Reviewing a game'],
-    ['chesscom', 'https://www.chess.com/game/live/123', 'finished', 'Reviewing a game'],
-    ['lichess', 'https://lichess.org/training', 'unknown', 'Solving puzzles'],
-    ['lichess', 'https://lichess.org/study/example', 'unknown', 'Analyzing a position'],
-    ['lichess', 'https://lichess.org/broadcast/event', 'unknown', 'Watching a game'],
-    ['lichess', 'https://lichess.org/Ab12Cd34Ef56', 'unknown', 'Playing a game'],
-    ['lichess', 'https://lichess.org/Ab12Cd34Ef56', 'playing', 'Playing a game'],
-    ['lichess', 'https://lichess.org/Ab12Cd34Ef56', 'finished', 'Reviewing a game'],
-    ['lichess', 'https://lichess.org/Ab12Cd34Ef56', 'spectating', 'Reviewing a game'],
+    ['chesscom', 'https://www.chess.com/puzzles', 'unknown', 'Puzzles'],
+    ['chesscom', 'https://www.chess.com/puzzles/rated', 'unknown', 'Puzzles'],
+    ['chesscom', 'https://www.chess.com/puzzles/rush', 'unknown', 'Puzzle Rush'],
+    ['chesscom', 'https://www.chess.com/puzzles/battle/Ab12', 'unknown', 'Puzzle Battle'],
+    ['chesscom', 'https://www.chess.com/solo-chess', 'unknown', 'Solo Chess'],
+    ['chesscom', 'https://www.chess.com/lessons/learn-the-openings', 'unknown', 'Openings'],
+    ['chesscom', 'https://www.chess.com/analysis', 'unknown', 'Analysis'],
+    ['chesscom', 'https://www.chess.com/game/live/123', 'playing', 'In a game'],
+    ['chesscom', 'https://www.chess.com/game/live/123', 'spectating', 'Game review'],
+    ['chesscom', 'https://www.chess.com/game/live/123', 'finished', 'Game review'],
+    ['lichess', 'https://lichess.org/training', 'unknown', 'Puzzles'],
+    ['lichess', 'https://lichess.org/storm', 'unknown', 'Puzzle Storm'],
+    ['lichess', 'https://lichess.org/racer/Ab12C', 'unknown', 'Puzzle Racer'],
+    ['lichess', 'https://lichess.org/streak', 'unknown', 'Puzzle Streak'],
+    ['lichess', 'https://lichess.org/study/example', 'unknown', 'Analysis'],
+    ['lichess', 'https://lichess.org/broadcast/event', 'unknown', 'Spectating'],
+    ['lichess', 'https://lichess.org/Ab12Cd34Ef56', 'unknown', 'In a game'],
+    ['lichess', 'https://lichess.org/Ab12Cd34Ef56', 'playing', 'In a game'],
+    ['lichess', 'https://lichess.org/Ab12Cd34Ef56', 'finished', 'Game review'],
+    ['lichess', 'https://lichess.org/Ab12Cd34Ef56', 'spectating', 'Game review'],
     ['lichess', 'https://lichess.org/Ab12Cd34Ef56', 'aborted', 'Browsing'],
     ['lichess', 'https://lichess.org/Ab12Cd34', 'aborted', 'Browsing'],
-    ['lichess', 'https://lichess.org/game/Ab12Cd34', 'playing', 'Playing a game'],
-    ['lichess', 'https://lichess.org/game/Ab12Cd34', 'spectating', 'Watching a game'],
-    ['lichess', 'https://lichess.org/Ab12Cd34', 'spectating', 'Watching a game'],
-    ['lichess', 'https://lichess.org/Ab12Cd34', 'finished', 'Reviewing a game'],
-    ['lichess', 'https://lichess.org/paste', 'reviewing', 'Reviewing a game'],
+    ['lichess', 'https://lichess.org/game/Ab12Cd34', 'playing', 'In a game'],
+    ['lichess', 'https://lichess.org/game/Ab12Cd34', 'spectating', 'Spectating'],
+    ['lichess', 'https://lichess.org/Ab12Cd34', 'spectating', 'Spectating'],
+    ['lichess', 'https://lichess.org/Ab12Cd34', 'finished', 'Game review'],
+    ['lichess', 'https://lichess.org/paste', 'reviewing', 'Game review'],
   ] as const)(
     'describes %s URL %s as %s',
     (siteId: SiteId, url: string, role: GameRole, expected: string) => {
@@ -154,13 +156,9 @@ describe('game details', () => {
 
   it.each([
     [{}, 'Rapid 10+5', null],
-    [{ discordGameMode: false }, 'Playing a game', null],
+    [{ discordGameMode: false }, 'In a game', null],
     [everything, 'Rapid 10+5 · 1520 Elo', 'vs SomePlayer (1480)'],
-    [
-      { ...everything, discordGameMode: false },
-      'Playing a game · 1520 Elo',
-      'vs SomePlayer (1480)',
-    ],
+    [{ ...everything, discordGameMode: false }, 'In a game · 1520 Elo', 'vs SomePlayer (1480)'],
     [{ discordOpponentName: true }, 'Rapid 10+5', 'vs SomePlayer'],
     [{ discordOpponentRating: true }, 'Rapid 10+5', 'vs 1480 Elo'],
     [{ ...everything, hideRatings: true }, 'Rapid 10+5', 'vs SomePlayer'],
@@ -172,7 +170,7 @@ describe('game details', () => {
   it('leaves out details that could not be read', () => {
     const unread = { mode: null, ownRating: null, opponent: null, opponentRating: null }
     expect(describeGame(everything, unread)).toMatchObject({
-      details: 'Playing a game',
+      details: 'In a game',
       state: null,
     })
     expect(describeGame(everything, { opponentRating: null }).state).toBe('vs SomePlayer')

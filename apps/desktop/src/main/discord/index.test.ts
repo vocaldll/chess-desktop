@@ -105,7 +105,7 @@ describe('Discord Rich Presence lifecycle', () => {
     await vi.advanceTimersByTimeAsync(4_000)
     expect(connections[0].send).toHaveBeenCalledOnce()
     expect(connections[0].send.mock.calls[0][0]).toMatchObject({
-      args: { activity: { details: 'Playing a game' } },
+      args: { activity: { details: 'In a game' } },
     })
 
     presence.updatePresenceLocation({
@@ -139,7 +139,7 @@ describe('Discord Rich Presence lifecycle', () => {
 
     await vi.advanceTimersByTimeAsync(4_000)
     expect(connections[0].send.mock.calls[0][0]).toMatchObject({
-      args: { activity: { details: 'Reviewing a game' } },
+      args: { activity: { details: 'Game review' } },
     })
 
     presence.shutdownPresence()
@@ -163,21 +163,21 @@ describe('Discord Rich Presence lifecycle', () => {
     })
     presence.updatePresenceLocation({ ...game, role: 'playing', game: null })
     expect(await published()).toMatchObject({
-      details: 'Playing a game',
+      details: 'In a game',
       assets: { large_text: 'Chess.com' },
     })
 
     presence.updatePresenceLocation({ ...game, role: 'finished', game: null })
     expect(await published()).toMatchObject({
-      details: 'Solving puzzles',
+      details: 'Puzzles',
       assets: { large_text: 'Lichess' },
     })
 
     presence.updatePresenceLocation({ ...game, role: 'playing', game: null })
-    expect(await published()).toMatchObject({ details: 'Playing a game' })
+    expect(await published()).toMatchObject({ details: 'In a game' })
     presence.clearPresenceLocation('chesscom')
     expect(await published()).toMatchObject({
-      details: 'Solving puzzles',
+      details: 'Puzzles',
       assets: { large_text: 'Lichess' },
     })
 
