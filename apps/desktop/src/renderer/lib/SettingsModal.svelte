@@ -938,8 +938,6 @@
   .body {
     overflow-y: auto;
     padding: 0 var(--content-inset) 28px;
-    scrollbar-color: var(--cd-text-subtle) transparent;
-    scrollbar-width: thin;
   }
 
   .body > :global(section + section) {
