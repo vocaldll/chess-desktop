@@ -400,7 +400,13 @@ describe('game mode probing', () => {
 
   it.each([
     ['10+5 • Casual • Rapid', 'Rapid 10+5'],
-    ['3+2 • Rated • Chess960', 'Chess960 3+2'],
+    ['3+2 • Rated • CHESS960', 'Chess960 3+2'],
+    ['5+3 • Casual • FROM POSITION', 'From Position 5+3'],
+    ['5+3 • Casual • THREE-CHECK', 'Three-Check 5+3'],
+    ['5+3 • Casual • KOTH', 'KotH 5+3'],
+    ['∞ • Casual • ATOMIC', 'Atomic Unlimited'],
+    ['∞ • Casual • <a href="/faq#correspondence">Korrespondenz</a>', 'Unlimited'],
+    ['3 days • Casual • <a href="/faq#correspondence">Correspondence</a>', 'Correspondence 3 days'],
     ['', null],
   ])('reads the Lichess game setup %j', async (setup, text) => {
     const html = `<div class="game__meta"><div class="setup">${setup}</div></div>`

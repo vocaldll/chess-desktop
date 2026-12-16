@@ -76,10 +76,21 @@ const READ_SETUP = `
         .join('')
 `
 
+// Lichess prints variant names in capitals and files unlimited games under correspondence.
 const GAME_MODE = `
       ${READ_SETUP}
       const [clock, , mode] = setup.split('•').map((part) => part.trim())
-      return mode ? mode + ' ' + clock : null
+      if (!mode) return null
+
+      const name = mode === 'KOTH'
+        ? 'KotH'
+        : mode === mode.toUpperCase()
+          ? mode.toLowerCase().replace(/(^|[\\s-])\\p{L}/gu, (start) => start.toUpperCase())
+          : mode
+      if (clock !== '∞') return name + ' ' + clock
+
+      const standard = document.querySelector('.game__meta .setup a[href$="#correspondence"]')
+      return standard ? 'Unlimited' : name + ' Unlimited'
 `
 
 // The labels are translated, but only clocks such as 10+5 contain a plus. Unlimited games show an infinity sign.

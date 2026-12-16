@@ -53,6 +53,8 @@ const REVIEWING = 'Game review'
 const PUZZLES = 'Puzzles'
 const DAILY_PUZZLE = 'Daily Puzzle'
 const LESSON = 'Lessons'
+const PRACTICE = 'Practice'
+const COORDINATES = 'Coordinates'
 const ANALYSIS = 'Analysis'
 const OPENINGS = 'Openings'
 const TOURNAMENT = 'Tournament'
@@ -76,11 +78,11 @@ const CHESSCOM_ACTIVITIES: Record<string, string> = {
   daily: DAILY_PUZZLE,
   learn: LESSON,
   courses: LESSON,
-  classroom: LESSON,
+  classroom: 'Classroom',
   train: LESSON,
-  practice: LESSON,
-  vision: LESSON,
-  endgames: LESSON,
+  practice: PRACTICE,
+  vision: 'Vision',
+  endgames: 'Endgames',
   'learn-how-to-play-chess': LESSON,
   tv: WATCHING_GAME,
   'computer-chess-championship': WATCHING_GAME,
@@ -98,15 +100,15 @@ const LICHESS_ACTIVITIES: Record<string, string> = {
   racer: 'Puzzle Racer',
   streak: 'Puzzle Streak',
   analysis: ANALYSIS,
-  study: ANALYSIS,
+  study: 'Study',
   editor: ANALYSIS,
   opening: OPENINGS,
   paste: ANALYSIS,
   importer: ANALYSIS,
   tv: WATCHING_GAME,
   learn: LESSON,
-  practice: LESSON,
-  coordinate: LESSON,
+  practice: PRACTICE,
+  coordinate: COORDINATES,
   tournament: TOURNAMENT,
   swiss: TOURNAMENT,
   simul: SIMUL,
@@ -182,14 +184,6 @@ const LICHESS_PLAYER_LABELS: Record<GameRole, string> = {
   unknown: PLAYING,
 }
 
-const SOLO_PLAY_LABELS: Record<Exclude<GameRole, 'playing'>, string> = {
-  spectating: LOOKING,
-  finished: REVIEWING,
-  aborted: LOOKING,
-  reviewing: REVIEWING,
-  unknown: LOOKING,
-}
-
 const CHESSCOM_SOLO_OPPONENTS = new Map([
   ['computer', 'Bot'],
   ['coach', 'Coach'],
@@ -213,7 +207,7 @@ function chesscomPlayActivity(segments: string[], role: GameRole): string {
   const opponent = chesscomSoloOpponent(segments)
 
   if (opponent) {
-    return role === 'playing' ? `${opponent} Game` : SOLO_PLAY_LABELS[role]
+    return role === 'playing' ? `${opponent} Game` : LOOKING
   }
 
   return CHESSCOM_PLAY_PAGES[(second === 'online' ? third : second) ?? ''] ?? LOOKING
@@ -243,7 +237,7 @@ function chesscomActivity(segments: string[], role: GameRole): string {
   }
 
   if (first === 'games') {
-    return second === 'archive' ? BROWSING : ANALYSIS
+    return second === 'view' ? ANALYSIS : BROWSING
   }
 
   if (first === 'events') {
@@ -289,7 +283,7 @@ function lichessActivity(segments: string[], role: GameRole): string {
   }
 
   if (first === 'training' && second === 'coordinate') {
-    return LESSON
+    return COORDINATES
   }
 
   if (first === 'training' && second === 'daily') {
