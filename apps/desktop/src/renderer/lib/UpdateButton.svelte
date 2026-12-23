@@ -95,8 +95,7 @@
 
 <button
   type="button"
-  class="update-check"
-  class:error={updates.checkResult?.status === 'error'}
+  class={['update-check', { error: updates.checkResult?.status === 'error' }]}
   {title}
   {disabled}
   onclick={onUpdateClick}

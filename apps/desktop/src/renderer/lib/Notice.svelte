@@ -58,19 +58,17 @@
 </script>
 
 {#if shown}
-  {@const Icon = icons[shown.icon]}
+  {const Icon = $derived(icons[shown.icon])}
 
   <div role="status" aria-hidden={!visible}>
     <button
       type="button"
-      class="notice"
-      class:visible
-      class:below-titlebar={!fullscreen.active}
+      class={['notice', { visible, 'below-titlebar': !fullscreen.active }]}
       disabled={!visible}
       onclick={() => (visible = false)}
     >
       <span class="lead">
-        <span class="icon" class:spin={shown.icon === 'review'}>
+        <span class={['icon', { spin: shown.icon === 'review' }]}>
           <Icon size={ICON} strokeWidth={STROKE} />
         </span>
         <span class="title">{shown.title}</span>
@@ -91,9 +89,9 @@
 {/if}
 
 {#if lichessReview.ready && !activeGame.playing && !visible}
-  {@const url = lichessReview.ready}
+  {const url = $derived(lichessReview.ready)}
 
-  <div role="status" class="notice prompt visible" class:below-titlebar={!fullscreen.active}>
+  <div role="status" class={['notice prompt visible', { 'below-titlebar': !fullscreen.active }]}>
     <span class="lead">
       <span class="icon"><Check size={ICON} strokeWidth={STROKE} /></span>
       <span class="title">Lichess review ready</span>

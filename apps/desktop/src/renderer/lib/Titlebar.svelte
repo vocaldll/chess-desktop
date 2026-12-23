@@ -65,7 +65,7 @@
 </script>
 
 {#if !fullscreen.active}
-  <header class="titlebar" class:interactive={addressFocused} class:updating={showUpdate}>
+  <header class={['titlebar', { interactive: addressFocused, updating: showUpdate }]}>
     <div class="group leading" onclickcapture={() => overlays.dismiss()}>
       <button
         type="button"
@@ -135,7 +135,7 @@
         aria-label="Settings"
         aria-expanded={overlays.settings}
         onclick={toggleSettings}
-        use:anchor={'settings'}
+        {@attach anchor('settings')}
       >
         <Settings size={ICON} strokeWidth={STROKE} />
       </button>
@@ -146,7 +146,7 @@
         title="Minimize"
         aria-label="Minimize"
         onclick={() => window.api.window.minimize()}
-        use:anchor={'controlStrip'}
+        {@attach anchor('controlStrip')}
       >
         <Minus size={CONTROL_ICON} strokeWidth={CONTROL_STROKE} />
       </button>

@@ -107,7 +107,7 @@
     aria-label="Volume"
     aria-expanded={volumeOpen}
     onclick={() => (volumeOpen = !volumeOpen)}
-    use:anchor={'volume'}
+    {@attach anchor('volume')}
   >
     <Icon size={ICON} strokeWidth={STROKE} />
   </button>
@@ -133,8 +133,7 @@
       </button>
 
       <input
-        class="slider"
-        class:silent
+        class={['slider', { silent }]}
         style={`--fill: ${level}%`}
         type="range"
         min={MIN_VOLUME}

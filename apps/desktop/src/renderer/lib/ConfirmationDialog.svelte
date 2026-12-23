@@ -84,7 +84,7 @@
   <button type="button" class="backdrop" aria-label="Close dialog" onclick={cancel}></button>
   <dialog
     bind:this={dialog}
-    class:large
+    class={{ large }}
     aria-modal="true"
     aria-labelledby="{id}-title"
     aria-describedby="{id}-description"
@@ -102,16 +102,13 @@
       <button
         type="button"
         bind:this={cancelButton}
-        class="button"
-        class:quiet={!cancelIsMain}
+        class={['button', { quiet: !cancelIsMain }]}
         onclick={cancel}
       >{@render cancelIcon?.()}{cancelLabel}</button>
       {#if confirmLabel}
         <button
           type="button"
-          class="button"
-          class:quiet={cancelIsMain}
-          class:danger
+          class={['button', { quiet: cancelIsMain, danger }]}
           onclick={() => respond(true)}
         >{confirmLabel}</button>
       {/if}

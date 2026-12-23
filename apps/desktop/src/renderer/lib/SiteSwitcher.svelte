@@ -20,14 +20,13 @@
 </script>
 
 <!-- biome-ignore lint/a11y/useSemanticElements: These buttons are not form controls. -->
-<div class="switcher" role="group" aria-label="Chess site" use:anchor={'switcher'}>
+<div class="switcher" role="group" aria-label="Chess site" {@attach anchor('switcher')}>
   {#each settings.enabledSites as id (id)}
-    {@const Mark = marks[id]}
-    {@const active = onboarding.displayedSite === id}
+    {const Mark = $derived(marks[id])}
+    {const active = $derived(onboarding.displayedSite === id)}
     <button
       type="button"
-      class="site"
-      class:active
+      class={['site', { active }]}
       title={SITES[id].name}
       aria-label={SITES[id].name}
       aria-pressed={active}

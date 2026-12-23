@@ -467,7 +467,7 @@
 <svelte:window onkeydown={onKeydown} />
 
 {#snippet siteRow(site: SiteId, category: Category)}
-  {@const Mark = marks[site]}
+  {const Mark = $derived(marks[site])}
   <div class="row">
     <div class="identity">
       <Mark size={26} />
@@ -506,8 +506,8 @@
 {/snippet}
 
 {#snippet preference({key, label, description, beta, notification, requires, overriddenBy}: Preference)}
-  {@const override = overriddenBy?.find((other) => settings.current[other])}
-  <div class="row" class:compact={requires}>
+  {const override = $derived(overriddenBy?.find((other) => settings.current[other]))}
+  <div class={['row', { compact: requires }]}>
     <div>
       <div class="label">
         {label}
@@ -521,8 +521,8 @@
     </div>
     <div class="controls">
       {#if notification}
-        {@const { alert, sound } = notification}
-        {@const audible = settings.current[sound]}
+        {const { alert, sound } = $derived(notification)}
+        {const audible = $derived(settings.current[sound])}
         <button
           type="button"
           class="button"
@@ -631,7 +631,7 @@
         </div>
         <div role="tablist" aria-label="Settings categories" aria-orientation="vertical">
           {#each categories as item, index (item.name)}
-            {@const Icon = item.icon}
+            {const Icon = $derived(item.icon)}
             <button
               type="button"
               role="tab"
