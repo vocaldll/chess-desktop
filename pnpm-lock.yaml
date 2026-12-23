@@ -244,16 +244,16 @@ importers:
         version: 30.0.0
       '@wdio/cli':
         specifier: ^10.2.0
-        version: 10.2.0(@types/node@26.6.11)(@wdio/electron-service@10.4.1(electron@45.8.2(supports-color@8.1.1))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(bare-buffer@3.7.4)(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(puppeteer-core@25.19.0)(supports-color@8.1.1)
+        version: 10.2.0(@types/node@26.6.11)(@wdio/electron-service@11.0.0(@wdio/logger@10.2.0)(@wdio/types@10.2.0)(electron@45.8.2(supports-color@8.1.1))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(bare-buffer@3.7.4)(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(puppeteer-core@25.19.0)(supports-color@8.1.1)
       '@wdio/electron-service':
-        specifier: ^10.4.1
-        version: 10.4.1(electron@45.8.2(supports-color@8.1.1))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
+        specifier: ^11.0.0
+        version: 11.0.0(@wdio/logger@10.2.0)(@wdio/types@10.2.0)(electron@45.8.2(supports-color@8.1.1))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
       '@wdio/globals':
         specifier: ^10.2.0
         version: 10.2.0(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
       '@wdio/local-runner':
         specifier: ^10.2.0
-        version: 10.2.0(@wdio/electron-service@10.4.1(electron@45.8.2(supports-color@8.1.1))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
+        version: 10.2.0(@wdio/electron-service@11.0.0(@wdio/logger@10.2.0)(@wdio/types@10.2.0)(electron@45.8.2(supports-color@8.1.1))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
       '@wdio/mocha-framework':
         specifier: ^10.2.0
         version: 10.2.0(supports-color@8.1.1)
@@ -531,23 +531,9 @@ packages:
     resolution: {integrity: sha512-jNT8nwH1f9X5GEITXaQ8IF/KdskvIkOFfB2CvwumsveVidzpSc+mvhhTMdAGSYF3O+Nq49lJ7y+ssODRXu06+A==}
     engines: {node: '>= 10.0.0'}
 
-  '@electron/notarize@3.1.2':
-    resolution: {integrity: sha512-S/EH6W/GTe3XiD4oYHW+6xuUWZWjc9F5gayMrNdmRLv7qG9KRYmYE26+RDgC1hYUZVY3qLpa1VftxuL+sL5VQg==}
-    engines: {node: '>= 22.12.0'}
-
   '@electron/osx-sign@1.3.3':
     resolution: {integrity: sha512-KZ8mhXvWv2rIEgMbWZ4y33bDHyUKMXnx4M0sTyPNK/vcB81ImdeY9Ggdqy0SWbMDgmbqyQ+phgejh6V3R2QuSg==}
     engines: {node: '>=12.0.0'}
-    hasBin: true
-
-  '@electron/osx-sign@2.7.2':
-    resolution: {integrity: sha512-BD5ZyKDzzC1PLzWQCl1nw+X2/ErRCJGEIPwtjfOnCH+8KRLfBe/Vr9khUuEJC5bbrVACl8uO2Q2O/UqOzrcFgw==}
-    engines: {node: '>=22.12.0'}
-    hasBin: true
-
-  '@electron/packager@20.3.1':
-    resolution: {integrity: sha512-CYg4fnx9GPmNzs1EV7Nnb66Ag58CVYRlIGYTE4hluMUACur7hNZ5JBDh1P59HYA27CUQfOncLlN2Dm/fDZRpbw==}
-    engines: {node: '>= 22.12.0'}
     hasBin: true
 
   '@electron/rebuild@4.2.1':
@@ -558,15 +544,6 @@ packages:
   '@electron/universal@2.0.3':
     resolution: {integrity: sha512-Wn9sPYIVFRFl5HmwMJkARCCf7rqK/EurkfQ/rJZ14mHP3iYTjZSIOSVonEAnhWeAXwtw7zOekGRlc6yTtZ0t+g==}
     engines: {node: '>=16.4'}
-
-  '@electron/universal@3.0.6':
-    resolution: {integrity: sha512-MonS1kfkZdSEkLZI0pdR/TCx8ecxwRSFm7sORfwIkDI9UaIbHnk4Mgeqq+Ob9qDQRV8LZ9+hHCmimpA9BRcNxw==}
-    engines: {node: '>=22.12.0'}
-
-  '@electron/windows-sign@2.1.0':
-    resolution: {integrity: sha512-hyRE175pWNxU3R0k7B7Zwm4KpSgK/Ql+7yqUPRfnYc9K06uVPJDLvXH6oXpl/RAKbLu0Y114xuH6BdjDhF/pKA==}
-    engines: {node: '>=22.12.0'}
-    hasBin: true
 
   '@emnapi/core@2.0.0-beta.2':
     resolution: {integrity: sha512-MzCVoWtcg4Pm2B3je5mMvYMvj3MmBKw+fU7vbsJc9/iT8ip6/eYIHo/Dsm/mr+wsHB6SEyJDuxB09Yy6r/8+4A==}
@@ -1720,14 +1697,19 @@ packages:
     resolution: {integrity: sha512-/cfaIAXBOdTIuQJNxAspjCso7WH+5ULh2dMByreF7L1lrfrN18ce7d5jvONmCttJuR+PBt1TkkFBP2nDP9cDgg==}
     engines: {node: '>=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1'}
 
-  '@wdio/electron-service@10.4.1':
-    resolution: {integrity: sha512-W3dh85IyMPt6l7lSbmfN2Z2UNlsRm5g62byV3tE+5j12L0Jz91wgysXvODqyYvmr8uBBALW7fU97BIrhxpCwDg==}
-    engines: {node: '>=22.12.0'}
+  '@wdio/electron-service@11.0.0':
+    resolution: {integrity: sha512-+B26n+BTuZT/yjt/TXvb9a2zEwAJ43u1oNNzVD2L93mQpvXCyZDViq9wY5WpGL/fWnkZxrveRTyuPGVSZJr5AA==}
+    engines: {node: '>=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1'}
     peerDependencies:
+      '@wdio/types': ^9.33.0 || ^10.2.0
       electron: '*'
-      webdriverio: '>9.0.0'
+      webdriverio: ^9.33.0 || ^10.2.0
     peerDependenciesMeta:
+      '@wdio/types':
+        optional: true
       electron:
+        optional: true
+      webdriverio:
         optional: true
 
   '@wdio/globals@10.2.0':
@@ -1745,33 +1727,47 @@ packages:
     resolution: {integrity: sha512-C7qpFSA+Zuu/6xbx+ALoEeOiyIWlD02/Llb8ufjypCOpe9rAy77JgAHeQlKYWg7aitRQRt7aG2oeix0mNhTk5A==}
     engines: {node: '>=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1'}
 
-  '@wdio/logger@9.29.1':
-    resolution: {integrity: sha512-0ZAEIo6PNyMIJPlOGkIgyOJUjcd0pC8/QHlVAAe1c91/IcjZ1X+k0yidXHaboJdN7dq1XPUacmhRdtua0U5EZg==}
-    engines: {node: '>=18.20.0'}
-
   '@wdio/mocha-framework@10.2.0':
     resolution: {integrity: sha512-ZuA1VRKudRA3T7losHmJg36w5KudHsVWXruJn7zMVCvstMBTs4e4CV77nuwR5kR3bx21/BNmxf0yXFVC7wf7Ng==}
     engines: {node: '>=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1'}
 
-  '@wdio/native-cdp-bridge@1.3.1':
-    resolution: {integrity: sha512-M02WXjVNi2m3tDzmAb1aOIvJy7Yx8etnBnannn2xGsuBa8uGfmRo4ZAn9rv6fM+U6pNeRBwGWAmqt1VTRCjJHw==}
-    engines: {node: '>=22.12.0'}
+  '@wdio/native-cdp-bridge@2.0.0':
+    resolution: {integrity: sha512-bnK85SifC6wxQkAwUcacd7oXd8Q7M90wlhAqThg0SEesDb2CGLm+x5hvSlEdh8C7buclgsb9H7hhjJkyQlfoNQ==}
+    engines: {node: '>=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1'}
 
-  '@wdio/native-core@1.3.1':
-    resolution: {integrity: sha512-fdGk2lEr2vS+bClJXuZEnsG30cLzQv+B9W+dAt/Yte/fE33s/vDBn7hHwFx8aZLTOS0pPExErUxYiZEMXX+04g==}
-    engines: {node: '>=18.20.0'}
+  '@wdio/native-core@2.0.0':
+    resolution: {integrity: sha512-RSVcaSPh97TI/RvVSZ6N5BzrNrtmQql4ImpNEFaQBAX2sZOTyHhAelPga6aCUl30E1A+mCm/bZ4EvTFYNlwdeg==}
+    engines: {node: '>=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1'}
 
-  '@wdio/native-types@2.6.1':
-    resolution: {integrity: sha512-Rm5chX+MrRhVgJYcYdcX/yyTZaLjxvi0w/fnSgPaDT16gMIntXlk22K2x3hwEdaUonOKepZyhh4jr9ZgRz7UaQ==}
-    engines: {node: '>=18.20.0'}
+  '@wdio/native-spy@2.0.0':
+    resolution: {integrity: sha512-Agt6kFPRyClZMceBvokRFjuFYwHOindgxMEUxfP2ilhwbsd4OBYQ7czsUXjuJZv5Dwvv5rzP4u2QyKRMx/jtSw==}
+    engines: {node: '>=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1'}
 
-  '@wdio/native-utils@2.8.1':
-    resolution: {integrity: sha512-QbmZjGkLUC2bmUJSzyqsHM11HND1D7tkxHFssUV1Kmx43+oPAeHHVR0NSZu2hMzSNrDZMBAmNYycR+3X8rqWcA==}
-    engines: {node: '>=18.20.0'}
+  '@wdio/native-types@3.0.0':
+    resolution: {integrity: sha512-Ddxld/PCAEOD9pwwyXkThYTu6lqK+a8F0r1dlRHTTQgIgat6RF7XZx8r6aCfyQw5CXSJbosrdovIoInFm8IKuw==}
+    engines: {node: '>=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1'}
     peerDependencies:
-      tsx: ^4.22.4
+      '@wdio/types': ^9.33.0 || ^10.2.0
+      webdriverio: ^9.33.0 || ^10.2.0
     peerDependenciesMeta:
+      '@wdio/types':
+        optional: true
+      webdriverio:
+        optional: true
+
+  '@wdio/native-utils@3.0.0':
+    resolution: {integrity: sha512-gq3H8hal0+nVOmMXF+cBsxcbRWK0eKslX2JCh4dxjHRYBNGgQe0p8vehFHjg7t3zzDrvowvg5GPCVMN6TUy2dQ==}
+    engines: {node: '>=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1'}
+    peerDependencies:
+      '@wdio/logger': ^9.33.0 || ^10.2.0
+      tsx: ^4.22.4
+      webdriverio: ^9.33.0 || ^10.2.0
+    peerDependenciesMeta:
+      '@wdio/logger':
+        optional: true
       tsx:
+        optional: true
+      webdriverio:
         optional: true
 
   '@wdio/protocols@10.2.0':
@@ -1837,10 +1833,6 @@ packages:
   '@xmldom/xmldom@0.8.15':
     resolution: {integrity: sha512-/5NV/vDALVFDXgLmfsy9TRCBlKwO2LNBFzpzvb9iIj+jR+eSc6DLYYvVOdivT/jm7MtU6TebYuRmzEOI7w40UA==}
     engines: {node: '>=10.0.0'}
-
-  '@xmldom/xmldom@0.9.12':
-    resolution: {integrity: sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A==}
-    engines: {node: '>=14.6'}
 
   '@zip.js/zip.js@2.25.1':
     resolution: {integrity: sha512-/ZRBU5LNmnmj/4SGnvSmYe5UMavqeOg4MvfoMhAr0CRQGpRITwOJ8QD+9ppCIEkuzXJVDz0pIc8ZHCXoKCio1Q==}
@@ -2099,10 +2091,6 @@ packages:
   chalk@4.1.2:
     resolution: {integrity: sha512-oKnbhFyRIXpUuez8iBMmyEa4nbj4IOQyuhc/wy9kY7/WVPcwIO9VA668Pu8RkO7+0G76SLROeyw9CpQ061i4mA==}
     engines: {node: '>=10'}
-
-  chalk@5.6.2:
-    resolution: {integrity: sha512-7NzBL0rN6fMUW+f7A6Io4h40qQlG+xGmtMxfbnH/K7TAtt8JQWVQK+6g0UXKMeVJoyV5EkkNsErQ8pVD3bLHbA==}
-    engines: {node: ^12.17.0 || ^14.13 || >=16.0.0}
 
   chalk@6.0.1:
     resolution: {integrity: sha512-/Ce6KNm3vIbWdMlNna6RVIZ/ICQxnJxCicet5LBKK9ZffBkqzDw0xh9EiKSljdRtiIQ1S1z4YgcscUUGzNCWrA==}
@@ -2593,14 +2581,6 @@ packages:
   filelist@1.0.6:
     resolution: {integrity: sha512-5giy2PkLYY1cP39p17Ech+2xlpTRL9HLspOfEgm0L6CwBXBTgsK5ou0JtzYuepxkaQ/tvhCFIJ5uXo0OrM2DxA==}
 
-  filename-reserved-regex@3.0.0:
-    resolution: {integrity: sha512-hn4cQfU6GOT/7cFHXBqeBg2TbrMBgdD0kcjLhvSQYYwm3s4B6cjvBfb7nBALJLAXqmU5xajSa7X2NnUud/VCdw==}
-    engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
-
-  filenamify@6.0.0:
-    resolution: {integrity: sha512-vqIlNogKeyD3yzrm0yhRMQg8hOVwYcYRfjEoODd49iCprMn4HL85gK3HcykQE53EPIpX3HcAbGA5ELQv216dAQ==}
-    engines: {node: '>=16'}
-
   find-up-simple@1.0.1:
     resolution: {integrity: sha512-afd4O7zpqHeRyg4PfDQsXmlDe2PfdHtJt6Akt8jOWaApLOZk5JXs6VMR29lz03pRe9mpykrRCYIYxaJYcfpncQ==}
     engines: {node: '>=18'}
@@ -2608,10 +2588,6 @@ packages:
   find-versions@6.0.0:
     resolution: {integrity: sha512-2kCCtc+JvcZ86IGAz3Z2Y0A1baIz9fL31pH/0S1IqZr9Iwnjq8izfPtrCyQKO6TLMPELLsQMre7VDqeIKCsHkA==}
     engines: {node: '>=18'}
-
-  flora-colossus@3.0.2:
-    resolution: {integrity: sha512-Jk78K/Tzt6saxQPGChlJw69xuFGpWyTSAS8EdU0h/FyXwD2K46yNOXmo6nRHcZ9ooekyBAzMkwmiGNt7wOC5zg==}
-    engines: {node: '>=22.12.0'}
 
   form-data@4.0.6:
     resolution: {integrity: sha512-vKatAh4SlVfgbv+YtmhiRjhEMJsYpsG1Y2rMQtR+SVSbytsSD1YGzDIcrAJmdFec88u/+VoGmxnl+80gL1tRCQ==}
@@ -2648,10 +2624,6 @@ packages:
   function-timeout@1.0.2:
     resolution: {integrity: sha512-939eZS4gJ3htTHAldmyyuzlrD58P03fHG49v2JfFXbV6OhvZKRC9j2yAtdHw/zrp2zXHuv05zMIy40F0ge7spA==}
     engines: {node: '>=18'}
-
-  galactus@2.0.2:
-    resolution: {integrity: sha512-HmKyTFGomdAchz4umx8MwBnrnfFmdpwiTyGA4ZOF7rya2Lmgbc9qate4yweInL+0gUBVImhaz12SBGpW3SY4Yg==}
-    engines: {node: '>=22.12.0'}
 
   geckodriver@8.0.0:
     resolution: {integrity: sha512-2jGCA6deI5MAjODxmHljPqvaUccGbeeqMUHXlW4k3FNDp4YDpxSI+P5QG+w5KIsnCeuGEfTTNi2euKqHI1eD6Q==}
@@ -2968,10 +2940,6 @@ packages:
 
   jszip@3.10.2:
     resolution: {integrity: sha512-3l+rb15IOWtUhU0H5MFqES/T6Kh7abYwjosBey/vD6hDt8zoEffkSC5Ws5SGtgVw3gBx2NEbhTeSW1+kWkpyTQ==}
-
-  junk@4.0.1:
-    resolution: {integrity: sha512-Qush0uP+G8ZScpGMZvHUiRfI0YBWuB3gVBYlI0v0vvOJt5FLicco+IkP0a50LqTTQhmts/m6tP5SWE+USyIvcQ==}
-    engines: {node: '>=12.20'}
 
   keyv@4.5.4:
     resolution: {integrity: sha512-oxVHkHR/EJf2CNXnWxRLW6mg7JyCCUcG0DtEGmL2ctUo1PNTin1PUil+r/+4r5MpVgC/fn1kjsx7mjSujKqIpw==}
@@ -3352,10 +3320,6 @@ packages:
     resolution: {integrity: sha512-eRWB5LBz7PpDu4PUlwT0PhnQfTQJlDDdPa35urV4Osrm0t0AqQFGn+UIkU3klZvwJ8KPO3VbBFsXquA6p6kqZw==}
     engines: {node: '>=12', npm: '>=6'}
 
-  pe-library@1.0.1:
-    resolution: {integrity: sha512-nh39Mo1eGWmZS7y+mK/dQIqg7S1lp38DpRxkyoHf0ZcUs/HDc+yyTjuOtTvSMZHmfSLuSQaX945u05Y2Q6UWZg==}
-    engines: {node: '>=14', npm: '>=7'}
-
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
 
@@ -3371,18 +3335,9 @@ packages:
     resolution: {integrity: sha512-uysumyrvkUX0rX/dEVqt8gC3sTBzd4zoWfLeS29nb53imdaXVvLINYXTI2GNqzaMuvacNx4uJQ8+b3zXR0pkgQ==}
     engines: {node: '>=10.4.0'}
 
-  plist@3.1.1:
-    resolution: {integrity: sha512-ZIfcLJC+7E7FBFnDxm9MPmt7D+DidyQ26lewieO75AdhA2ayMtsJSES0iWzqJQbcVRSrTufQoy0DR94xHue0oA==}
-    engines: {node: '>=10.4.0'}
-
   postcss@8.5.35:
     resolution: {integrity: sha512-BcO2AITrmcLMT9E6ePMePF2b8zIO3bDQrwcojnCZFncJ0V5cdITS09TOST7mj1wm/lCCMPmwkYUX3kY5zdLifA==}
     engines: {node: ^10 || ^12 || >=14}
-
-  postject@1.0.0-alpha.6:
-    resolution: {integrity: sha512-b9Eb8h2eVqNE8edvKdwqkrY6O7kAwmI8kcnBv1NScolYJbo59XUF0noFq+lxbC1yN20bmC0WBEbDC5H/7ASb0A==}
-    engines: {node: '>=14.0.0'}
-    hasBin: true
 
   preact-render-to-string@6.8.4:
     resolution: {integrity: sha512-OsrJuD6MuGhgmrwdqjPU4iJaCLcgLLz9XUBVZmrjzqTgdLZ1dzlCOue+i2L4Tv9gSSw9rhTff5Zgu5lTfP4iZA==}
@@ -3528,10 +3483,6 @@ packages:
   resedit@1.7.2:
     resolution: {integrity: sha512-vHjcY2MlAITJhC0eRD/Vv8Vlgmu9Sd3LX9zZvtGzU5ZImdTN3+d6e/4mnTyV8vEbyf1sgNIrWxhWlrys52OkEA==}
     engines: {node: '>=12', npm: '>=6'}
-
-  resedit@2.0.3:
-    resolution: {integrity: sha512-oTeemxwoMuxxTYxXUwjkrOPfngTQehlv0/HoYFNkB4uzsP1Un1A9nI8JQKGOFkxpqkC7qkMs0lUsGrvUlbLNUA==}
-    engines: {node: '>=14', npm: '>=7'}
 
   resolve-alpn@1.2.1:
     resolution: {integrity: sha512-0a1F4l73/ZFZOakJnQ3FvkJ2+gSTQWz/r2KE5OdDY0TxPm5h4GkqkWWfM47T7HsbnOtcJVEF4epCVy6u7Q3K+g==}
@@ -4444,13 +4395,6 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@electron/notarize@3.1.2(supports-color@8.1.1)':
-    dependencies:
-      debug: 4.4.3(supports-color@8.1.1)
-      promise-retry: 2.0.1
-    transitivePeerDependencies:
-      - supports-color
-
   '@electron/osx-sign@1.3.3(supports-color@8.1.1)':
     dependencies:
       compare-version: 0.1.2
@@ -4459,37 +4403,6 @@ snapshots:
       isbinaryfile: 4.0.10
       minimist: 1.2.8
       plist: 3.1.0
-    transitivePeerDependencies:
-      - supports-color
-
-  '@electron/osx-sign@2.7.2(supports-color@8.1.1)':
-    dependencies:
-      debug: 4.4.3(supports-color@8.1.1)
-      isbinaryfile: 4.0.10
-      plist: 3.1.1
-      semver: 7.8.6
-    transitivePeerDependencies:
-      - supports-color
-
-  '@electron/packager@20.3.1(supports-color@8.1.1)':
-    dependencies:
-      '@electron-internal/extract-zip': 1.0.11
-      '@electron/asar': 4.3.4
-      '@electron/get': 5.1.0(supports-color@8.1.1)
-      '@electron/notarize': 3.1.2(supports-color@8.1.1)
-      '@electron/osx-sign': 2.7.2(supports-color@8.1.1)
-      '@electron/universal': 3.0.6(supports-color@8.1.1)
-      '@electron/windows-sign': 2.1.0(supports-color@8.1.1)
-      '@malept/cross-spawn-promise': 2.0.0
-      debug: 4.4.3(supports-color@8.1.1)
-      filenamify: 6.0.0
-      galactus: 2.0.2(supports-color@8.1.1)
-      graceful-fs: 4.2.12
-      junk: 4.0.1
-      plist: 3.1.1
-      resedit: 2.0.3
-      semver: 7.8.6
-      yargs-parser: 22.0.0
     transitivePeerDependencies:
       - supports-color
 
@@ -4513,22 +4426,6 @@ snapshots:
       fs-extra: 11.4.1
       minimatch: 11.0.10
       plist: 3.1.0
-    transitivePeerDependencies:
-      - supports-color
-
-  '@electron/universal@3.0.6(supports-color@8.1.1)':
-    dependencies:
-      '@electron/asar': 4.3.4
-      debug: 4.4.3(supports-color@8.1.1)
-      plist: 3.1.1
-    transitivePeerDependencies:
-      - supports-color
-
-  '@electron/windows-sign@2.1.0(supports-color@8.1.1)':
-    dependencies:
-      debug: 4.4.3(supports-color@8.1.1)
-      graceful-fs: 4.2.12
-      postject: 1.0.0-alpha.6
     transitivePeerDependencies:
       - supports-color
 
@@ -5412,14 +5309,14 @@ snapshots:
       convert-source-map: 2.0.0
       tinyrainbow: 3.2.1
 
-  '@wdio/cli@10.2.0(@types/node@26.6.11)(@wdio/electron-service@10.4.1(electron@45.8.2(supports-color@8.1.1))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(bare-buffer@3.7.4)(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(puppeteer-core@25.19.0)(supports-color@8.1.1)':
+  '@wdio/cli@10.2.0(@types/node@26.6.11)(@wdio/electron-service@11.0.0(@wdio/logger@10.2.0)(@wdio/types@10.2.0)(electron@45.8.2(supports-color@8.1.1))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(bare-buffer@3.7.4)(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(puppeteer-core@25.19.0)(supports-color@8.1.1)':
     dependencies:
       '@vitest/snapshot': 5.1.2
       '@wdio/config': 10.2.0(supports-color@8.1.1)
       '@wdio/globals': 10.2.0(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
       '@wdio/logger': 10.2.0
       '@wdio/protocols': 10.2.0
-      '@wdio/session': 10.2.0(@wdio/electron-service@10.4.1(electron@45.8.2(supports-color@8.1.1))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
+      '@wdio/session': 10.2.0(@wdio/electron-service@11.0.0(@wdio/logger@10.2.0)(@wdio/types@10.2.0)(electron@45.8.2(supports-color@8.1.1))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
       '@wdio/types': 10.2.0
       '@wdio/utils': 10.2.0(supports-color@8.1.1)
       async-exit-hook: 2.0.1
@@ -5478,17 +5375,15 @@ snapshots:
       '@wdio/types': 10.2.0
       chalk: 6.0.1
 
-  '@wdio/electron-service@10.4.1(electron@45.8.2(supports-color@8.1.1))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))':
+  '@wdio/electron-service@11.0.0(@wdio/logger@10.2.0)(@wdio/types@10.2.0)(electron@45.8.2(supports-color@8.1.1))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))':
     dependencies:
       '@babel/parser': 8.1.5
       '@electron/fuses': 2.1.3
-      '@electron/packager': 20.3.1(supports-color@8.1.1)
-      '@wdio/globals': 10.2.0(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
-      '@wdio/logger': 9.29.1
-      '@wdio/native-cdp-bridge': 1.3.1(supports-color@8.1.1)(tsx@4.23.15)
-      '@wdio/native-core': 1.3.1(supports-color@8.1.1)(tsx@4.23.15)
-      '@wdio/native-types': 2.6.1
-      '@wdio/native-utils': 2.8.1(supports-color@8.1.1)(tsx@4.23.15)
+      '@wdio/native-cdp-bridge': 2.0.0(@wdio/logger@10.2.0)(@wdio/types@10.2.0)(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
+      '@wdio/native-core': 2.0.0(@wdio/logger@10.2.0)(@wdio/types@10.2.0)(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
+      '@wdio/native-spy': 2.0.0
+      '@wdio/native-types': 3.0.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
+      '@wdio/native-utils': 3.0.0(@wdio/logger@10.2.0)(@wdio/types@10.2.0)(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
       compare-versions: 6.1.1
       debug: 4.4.3(supports-color@8.1.1)
       deepmerge-ts: 8.0.2
@@ -5498,13 +5393,14 @@ snapshots:
       get-port: 7.2.0
       puppeteer-core: 25.19.0
       recast: 0.24.3
-      webdriverio: 10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)
       yaml: 2.9.1
     optionalDependencies:
+      '@wdio/types': 10.2.0
       electron: 45.8.2(supports-color@8.1.1)
+      webdriverio: 10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)
     transitivePeerDependencies:
+      - '@wdio/logger'
       - bufferutil
-      - expect-webdriverio
       - proxy-agent
       - supports-color
       - tsx
@@ -5516,14 +5412,14 @@ snapshots:
       expect-webdriverio: 8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
       webdriverio: 10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)
 
-  '@wdio/local-runner@10.2.0(@wdio/electron-service@10.4.1(electron@45.8.2(supports-color@8.1.1))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))':
+  '@wdio/local-runner@10.2.0(@wdio/electron-service@11.0.0(@wdio/logger@10.2.0)(@wdio/types@10.2.0)(electron@45.8.2(supports-color@8.1.1))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))':
     dependencies:
       '@types/node': 22.20.8
       '@types/split2': 4.2.3
       '@wdio/display-server': 10.2.0
       '@wdio/logger': 10.2.0
       '@wdio/repl': 10.2.0
-      '@wdio/runner': 10.2.0(@wdio/electron-service@10.4.1(electron@45.8.2(supports-color@8.1.1))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
+      '@wdio/runner': 10.2.0(@wdio/electron-service@11.0.0(@wdio/logger@10.2.0)(@wdio/types@10.2.0)(electron@45.8.2(supports-color@8.1.1))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
       '@wdio/types': 10.2.0
       exit-hook: 5.1.0
       expect-webdriverio: 8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
@@ -5550,14 +5446,6 @@ snapshots:
       safe-regex2: 5.1.2
       strip-ansi: 7.2.0
 
-  '@wdio/logger@9.29.1':
-    dependencies:
-      chalk: 5.6.2
-      loglevel: 1.9.2
-      loglevel-plugin-prefix: 0.8.4
-      safe-regex2: 5.1.2
-      strip-ansi: 7.2.0
-
   '@wdio/mocha-framework@10.2.0(supports-color@8.1.1)':
     dependencies:
       '@types/mocha': 10.0.10
@@ -5571,34 +5459,46 @@ snapshots:
       - supports-color
       - yauzl
 
-  '@wdio/native-cdp-bridge@1.3.1(supports-color@8.1.1)(tsx@4.23.15)':
+  '@wdio/native-cdp-bridge@2.0.0(@wdio/logger@10.2.0)(@wdio/types@10.2.0)(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))':
     dependencies:
-      '@wdio/native-utils': 2.8.1(supports-color@8.1.1)(tsx@4.23.15)
+      '@wdio/native-utils': 3.0.0(@wdio/logger@10.2.0)(@wdio/types@10.2.0)(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
       wait-port: 1.1.0(supports-color@8.1.1)
       ws: 8.23.1
     transitivePeerDependencies:
+      - '@wdio/logger'
+      - '@wdio/types'
       - bufferutil
       - supports-color
       - tsx
       - utf-8-validate
+      - webdriverio
 
-  '@wdio/native-core@1.3.1(supports-color@8.1.1)(tsx@4.23.15)':
+  '@wdio/native-core@2.0.0(@wdio/logger@10.2.0)(@wdio/types@10.2.0)(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))':
     dependencies:
-      '@wdio/logger': 9.29.1
-      '@wdio/native-types': 2.6.1
-      '@wdio/native-utils': 2.8.1(supports-color@8.1.1)(tsx@4.23.15)
+      '@wdio/native-types': 3.0.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
+      '@wdio/native-utils': 3.0.0(@wdio/logger@10.2.0)(@wdio/types@10.2.0)(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
       debug: 4.4.3(supports-color@8.1.1)
       get-port: 7.2.0
       tslib: 2.9.1
     transitivePeerDependencies:
+      - '@wdio/logger'
+      - '@wdio/types'
       - supports-color
       - tsx
+      - webdriverio
 
-  '@wdio/native-types@2.6.1': {}
+  '@wdio/native-spy@2.0.0': {}
 
-  '@wdio/native-utils@2.8.1(supports-color@8.1.1)(tsx@4.23.15)':
+  '@wdio/native-types@3.0.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))':
     dependencies:
-      '@wdio/logger': 9.29.1
+      '@wdio/native-spy': 2.0.0
+    optionalDependencies:
+      '@wdio/types': 10.2.0
+      webdriverio: 10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)
+
+  '@wdio/native-utils@3.0.0(@wdio/logger@10.2.0)(@wdio/types@10.2.0)(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))':
+    dependencies:
+      '@wdio/native-types': 3.0.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
       debug: 4.4.3(supports-color@8.1.1)
       esbuild: 0.28.2
       find-up-simple: 1.0.1
@@ -5606,8 +5506,11 @@ snapshots:
       smol-toml: 1.9.1
       yaml: 2.9.1
     optionalDependencies:
+      '@wdio/logger': 10.2.0
       tsx: 4.23.15
+      webdriverio: 10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)
     transitivePeerDependencies:
+      - '@wdio/types'
       - supports-color
 
   '@wdio/protocols@10.2.0': {}
@@ -5623,14 +5526,14 @@ snapshots:
       diff: 9.0.0
       object-inspect: 1.14.0
 
-  '@wdio/runner@10.2.0(@wdio/electron-service@10.4.1(electron@45.8.2(supports-color@8.1.1))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))':
+  '@wdio/runner@10.2.0(@wdio/electron-service@11.0.0(@wdio/logger@10.2.0)(@wdio/types@10.2.0)(electron@45.8.2(supports-color@8.1.1))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))':
     dependencies:
       '@types/node': 22.20.8
       '@wdio/config': 10.2.0(supports-color@8.1.1)
       '@wdio/dot-reporter': 10.2.0
       '@wdio/globals': 10.2.0(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
       '@wdio/logger': 10.2.0
-      '@wdio/session': 10.2.0(@wdio/electron-service@10.4.1(electron@45.8.2(supports-color@8.1.1))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
+      '@wdio/session': 10.2.0(@wdio/electron-service@11.0.0(@wdio/logger@10.2.0)(@wdio/types@10.2.0)(electron@45.8.2(supports-color@8.1.1))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
       '@wdio/types': 10.2.0
       '@wdio/utils': 10.2.0(supports-color@8.1.1)
       deepmerge-ts: 8.0.2
@@ -5649,7 +5552,7 @@ snapshots:
       - utf-8-validate
       - yauzl
 
-  '@wdio/session@10.2.0(@wdio/electron-service@10.4.1(electron@45.8.2(supports-color@8.1.1))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))':
+  '@wdio/session@10.2.0(@wdio/electron-service@11.0.0(@wdio/logger@10.2.0)(@wdio/types@10.2.0)(electron@45.8.2(supports-color@8.1.1))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))':
     dependencies:
       '@types/node': 22.20.8
       '@wdio/config': 10.2.0(supports-color@8.1.1)
@@ -5666,7 +5569,7 @@ snapshots:
       webdriverio: 10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)
       yargs: 18.2.0
     optionalDependencies:
-      '@wdio/electron-service': 10.4.1(electron@45.8.2(supports-color@8.1.1))(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1)))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
+      '@wdio/electron-service': 11.0.0(@wdio/logger@10.2.0)(@wdio/types@10.2.0)(electron@45.8.2(supports-color@8.1.1))(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
       expect-webdriverio: 8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bare-buffer@3.7.4)(puppeteer-core@25.19.0)(supports-color@8.1.1))
       tsx: 4.23.15
     transitivePeerDependencies:
@@ -5720,8 +5623,6 @@ snapshots:
       - yauzl
 
   '@xmldom/xmldom@0.8.15': {}
-
-  '@xmldom/xmldom@0.9.12': {}
 
   '@zip.js/zip.js@2.25.1': {}
 
@@ -6007,8 +5908,6 @@ snapshots:
     dependencies:
       ansi-styles: 4.3.0
       supports-color: 7.2.0
-
-  chalk@5.6.2: {}
 
   chalk@6.0.1: {}
 
@@ -6542,24 +6441,12 @@ snapshots:
     dependencies:
       minimatch: 5.1.9
 
-  filename-reserved-regex@3.0.0: {}
-
-  filenamify@6.0.0:
-    dependencies:
-      filename-reserved-regex: 3.0.0
-
   find-up-simple@1.0.1: {}
 
   find-versions@6.0.0:
     dependencies:
       semver-regex: 4.0.5
       super-regex: 1.1.0
-
-  flora-colossus@3.0.2(supports-color@8.1.1):
-    dependencies:
-      debug: 4.4.3(supports-color@8.1.1)
-    transitivePeerDependencies:
-      - supports-color
 
   form-data@4.0.6:
     dependencies:
@@ -6606,13 +6493,6 @@ snapshots:
   function-bind@1.1.2: {}
 
   function-timeout@1.0.2: {}
-
-  galactus@2.0.2(supports-color@8.1.1):
-    dependencies:
-      debug: 4.4.3(supports-color@8.1.1)
-      flora-colossus: 3.0.2(supports-color@8.1.1)
-    transitivePeerDependencies:
-      - supports-color
 
   geckodriver@8.0.0(@wdio/logger@10.2.0):
     dependencies:
@@ -6964,8 +6844,6 @@ snapshots:
       readable-stream: 2.3.8
       setimmediate: 1.0.5
 
-  junk@4.0.1: {}
-
   keyv@4.5.4:
     dependencies:
       json-buffer: 3.0.1
@@ -7314,8 +7192,6 @@ snapshots:
 
   pe-library@0.4.1: {}
 
-  pe-library@1.0.1: {}
-
   picocolors@1.1.1: {}
 
   picomatch@4.0.7: {}
@@ -7335,21 +7211,11 @@ snapshots:
       base64-js: 1.5.1
       xmlbuilder: 15.1.1
 
-  plist@3.1.1:
-    dependencies:
-      '@xmldom/xmldom': 0.9.12
-      base64-js: 1.5.1
-      xmlbuilder: 15.1.1
-
   postcss@8.5.35:
     dependencies:
       nanoid: 3.3.20
       picocolors: 1.1.1
       source-map-js: 1.3.0
-
-  postject@1.0.0-alpha.6:
-    dependencies:
-      commander: 9.5.0
 
   preact-render-to-string@6.8.4(preact@11.3.0):
     dependencies:
@@ -7502,10 +7368,6 @@ snapshots:
   resedit@1.7.2:
     dependencies:
       pe-library: 0.4.1
-
-  resedit@2.0.3:
-    dependencies:
-      pe-library: 1.0.1
 
   resolve-alpn@1.2.1: {}
 
