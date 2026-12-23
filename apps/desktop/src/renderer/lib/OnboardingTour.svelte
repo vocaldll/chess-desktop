@@ -127,7 +127,7 @@
 
         <div class="choices">
           {#each settings.enabledSites as id (id)}
-            {@const Mark = marks[id]}
+            {const Mark = $derived(marks[id])}
             <button type="button" class="choice" onclick={() => pick(id)}>
               <Mark size={40} />
               <span>{SITES[id].name}</span>
@@ -155,7 +155,7 @@
         </button>
       </div>
     {:else if geometry}
-      {@const step = onboarding.step}
+      {const step = $derived(onboarding.step)}
       <div class="blocker content"></div>
       <div class="blocker chrome" style="width: {controlStripLeft}px"></div>
       <div
@@ -201,7 +201,7 @@
           <footer>
             <div class="dots">
               {#each coachSteps as dot (dot.id)}
-                <span class="dot" class:active={dot.id === step.id}></span>
+                <span class={['dot', { active: dot.id === step.id }]}></span>
               {/each}
             </div>
 

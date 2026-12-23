@@ -1,4 +1,4 @@
-import type { Action } from 'svelte/action'
+import type { Attachment } from 'svelte/attachments'
 import type { SiteId } from '$shared/sites'
 import { settings } from './settings.svelte'
 
@@ -97,12 +97,12 @@ class Onboarding {
 
 export const onboarding = new Onboarding()
 
-export const anchor: Action<HTMLElement, AnchorId> = (node, id) => {
-  onboarding.anchors[id] = node
+export function anchor(id: AnchorId): Attachment<HTMLElement> {
+  return (node) => {
+    onboarding.anchors[id] = node
 
-  return {
-    destroy() {
+    return () => {
       delete onboarding.anchors[id]
-    },
+    }
   }
 }

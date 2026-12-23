@@ -194,7 +194,7 @@
           </div>
           <div class="keys">
             {#each shortcut.chords as _, index}
-              {@const chord = chordFor(shortcut, index)}
+              {const chord = $derived(chordFor(shortcut, index))}
               {#if index > 0}<span class="or">or</span>{/if}
 
               {#if shortcut.customizable === false}
@@ -204,8 +204,7 @@
               {:else}
                 <button
                   type="button"
-                  class="shortcut-key"
-                  class:editing-slot={isEditing(shortcut.command, index)}
+                  class={['shortcut-key', { 'editing-slot': isEditing(shortcut.command, index) }]}
                   title={`Edit ${shortcut.description.toLowerCase()} shortcut`}
                   aria-label={`Edit ${shortcut.description.toLowerCase()} shortcut ${index + 1}`}
                   onblur={stopEditing}

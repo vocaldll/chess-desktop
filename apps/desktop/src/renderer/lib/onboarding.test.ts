@@ -54,10 +54,10 @@ describe('onboarding store', () => {
     const { anchor, onboarding } = await freshOnboarding()
     const node = document.createElement('button')
 
-    const action = anchor(node, 'settings')
+    const detach = anchor('settings')(node)
     expect(onboarding.anchors.settings).toBe(node)
 
-    action?.destroy?.()
+    detach?.()
     expect(onboarding.anchors.settings).toBeUndefined()
   })
 })

@@ -120,7 +120,7 @@
       onkeydown={onKeydown}
     />
 
-    <span class="count" class:missing role="status">{status}</span>
+    <span class={['count', { missing }]} role="status">{status}</span>
 
     <div class="divider"></div>
 

@@ -84,11 +84,11 @@
   }
 </script>
 
-<div class="urlbar" class:editing class:rejected bind:this={root}>
+<div class={['urlbar', { editing, rejected }]} bind:this={root}>
   <SiteSwitcher />
   <span class="divider"></span>
 
-  <div class="address" use:anchor={'address'}>
+  <div class="address" {@attach anchor('address')}>
     <input
       bind:this={field}
       bind:value={draft}

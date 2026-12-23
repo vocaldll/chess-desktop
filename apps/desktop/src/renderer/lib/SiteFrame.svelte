@@ -151,8 +151,7 @@
 
 <webview
   bind:this={element}
-  class="frame"
-  class:active={active && !problem}
+  class="frame {active && !problem ? 'active' : ''}"
   src={openingUrl}
   partition={site.partition}
   allowpopups
