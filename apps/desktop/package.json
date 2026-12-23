@@ -32,7 +32,7 @@
     "@wdio/local-runner": "^10.2.0",
     "@wdio/mocha-framework": "^10.2.0",
     "@wdio/spec-reporter": "^10.2.0",
-    "electron": "45.7.0",
+    "electron": "45.8.2",
     "electron-builder": "26.18.0",
     "electron-vite": "6.0.0",
     "jsdom": "^31.2.0",
