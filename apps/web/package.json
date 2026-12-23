@@ -17,7 +17,7 @@
     "jsdom": "^31.3.0",
     "preact-render-to-string": "^6.8.4",
     "tailwindcss": "^4.3.5",
-    "typescript": "5.9.3",
+    "typescript": "7.1.2",
     "vite": "8.4.4"
   },
   "dependencies": {
