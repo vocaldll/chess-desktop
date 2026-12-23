@@ -18,7 +18,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && svelte-check --tsconfig tsconfig.web.json && tsc --noEmit -p tsconfig.e2e.json"
   },
   "devDependencies": {
-    "@lucide/svelte": "^1.91.0",
+    "@lucide/svelte": "^1.94.0",
     "@sentry/vite-plugin": "11.28.0",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@testing-library/jest-dom": "^8.0.0",
@@ -35,11 +35,11 @@
     "electron": "45.8.2",
     "electron-builder": "26.18.0",
     "electron-vite": "6.0.0",
-    "jsdom": "^31.2.0",
-    "svelte": "5.60.2",
-    "svelte-check": "4.8.0",
+    "jsdom": "^31.3.0",
+    "svelte": "5.62.0",
+    "svelte-check": "4.8.1",
     "typescript": "5.9.3",
-    "vite": "8.4.2"
+    "vite": "8.4.4"
   },
   "dependencies": {
     "@sentry/electron": "^8.5.0",
