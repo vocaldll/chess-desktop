@@ -257,8 +257,8 @@
   }
 
   .shortcut-row {
-    min-height: 52px;
-    padding: 10px 0;
+    min-height: 46px;
+    padding: var(--cd-space-2) 0;
   }
 
   .shortcut-row + .shortcut-row {
@@ -272,12 +272,6 @@
     flex-wrap: wrap;
     min-width: 0;
     gap: var(--cd-space-1);
-  }
-
-  .keys :global(kbd) {
-    height: 22px;
-    padding: 0 7px;
-    font-size: var(--cd-font-size-sm);
   }
 
   .shortcut-key {
@@ -309,8 +303,8 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    min-height: 28px;
-    max-width: 126px;
+    min-height: 26px;
+    max-width: 112px;
     min-width: 0;
     padding: 4px 8px;
     border: 1px solid var(--cd-accent);
@@ -318,7 +312,7 @@
     background: var(--cd-surface-raised);
     box-shadow: 0 0 0 2px var(--cd-accent-soft);
     color: var(--cd-accent);
-    font-size: var(--cd-font-size-md);
+    font-size: var(--cd-font-size-sm);
     font-weight: var(--cd-font-weight-semibold);
     overflow-wrap: anywhere;
     text-align: center;
@@ -357,13 +351,13 @@
   .recording-hint {
     margin-top: 2px;
     color: var(--cd-text-subtle);
-    font-size: var(--cd-font-size-sm);
+    font-size: var(--cd-font-size-xs);
     font-weight: var(--cd-font-weight-regular);
     line-height: 16px;
   }
 
   .or {
-    font-size: var(--cd-font-size-md);
+    font-size: var(--cd-font-size-sm);
     color: var(--cd-text-subtle);
   }
 
