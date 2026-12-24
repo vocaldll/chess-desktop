@@ -22,20 +22,37 @@ Free, open source, for Windows and Linux.
 
 </div>
 
-## What it does
+## Features
 
-- **Switch instantly between Chess.com and Lichess** or disable either site in **Settings → Sites** without signing out
-- **Opens how you left it**: starts on the site you used last, with the same window size and position
-- **Fewer distractions**: hide chat and both players' ratings
-- **Hide your opponent**: anonymizes their name, avatar, rating, and chat messages
-- **Numbered arrows**: right-click arrows are numbered in the order you drew them
-- **Review on Lichess**: one click imports a finished Chess.com game and starts a free computer analysis
-- **Game notifications**: know when a game starts while you're in another window, and optionally when it's your move
-- **Desktop controls**: always-on-top mode, keep-awake during games, a separate volume for each site in the title bar
-- **Feels like your browser**: familiar mouse navigation and customizable keyboard shortcuts
-- **Respects your privacy**: no usage tracking, separate cookies for each site, camera, microphone and location blocked, and both sites are asked not to sell or share your data
-- **Discord Rich Presence**: shows your activity on your profile, with the game mode, ratings and opponent if you choose
-- **No maintenance**: cookie banners rejected automatically, updates install in the background
+### Both sites in one app
+
+- **Instant switching**: both sites stay loaded, so you can move between them without losing your page
+- **Review on Lichess**: import a finished Chess.com game and start a free computer analysis in one click
+- **Separate volume and zoom**: each site remembers its own levels
+- **Single-site mode**: only play on one? Turn the other off in **Settings → Sites**
+
+### While you play
+
+- **Game notifications**: know when a game starts while you're doing something else, and optionally when it's your move
+- **Hide opponent** (beta): anonymize their name, avatar, rating, and chat messages
+- **Hide ratings and chat**: play without seeing either player's rating or the chat
+- **Numbered arrows**: see right-click arrows numbered in the order you drew them
+
+### Made for the desktop
+
+- **Always on top**: keep the board above your other windows
+- **Stays awake**: your screen won't turn off in the middle of a game
+- **Feels like your browser**: familiar mouse navigation, find in page, and customizable keyboard shortcuts
+- **Discord Rich Presence** (beta): show what you're playing on your profile, and choose exactly what's shared
+- **Automatic updates**: new versions install in the background, or turn this off to choose when to update
+
+### Privacy
+
+- **No usage tracking**: crash reports are anonymous, and you can turn them off during setup or in Settings
+- **Isolated sites**: each site has its own cookies, and camera, microphone, and location access are blocked
+- **Automatic opt-outs**: cookie banners are rejected for you, and both sites are asked not to sell or share your data
+
+See the [privacy details](PRIVACY.md) for exactly what is and is not collected.
 
 ## Installing
 
@@ -49,8 +66,6 @@ Free, open source, for Windows and Linux.
 ## Questions or problems
 
 Found a bug or want something added? [Open an issue](https://github.com/vocaldll/chess-desktop/issues) or write to [contact@chessdesktop.app](mailto:contact@chessdesktop.app).
-
-Anonymous crash reporting can be controlled during setup or in Settings. See the [privacy details](PRIVACY.md) for exactly what is and is not collected.
 
 ---
 
