@@ -470,7 +470,7 @@
   {const Mark = $derived(marks[site])}
   <div class="row">
     <div class="identity">
-      <Mark size={26} />
+      <Mark size={24} />
       <div class="label">{SITES[site].name}</div>
     </div>
     {#if category === 'Sites'}
@@ -538,7 +538,7 @@
           disabled={!settings.current[key]}
           onclick={() => settings.set(sound, !audible)}
         >
-          {#if audible}<Volume2 size={18} strokeWidth={1.8} />{:else}<VolumeX size={18} strokeWidth={1.8} />{/if}
+          {#if audible}<Volume2 size={16} strokeWidth={1.8} />{:else}<VolumeX size={16} strokeWidth={1.8} />{/if}
         </button>
       {/if}
       <Toggle
@@ -568,8 +568,8 @@
 
 {#snippet repository(label: string)}
   <button type="button" class="action" onclick={() => window.api.links.openRepository()}>
-    <GitHubMark size={18} /> {label}
-    <ExternalLink size={16} />
+    <GitHubMark size={16} /> {label}
+    <ExternalLink size={14} />
   </button>
 {/snippet}
 
@@ -589,13 +589,13 @@
       await updates.showNotes()
       onClose()
     }}>
-    <Info size={18} />{updates.loadingNotes ? 'Loading…' : label}
+    <Info size={16} />{updates.loadingNotes ? 'Loading…' : label}
   </button>
 {/snippet}
 
 {#snippet replay(label: string)}
   <button type="button" class="action" onclick={() => onboarding.start(true)}>
-    <RotateCw size={18} />{label}
+    <RotateCw size={16} />{label}
   </button>
 {/snippet}
 
@@ -613,7 +613,7 @@
       <div class="sidebar">
         <h2>Settings</h2>
         <div class="search">
-          <Search size={17} strokeWidth={1.8} />
+          <Search size={16} strokeWidth={1.8} />
           <input
             type="search"
             aria-label="Search settings"
@@ -623,7 +623,7 @@
           />
           {#if query}
             <button type="button" class="close" aria-label="Clear search" onclick={clearSearch}>
-              <X size={16} />
+              <X size={14} />
             </button>
           {:else if searchKey}
             <Key label={searchKey} />
@@ -646,7 +646,7 @@
               }}
               onkeydown={navigate}
             >
-              <Icon size={19} strokeWidth={1.8} />
+              <Icon size={17} strokeWidth={1.8} />
               {item.name}
               {#if item.name === 'About' && updates.info}
                 <span class="version" aria-hidden="true">v{updates.info.version}</span>
@@ -665,7 +665,7 @@
         <header>
           <h2 id="settings-heading">{searching ? 'Search results' : category}</h2>
           <button type="button" class="close" title="Close" aria-label="Close" onclick={onClose}>
-            <X size={20} strokeWidth={1.8} />
+            <X size={18} strokeWidth={1.8} />
           </button>
         </header>
 
@@ -781,7 +781,6 @@
     display: grid;
     grid-template-columns: 260px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
-    font-size: var(--cd-font-size-lg);
     background: var(--cd-backdrop);
     border: 1px solid var(--cd-border-strong);
     border-radius: var(--cd-radius-xl);
@@ -805,7 +804,7 @@
 
   h2 {
     margin: 0;
-    font-size: var(--cd-font-size-3xl);
+    font-size: var(--cd-font-size-2xl);
     font-weight: var(--cd-font-weight-semibold);
   }
 
@@ -813,7 +812,7 @@
   header {
     display: flex;
     align-items: center;
-    min-height: 80px;
+    min-height: 72px;
   }
 
   .sidebar h2 {
@@ -824,7 +823,7 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    min-height: 38px;
+    min-height: 36px;
     margin-bottom: 16px;
     padding: 0 7px 0 13px;
     border: 1px solid var(--cd-border-strong);
@@ -846,7 +845,7 @@
     background: transparent;
     color: var(--cd-text);
     font: inherit;
-    font-size: var(--cd-font-size-base);
+    font-size: var(--cd-font-size-md);
   }
 
   .search input::placeholder {
@@ -881,7 +880,7 @@
   }
 
   [role="tab"] {
-    min-height: 44px;
+    min-height: 40px;
     transition: none;
   }
 
@@ -891,15 +890,15 @@
 
   .version {
     margin-left: auto;
-    font-size: var(--cd-font-size-md);
+    font-size: var(--cd-font-size-sm);
     color: var(--cd-text-subtle);
   }
 
   .close,
   .sound {
     justify-content: center;
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
     padding: 0;
   }
 
@@ -950,7 +949,7 @@
 
   .body :global(h3) {
     margin: 0 0 12px;
-    font-size: var(--cd-font-size-base);
+    font-size: var(--cd-font-size-md);
     font-weight: var(--cd-font-weight-semibold);
     color: var(--cd-text-muted);
   }
@@ -982,8 +981,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 28px;
-    min-height: 84px;
-    padding: 16px 0;
+    min-height: 76px;
+    padding: 14px 0;
   }
 
   .row.compact {
@@ -1010,17 +1009,16 @@
 
   .row .button {
     flex: none;
-    font-size: var(--cd-font-size-md);
+    min-height: 32px;
   }
 
   .row :global(.update-check) {
     min-height: 32px;
-    font-size: var(--cd-font-size-md);
   }
 
   .action {
     width: 100%;
-    padding: 11px 0;
+    padding: 10px 0;
     border-radius: 0;
     color: var(--cd-text);
   }
@@ -1044,13 +1042,13 @@
   .beta {
     display: inline-flex;
     align-items: center;
-    height: 18px;
-    padding: 0 6px;
+    height: 16px;
+    padding: 0 5px;
     border: 1px solid color-mix(in srgb, var(--cd-brand) 45%, transparent);
     border-radius: var(--cd-radius-pill);
     background: color-mix(in srgb, var(--cd-brand) 12%, transparent);
     color: var(--cd-brand-hover);
-    font-size: var(--cd-font-size-xs);
+    font-size: var(--cd-font-size-2xs);
     font-weight: var(--cd-font-weight-bold);
     letter-spacing: 0.06em;
     line-height: 1;
@@ -1060,7 +1058,7 @@
   p,
   .description {
     margin: 4px 0 0;
-    font-size: var(--cd-font-size-base);
+    font-size: var(--cd-font-size-md);
     color: var(--cd-text-muted);
     line-height: 1.45;
   }

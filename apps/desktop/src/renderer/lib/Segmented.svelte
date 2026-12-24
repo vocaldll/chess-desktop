@@ -56,7 +56,7 @@
     padding: 5px 10px;
     border-radius: var(--cd-radius-sm);
     color: var(--cd-text-muted);
-    font-size: var(--cd-font-size-md);
+    font-size: var(--cd-font-size-sm);
     font-weight: var(--cd-font-weight-medium);
     white-space: nowrap;
     transition: background var(--cd-transition), color var(--cd-transition);

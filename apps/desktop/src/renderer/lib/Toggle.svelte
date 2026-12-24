@@ -43,8 +43,8 @@
   .track {
     pointer-events: none;
     display: block;
-    width: 40px;
-    height: 22px;
+    width: 36px;
+    height: 20px;
     padding: 2px;
     border-radius: var(--cd-radius-pill);
     background: var(--cd-track);
@@ -53,8 +53,8 @@
 
   .thumb {
     display: block;
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
     border-radius: 50%;
     background: var(--cd-background);
     transition: transform var(--cd-transition), background var(--cd-transition);
