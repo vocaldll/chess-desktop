@@ -1,5 +1,6 @@
 import type { BrowserWindow } from 'electron'
 import { registerAudioIpc } from './audio'
+import { registerDownloadsIpc } from './downloads'
 import { registerLichessReviewIpc } from './lichess-review'
 import { registerLinksIpc } from './links'
 import { registerNotificationsIpc } from './notifications'
@@ -15,6 +16,7 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
   registerWebviewIpc(ipc)
   registerAudioIpc(ipc)
   registerLinksIpc(ipc)
+  registerDownloadsIpc(ipc)
   registerLichessReviewIpc(ipc)
   registerNotificationsIpc(ipc, getWindow)
 }
