@@ -10,7 +10,7 @@ function splashPage(image: string): string {
   const { brand, border } = slateTheme.colors
   return `<!doctype html>
 <style>
-  body { margin: 0; background: url(data:image/bmp;base64,${image}); overflow: hidden; }
+  body { height: 100vh; margin: 0; background: url(data:image/bmp;base64,${image}); overflow: hidden; -webkit-app-region: drag; }
   div { position: absolute; left: 24px; top: 100px; width: 352px; height: 6px; background: ${border}; }
   div::after { content: ''; display: block; height: 100%; background: ${brand}; animation: fill 5s linear both; }
   @keyframes fill { 0%, 5% { width: 10%; } 6%, 50% { width: 25%; } 51% { width: 75%; } 100% { width: 100%; } }

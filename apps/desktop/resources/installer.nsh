@@ -34,15 +34,16 @@ Var pid
   !define /ifndef WS_POPUP 0x80000000
   !define /ifndef PBS_SMOOTH 1
   !define SWP_MOVE_ONLY 0x15 # SWP_NOSIZE, SWP_NOZORDER and SWP_NOACTIVATE
+  !define SC_MOVE_WITH_MOUSE 0xF012 # SC_MOVE and HTCAPTION
+  !define INSTALLER_ACCESS 0x101000 # SYNCHRONIZE and PROCESS_QUERY_LIMITED_INFORMATION
+  Var installer
   Var splash
   Var splashProgress
 
   !macro setSplashProgress PERCENT
-    ${If} $splash != ""
-      SendMessage $splashProgress ${PBM_SETPOS} ${PERCENT} 0
-      # Nothing processes window messages while files are copied.
-      System::Call 'user32::UpdateWindow(p $splashProgress)'
-    ${EndIf}
+    FindWindow $0 "STATIC" "Updating ${PRODUCT_NAME}"
+    FindWindow $0 "msctls_progress32" "" $0
+    SendMessage $0 ${PBM_SETPOS} ${PERCENT} 0
   !macroend
 
   !macro preInit
@@ -50,6 +51,13 @@ Var pid
     ${StdUtils.TestParameter} $R9 "scan-only"
     ${If} $R9 == "true"
       SetErrorLevel 0
+      Quit
+    ${EndIf}
+
+    # The installer cannot respond to the mouse while it copies files, so a second instance runs the splash.
+    ${StdUtils.GetParameter} $R9 "splash" ""
+    ${If} $R9 != ""
+      Call runSplash
       Quit
     ${EndIf}
   !macroend
@@ -61,7 +69,9 @@ Var pid
       # A per-machine update restarts the installer as administrator, and only that instance installs.
       ${If} $hasPerMachineInstallation != "1"
       ${OrIf} ${UAC_IsAdmin}
-        Call showSplash
+        System::Call 'kernel32::GetCurrentProcessId() i.r0'
+        System::Call 'user32::AllowSetForegroundWindow(i -1)'
+        Exec '"$EXEPATH" /NCRC --splash=$0'
       ${EndIf}
     ${EndIf}
   !macroend
@@ -70,10 +80,14 @@ Var pid
     !insertmacro setSplashProgress 75
   !macroend
 
-  Function showSplash
+  Function runSplash
+    System::Call 'kernel32::OpenProcess(i ${INSTALLER_ACCESS}, i 0, i R9) p.s'
+    Pop $installer
+
+    # Leave the installation directory so that the installer can replace it.
+    SetOutPath $TEMP
     InitPluginsDir
     File "/oname=$PLUGINSDIR\splash.bmp" "${BUILD_RESOURCES_DIR}\splash.bmp"
-    System::Call 'user32::DisableProcessWindowsGhosting()'
 
     # Center on the monitor with the pointer, which is where the update was started.
     System::Call '*(i, i) p.r0'
@@ -92,7 +106,7 @@ Var pid
     IntOp $2 $2 - ${SPLASH_HEIGHT}
     IntOp $2 $2 / 2
 
-    System::Call 'user32::CreateWindowEx(i ${WS_EX_APPWINDOW}, t "STATIC", t "Updating ${PRODUCT_NAME}", i ${WS_POPUP}|${WS_CLIPCHILDREN}|${SS_BITMAP}, i r1, i r2, i ${SPLASH_WIDTH}, i ${SPLASH_HEIGHT}, p 0, p 0, p 0, p 0) p.r0'
+    System::Call 'user32::CreateWindowEx(i ${WS_EX_APPWINDOW}, t "STATIC", t "Updating ${PRODUCT_NAME}", i ${WS_POPUP}|${WS_CLIPCHILDREN}|${SS_BITMAP}|${SS_NOTIFY}, i r1, i r2, i ${SPLASH_WIDTH}, i ${SPLASH_HEIGHT}, p 0, p 0, p 0, p 0) p.r0'
     StrCpy $splash $0
 
     # The app passes a position centered on its window in physical pixels, but this process uses scaled ones.
@@ -120,34 +134,63 @@ Var pid
     System::Call 'user32::ShowWindow(p $splash, i ${SW_SHOW})'
     System::Call 'user32::SetForegroundWindow(p $splash)'
     System::Call 'user32::UpdateWindow(p $splash)'
-    !insertmacro setSplashProgress 10
+    SendMessage $splashProgress ${PBM_SETPOS} 10 0
 
     # The app keeps its window open until the splash is showing.
     FindWindow $0 "Chrome_WidgetWin_1" "${PRODUCT_NAME}"
     ${If} $0 <> 0
       System::Call 'user32::PostMessage(p r0, i ${WM_CLOSE}, p 0, p 0)'
     ${EndIf}
-  FunctionEnd
 
-  Function .onInstSuccess
-    ${If} $splash == ""
-      Return
-    ${EndIf}
+    System::Alloc 48
+    Pop $R8
+    StrCpy $R7 0
+    ${Do}
+      ${Do}
+        System::Call 'user32::PeekMessage(p R8, p 0, i 0, i 0, i 1) i.r0'
+        ${If} $0 = 0
+          ${Break}
+        ${EndIf}
+        System::Call '*$R8(p, i .r1)'
+        ${If} $1 = ${WM_LBUTTONDOWN}
+          # Let Windows move the splash as if its title bar had been pressed.
+          System::Call 'user32::ReleaseCapture()'
+          SendMessage $splash ${WM_SYSCOMMAND} ${SC_MOVE_WITH_MOUSE} 0
+        ${Else}
+          System::Call 'user32::DispatchMessage(p R8)'
+        ${EndIf}
+      ${Loop}
 
-    # The first launch is slow because antivirus software scans the new files.
-    ${For} $R1 1 300
-      FindWindow $0 "Chrome_WidgetWin_1" "${PRODUCT_NAME}"
-      System::Call 'user32::IsWindowVisible(p r0) i.r1'
-      ${If} $1 <> 0
-        System::Call 'user32::SetForegroundWindow(p r0)'
+      System::Call 'user32::IsWindow(p $splash) i.r0'
+      ${If} $0 = 0
         ${Break}
       ${EndIf}
-      IntOp $R2 $R1 / 5
-      IntOp $R2 $R2 + 75
-      !insertmacro setSplashProgress $R2
-      Sleep 100
-    ${Next}
-    System::Call 'user32::DestroyWindow(p $splash)'
+
+      System::Call 'kernel32::WaitForSingleObject(p $installer, i 0) i.r0'
+      ${If} $0 = 0
+        System::Call 'kernel32::GetExitCodeProcess(p $installer, *i .r0)'
+        ${If} $0 <> 0
+          ${Break}
+        ${EndIf}
+
+        FindWindow $0 "Chrome_WidgetWin_1" "${PRODUCT_NAME}"
+        System::Call 'user32::IsWindowVisible(p r0) i.r1'
+        ${If} $1 <> 0
+          System::Call 'user32::SetForegroundWindow(p r0)'
+          ${Break}
+        ${EndIf}
+
+        # The first launch is slow because antivirus software scans the new files.
+        IntOp $R7 $R7 + 1
+        ${If} $R7 > 2000
+          ${Break}
+        ${EndIf}
+        IntOp $R6 $R7 / 32
+        IntOp $R6 $R6 + 75
+        SendMessage $splashProgress ${PBM_SETPOS} $R6 0
+      ${EndIf}
+      Sleep 15
+    ${Loop}
   FunctionEnd
 !endif
 
