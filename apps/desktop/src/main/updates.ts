@@ -9,12 +9,17 @@ import {
 } from '../shared/ipc-channels'
 import { confirmLeavingGame } from './close-confirmation'
 import { openExternalUrl } from './external-links'
+import { scanInstaller } from './installer-scan'
 import { rendererIpc } from './ipc/renderer'
 import { getSettings, lastVersion, recordVersion } from './store'
+import { simulateInstall } from './update-simulation'
+import { passSplashPosition } from './update-splash'
 
 const CHECK_INTERVAL = 1000 * 60 * 60
+const SPLASH_TIMEOUT = 5000
 let pendingUpdate: PendingUpdate | null = null
 let downloadedVersion: string | null = null
+let installerPath = ''
 
 function canCheckForUpdates(): boolean {
   return app.isPackaged && (process.platform !== 'linux' || Boolean(process.env.APPIMAGE))
@@ -96,6 +101,13 @@ export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
   })
   ipc.handle(IPC.updates.check, checkForUpdates)
 
+  if (!app.isPackaged) {
+    ipc.handle(IPC.updates.install, async (): Promise<boolean> => {
+      const window = getWindow()
+      return window ? simulateInstall(window) : false
+    })
+  }
+
   if (!canCheckForUpdates()) {
     return
   }
@@ -130,6 +142,10 @@ export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
     }
 
     if (installing) {
+      // Antivirus software may scan the installer again if its definitions changed since the download.
+      await scanInstaller(installerPath)
+      const current = getWindow()
+      if (current) passSplashPosition(current)
       autoUpdater.quitAndInstall(true, true)
     }
     return installing
@@ -160,7 +176,9 @@ export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
     clearInterval(timer)
   }
 
-  autoUpdater.on('update-downloaded', (info) => {
+  autoUpdater.on('update-downloaded', async (info) => {
+    installerPath = info.downloadedFile
+    await scanInstaller(installerPath)
     pendingUpdate = null
     downloadedVersion = info.version
     stop()
@@ -168,4 +186,13 @@ export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
   })
 
   app.on('before-quit', stop)
+
+  // The installer closes the window once its splash is showing, so the update never leaves an empty screen.
+  let waitedForSplash = false
+  app.on('before-quit', (event) => {
+    if (process.platform !== 'win32' || !installing || waitedForSplash || !getWindow()) return
+    waitedForSplash = true
+    event.preventDefault()
+    setTimeout(() => app.quit(), SPLASH_TIMEOUT)
+  })
 }

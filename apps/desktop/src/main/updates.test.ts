@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
     isPackaged: false,
     getVersion: vi.fn(),
     on: vi.fn(),
+    quit: vi.fn(),
   },
   ipcHandle: vi.fn(),
   ipcOn: vi.fn(),
@@ -18,6 +19,9 @@ const mocks = vi.hoisted(() => ({
   downloadUpdate: vi.fn(),
   quitAndInstall: vi.fn(),
   confirmLeavingGame: vi.fn(),
+  scanInstaller: vi.fn(),
+  simulateInstall: vi.fn(),
+  passSplashPosition: vi.fn(),
 }))
 
 vi.mock('./store', () => ({
@@ -31,6 +35,9 @@ vi.mock('electron', () => ({
   ipcMain: { handle: mocks.ipcHandle, on: mocks.ipcOn },
 }))
 vi.mock('./close-confirmation', () => ({ confirmLeavingGame: mocks.confirmLeavingGame }))
+vi.mock('./installer-scan', () => ({ scanInstaller: mocks.scanInstaller }))
+vi.mock('./update-simulation', () => ({ simulateInstall: mocks.simulateInstall }))
+vi.mock('./update-splash', () => ({ passSplashPosition: mocks.passSplashPosition }))
 vi.mock('./ipc/renderer', () => ({
   rendererIpc: () => ({ handle: mocks.ipcHandle, on: mocks.ipcOn }),
 }))
@@ -74,6 +81,7 @@ describe('automatic updates', () => {
     mocks.checkForUpdates.mockResolvedValue(null)
     mocks.downloadUpdate.mockResolvedValue([])
     mocks.confirmLeavingGame.mockResolvedValue(true)
+    mocks.scanInstaller.mockResolvedValue(undefined)
   })
 
   afterEach(() => {
@@ -171,7 +179,8 @@ describe('automatic updates', () => {
     const error = registration(mocks.updaterOn, 'error')
     const install = registration(mocks.ipcHandle, IPC.updates.install)
 
-    downloaded({ version: '2.0.0' })
+    await downloaded({ version: '2.0.0', downloadedFile: 'setup.exe' })
+    expect(mocks.scanInstaller.mock.calls).toEqual([['setup.exe']])
     expect(send.mock.calls).toEqual([[IPC.updates.downloaded, '2.0.0']])
     expect(registration(mocks.ipcHandle, IPC.updates.info)()).toMatchObject({
       downloadedVersion: '2.0.0',
@@ -188,7 +197,7 @@ describe('automatic updates', () => {
   it('does not start the installer until the player agrees to leave the game', async () => {
     await start(true)
     const install = registration(mocks.ipcHandle, IPC.updates.install)
-    registration(mocks.updaterOn, 'update-downloaded')({ version: '2.0.0' })
+    await registration(mocks.updaterOn, 'update-downloaded')({ version: '2.0.0' })
 
     mocks.confirmLeavingGame.mockResolvedValue(false)
     expect(await install()).toBe(false)
@@ -197,6 +206,56 @@ describe('automatic updates', () => {
     mocks.confirmLeavingGame.mockResolvedValue(true)
     expect(await install()).toBe(true)
     expect(mocks.quitAndInstall).toHaveBeenCalledOnce()
+  })
+
+  it('offers the update once antivirus software has scanned the installer', async () => {
+    const { send } = await start(true)
+    let finishScan = (): void => undefined
+    mocks.scanInstaller.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finishScan = resolve
+      }),
+    )
+
+    const downloaded = registration(mocks.updaterOn, 'update-downloaded')({ version: '2.0.0' })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(send).not.toHaveBeenCalled()
+    expect(await registration(mocks.ipcHandle, IPC.updates.install)()).toBe(false)
+
+    finishScan()
+    await downloaded
+    expect(send).toHaveBeenCalledWith(IPC.updates.downloaded, '2.0.0')
+  })
+
+  it('keeps the window open until the installer closes it', async () => {
+    vi.stubGlobal('process', { ...process, platform: 'win32' })
+    await start(true)
+    const event = { preventDefault: vi.fn() }
+    const quit = (): void => {
+      for (const [name, listener] of mocks.app.on.mock.calls) {
+        if (name === 'before-quit') listener(event)
+      }
+    }
+    quit()
+    expect(event.preventDefault).not.toHaveBeenCalled()
+
+    await registration(mocks.updaterOn, 'update-downloaded')({ version: '2.0.0' })
+    await registration(mocks.ipcHandle, IPC.updates.install)()
+
+    quit()
+    expect(event.preventDefault).toHaveBeenCalledOnce()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(mocks.app.quit).toHaveBeenCalledOnce()
+    quit()
+    expect(event.preventDefault).toHaveBeenCalledOnce()
+  })
+
+  it('simulates installs in development only', async () => {
+    mocks.simulateInstall.mockResolvedValue(true)
+    await start(false)
+    expect(await registration(mocks.ipcHandle, IPC.updates.install)()).toBe(true)
+    expect(mocks.simulateInstall).toHaveBeenCalledOnce()
+    expect(mocks.quitAndInstall).not.toHaveBeenCalled()
   })
 
   it('offers background updates without downloading until requested', async () => {

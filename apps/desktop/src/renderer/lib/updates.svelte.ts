@@ -125,13 +125,12 @@ class UpdateStore {
       return
     }
 
-    if (this.simulating) {
-      this.simulate(false)
-      return
-    }
-
     this.installing = true
-    this.installing = await window.api.updates.install().catch(() => false)
+    const accepted = await window.api.updates.install().catch(() => false)
+    if (accepted && !this.simulating) return
+
+    this.installing = false
+    if (accepted) this.simulate(false)
   }
 }
 

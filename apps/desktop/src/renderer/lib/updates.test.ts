@@ -50,7 +50,7 @@ describe('update store', () => {
     expect(updates.infoFailed).toBe(false)
   })
 
-  it('simulates a download in development without invoking the installer', async () => {
+  it('simulates a download and an install in development', async () => {
     api.getInfo.mockResolvedValue({ development: true, version: '1.2.3', canCheck: false })
     const updates = await freshUpdates()
     await vi.waitFor(() => expect(updates.info).not.toBeNull())
@@ -65,9 +65,18 @@ describe('update store', () => {
       expect(api.download).not.toHaveBeenCalled()
       await vi.advanceTimersByTimeAsync(3000)
       expect(updates.downloadedVersion).toBe('1.3.0')
-      void updates.install()
-      expect(api.install).not.toHaveBeenCalled()
-      expect(updates.downloadedVersion).toBeNull()
+
+      api.install.mockResolvedValue(false)
+      await updates.install()
+      expect(updates.downloadedVersion).toBe('1.3.0')
+
+      api.install.mockResolvedValue(true)
+      await updates.install()
+      expect(updates).toMatchObject({
+        simulating: false,
+        installing: false,
+        downloadedVersion: null,
+      })
     } finally {
       vi.useRealTimers()
     }
