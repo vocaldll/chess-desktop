@@ -31,6 +31,8 @@ async function openSplash(): Promise<BrowserWindow> {
     frame: false,
     resizable: false,
     show: false,
+    backgroundColor: slateTheme.colors.background,
+    accentColor: slateTheme.colors.border,
   })
   await splash.loadURL(`data:text/html,${encodeURIComponent(splashPage(image))}`)
   return splash

@@ -93,6 +93,9 @@ Var pid
 
     System::Call 'user32::CreateWindowEx(i ${WS_EX_APPWINDOW}, t "STATIC", t "Updating ${PRODUCT_NAME}", i ${WS_POPUP}|${WS_CLIPCHILDREN}|${SS_BITMAP}, i r1, i r2, i ${SPLASH_WIDTH}, i ${SPLASH_HEIGHT}, p 0, p 0, p 0, p 0) p.r0'
     StrCpy $splash $0
+    # Match the app window on Windows 11: rounded corners with a border in the theme color.
+    System::Call 'dwmapi::DwmSetWindowAttribute(p $splash, i 33, *i 2, i 4)'
+    System::Call 'dwmapi::DwmSetWindowAttribute(p $splash, i 34, *i 0x332E2C, i 4)'
     System::Call 'user32::LoadImage(p 0, t "$PLUGINSDIR\splash.bmp", i ${IMAGE_BITMAP}, i 0, i 0, i ${LR_LOADFROMFILE}) p.r0'
     SendMessage $splash ${STM_SETIMAGE} ${IMAGE_BITMAP} $0
 
