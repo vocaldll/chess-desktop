@@ -12,6 +12,7 @@ import { openExternalUrl } from './external-links'
 import { scanInstaller } from './installer-scan'
 import { rendererIpc } from './ipc/renderer'
 import { getSettings, lastVersion, recordVersion } from './store'
+import { simulateInstall } from './update-simulation'
 
 const CHECK_INTERVAL = 1000 * 60 * 60
 const UPDATE_SCREEN_DURATION = 1000
@@ -98,6 +99,13 @@ export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
     if (typeof url === 'string') openExternalUrl(url)
   })
   ipc.handle(IPC.updates.check, checkForUpdates)
+
+  if (!app.isPackaged) {
+    ipc.handle(IPC.updates.install, async (): Promise<boolean> => {
+      const window = getWindow()
+      return window ? simulateInstall(window) : false
+    })
+  }
 
   if (!canCheckForUpdates()) {
     return
