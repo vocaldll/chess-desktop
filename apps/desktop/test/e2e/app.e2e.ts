@@ -1,3 +1,6 @@
+import { rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { $, browser, expect } from '@wdio/globals'
 
 interface TestSettings {
@@ -314,6 +317,31 @@ describe('Chess Desktop', () => {
     }
     await browser.action('pointer').move({ x: 10, y: 120 }).down().up().perform()
     await expect($('[role="dialog"][aria-label="Settings"]')).not.toExist()
+  })
+
+  it('shows a finished download in its folder', async () => {
+    const savePath = join(tmpdir(), `chess-desktop-e2e-${Date.now()}.pgn`)
+    await browser.electron.execute((electron, path) => {
+      const shown = globalThis as typeof globalThis & { shownInFolder?: string }
+      electron.shell.showItemInFolder = (file) => {
+        shown.shownInFolder = file
+      }
+      const page = electron.webContents
+        .getAllWebContents()
+        .find((contents) => contents.getType() === 'webview')
+      if (!page) throw new Error('Missing site page')
+      page.session.once('will-download', (_event, item) => item.setSavePath(path))
+      page.downloadURL('data:application/x-chess-pgn,1.%20e4%20e5')
+    }, savePath)
+
+    await $('button=Show in folder').click()
+
+    await expect($('button=Show in folder')).not.toBeDisplayedInViewport()
+    const shownPath = await browser.electron.execute(
+      () => (globalThis as typeof globalThis & { shownInFolder?: string }).shownInFolder,
+    )
+    rmSync(savePath, { force: true })
+    expect(shownPath).toBe(savePath)
   })
 
   it('switches away from a disabled site and keeps it closed across reloads', async () => {

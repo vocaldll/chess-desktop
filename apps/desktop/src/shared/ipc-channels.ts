@@ -42,6 +42,9 @@ export const IPC = {
   notifications: {
     test: 'notifications:test',
   },
+  downloads: {
+    showInFolder: 'downloads:show-in-folder',
+  },
   notices: {
     show: 'notices:show',
   },

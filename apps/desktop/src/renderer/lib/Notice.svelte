@@ -17,6 +17,7 @@
   import { type Notice, notices } from './notices.svelte'
 
   const DISMISS_AFTER = 4000
+  const DISMISS_ACTION_AFTER = 8000
   const ICON = 15
   const STROKE = 1.8
 
@@ -49,49 +50,73 @@
     visible = true
     if (current.icon === 'review') return
 
-    const timer = setTimeout(() => {
-      visible = false
-    }, DISMISS_AFTER)
+    const timer = setTimeout(
+      () => {
+        visible = false
+      },
+      current.icon === 'saved' ? DISMISS_ACTION_AFTER : DISMISS_AFTER
+    )
 
     return () => clearTimeout(timer)
   })
+
+  function showDownload(): void {
+    window.api.downloads.showInFolder()
+    visible = false
+  }
 </script>
 
+{#snippet lead({ icon, title }: Notice)}
+  {const Icon = $derived(icons[icon])}
+  <span class="lead">
+    <span class={['icon', { spin: icon === 'review' }]}>
+      <Icon size={ICON} strokeWidth={STROKE} />
+    </span>
+    <span class="title">{title}</span>
+  </span>
+{/snippet}
+
 {#if shown}
-  {const Icon = $derived(icons[shown.icon])}
-
   <div role="status" aria-hidden={!visible}>
-    <button
-      type="button"
-      class={['notice', { visible, 'below-titlebar': !fullscreen.active }]}
-      disabled={!visible}
-      onclick={() => (visible = false)}
-    >
-      <span class="lead">
-        <span class={['icon', { spin: shown.icon === 'review' }]}>
-          <Icon size={ICON} strokeWidth={STROKE} />
-        </span>
-        <span class="title">{shown.title}</span>
-      </span>
+    {#if shown.icon === 'saved'}
+      <div
+        class={['notice actions', { visible, 'below-titlebar': !fullscreen.active }]}
+        inert={!visible}
+      >
+        {@render lead(shown)}
+        <button type="button" class="button" onclick={showDownload}>Show in folder</button>
+        <button type="button" class="dismiss" aria-label="Dismiss" onclick={() => (visible = false)}>
+          <X size={ICON} strokeWidth={STROKE} />
+        </button>
+      </div>
+    {:else}
+      <button
+        type="button"
+        class={['notice', { visible, 'below-titlebar': !fullscreen.active }]}
+        disabled={!visible}
+        onclick={() => (visible = false)}
+      >
+        {@render lead(shown)}
 
-      {#if shown.keys.length > 0}
-        <span class="hint">
-          Press
-          {#each shown.keys as key, index (key)}
-            {#if index > 0}or{/if}
-            <Key label={key} />
-          {/each}
-          to {shown.action}
-        </span>
-      {/if}
-    </button>
+        {#if shown.keys.length > 0}
+          <span class="hint">
+            Press
+            {#each shown.keys as key, index (key)}
+              {#if index > 0}or{/if}
+              <Key label={key} />
+            {/each}
+            to {shown.action}
+          </span>
+        {/if}
+      </button>
+    {/if}
   </div>
 {/if}
 
 {#if lichessReview.ready && !activeGame.playing && !visible}
   {const url = $derived(lichessReview.ready)}
 
-  <div role="status" class={['notice prompt visible', { 'below-titlebar': !fullscreen.active }]}>
+  <div role="status" class={['notice actions prompt visible', { 'below-titlebar': !fullscreen.active }]}>
     <span class="lead">
       <span class="icon"><Check size={ICON} strokeWidth={STROKE} /></span>
       <span class="title">Lichess review ready</span>
@@ -138,8 +163,11 @@
     transform: translate(-50%, 0);
   }
 
-  .prompt {
+  .actions {
     padding: var(--cd-space-2) var(--cd-space-2) var(--cd-space-2) var(--cd-space-4);
+  }
+
+  .prompt {
     /* Wait for the previous notice to fade out. */
     transition-delay: 200ms;
   }
@@ -150,7 +178,7 @@
     }
   }
 
-  .prompt .button {
+  .actions .button {
     min-height: 28px;
     padding: 4px 12px;
   }

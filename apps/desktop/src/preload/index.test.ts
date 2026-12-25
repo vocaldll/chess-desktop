@@ -41,6 +41,7 @@ describe('preload API', () => {
     expect(Object.keys(api).sort()).toEqual([
       'activeGame',
       'audio',
+      'downloads',
       'links',
       'notices',
       'notifications',
@@ -63,6 +64,7 @@ describe('preload API', () => {
     api.shortcuts.setRecording(true)
     api.audio.setVolume(45)
     api.links.openRepository()
+    api.downloads.showInFolder()
     api.notifications.test('move')
     api.updates.download()
     await api.window.isMaximized()
@@ -82,6 +84,7 @@ describe('preload API', () => {
       [IPC.shortcuts.recording, true],
       [IPC.audio.setVolume, 45],
       [IPC.links.openRepository],
+      [IPC.downloads.showInFolder],
       [IPC.notifications.test, 'move'],
       [IPC.updates.download],
     ])

@@ -78,6 +78,9 @@ const api = {
   notifications: {
     test: (alert: GameAlert): void => ipcRenderer.send(IPC.notifications.test, alert),
   },
+  downloads: {
+    showInFolder: (): void => ipcRenderer.send(IPC.downloads.showInFolder),
+  },
   notices: {
     onShow: (listener: (notice: AppNotice) => void): Unsubscribe =>
       subscribe(IPC.notices.show, listener),

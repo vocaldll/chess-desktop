@@ -1,7 +1,13 @@
 import { basename, dirname } from 'node:path'
-import { session } from 'electron'
+import { session, shell } from 'electron'
 import { SITE_ORDER, SITES } from '../shared/sites'
 import { showNotice } from './notices'
+
+let lastDownload: string | null = null
+
+export function showLastDownload(): void {
+  if (lastDownload) shell.showItemInFolder(lastDownload)
+}
 
 export function registerDownloads(): void {
   for (const id of SITE_ORDER) {
@@ -15,6 +21,7 @@ export function registerDownloads(): void {
       item.once('done', (_doneEvent, state) => {
         if (state === 'completed') {
           const path = item.getSavePath()
+          lastDownload = path
           showNotice(
             'saved',
             `Saved ${basename(path)} to ${basename(dirname(path)) || dirname(path)}`,
