@@ -33,6 +33,7 @@ Var pid
   !define SPLASH_HEIGHT 132
   !define /ifndef WS_POPUP 0x80000000
   !define /ifndef PBS_SMOOTH 1
+  !define SWP_MOVE_ONLY 0x15 # SWP_NOSIZE, SWP_NOZORDER and SWP_NOACTIVATE
   Var splash
   Var splashProgress
 
@@ -93,6 +94,16 @@ Var pid
 
     System::Call 'user32::CreateWindowEx(i ${WS_EX_APPWINDOW}, t "STATIC", t "Updating ${PRODUCT_NAME}", i ${WS_POPUP}|${WS_CLIPCHILDREN}|${SS_BITMAP}, i r1, i r2, i ${SPLASH_WIDTH}, i ${SPLASH_HEIGHT}, p 0, p 0, p 0, p 0) p.r0'
     StrCpy $splash $0
+
+    # The app passes the position of its update card in physical pixels, but this process uses scaled ones.
+    ReadEnvStr $1 CHESS_DESKTOP_SPLASH_X
+    ReadEnvStr $2 CHESS_DESKTOP_SPLASH_Y
+    ${If} $1 != ""
+      System::Call 'user32::SetThreadDpiAwarenessContext(p -4) p.r3'
+      System::Call 'user32::SetWindowPos(p $splash, p 0, i r1, i r2, i 0, i 0, i ${SWP_MOVE_ONLY})'
+      System::Call 'user32::SetThreadDpiAwarenessContext(p r3)'
+    ${EndIf}
+
     # Match the app window on Windows 11: rounded corners with a border in the theme color.
     System::Call 'dwmapi::DwmSetWindowAttribute(p $splash, i 33, *i 2, i 4)'
     System::Call 'dwmapi::DwmSetWindowAttribute(p $splash, i 34, *i 0x332E2C, i 4)'
@@ -110,6 +121,12 @@ Var pid
     System::Call 'user32::SetForegroundWindow(p $splash)'
     System::Call 'user32::UpdateWindow(p $splash)'
     !insertmacro setSplashProgress 10
+
+    # The app keeps its window open until the splash has replaced the update card.
+    FindWindow $0 "Chrome_WidgetWin_1" "${PRODUCT_NAME}"
+    ${If} $0 <> 0
+      System::Call 'user32::PostMessage(p r0, i ${WM_CLOSE}, p 0, p 0)'
+    ${EndIf}
   FunctionEnd
 
   Function .onInstSuccess

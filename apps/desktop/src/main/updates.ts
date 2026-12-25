@@ -13,9 +13,11 @@ import { scanInstaller } from './installer-scan'
 import { rendererIpc } from './ipc/renderer'
 import { getSettings, lastVersion, recordVersion } from './store'
 import { simulateInstall } from './update-simulation'
+import { passSplashPosition } from './update-splash'
 
 const CHECK_INTERVAL = 1000 * 60 * 60
 const UPDATE_SCREEN_DURATION = 1000
+const SPLASH_TIMEOUT = 5000
 let pendingUpdate: PendingUpdate | null = null
 let downloadedVersion: string | null = null
 let installerPath = ''
@@ -146,6 +148,8 @@ export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
         scanInstaller(installerPath),
         new Promise((resolve) => setTimeout(resolve, UPDATE_SCREEN_DURATION)),
       ])
+      const current = getWindow()
+      if (current) passSplashPosition(current)
       autoUpdater.quitAndInstall(true, true)
     }
     return installing
@@ -186,4 +190,13 @@ export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
   })
 
   app.on('before-quit', stop)
+
+  // The installer closes the window once its splash is showing, so the update never leaves an empty screen.
+  let waitedForSplash = false
+  app.on('before-quit', (event) => {
+    if (process.platform !== 'win32' || !installing || waitedForSplash || !getWindow()) return
+    waitedForSplash = true
+    event.preventDefault()
+    setTimeout(() => app.quit(), SPLASH_TIMEOUT)
+  })
 }

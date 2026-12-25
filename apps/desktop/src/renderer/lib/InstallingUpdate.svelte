@@ -2,11 +2,14 @@
   import knight from '../../../resources/knight.webp'
 </script>
 
-<div class="installing" role="status">
-  <img src={knight} alt="" width="72" height="72" />
-  <h1>Updating Chess Desktop</h1>
-  <p>The app will close and reopen on its own.</p>
-  <div class="track"></div>
+<div class="installing">
+  <!-- Must match resources/splash.bmp, which replaces the card when the app closes. -->
+  <div class="card" role="status">
+    <img src={knight} alt="" />
+    <h1>Updating Chess Desktop</h1>
+    <p>It will reopen in a few seconds.</p>
+    <div class="track"></div>
+  </div>
 </div>
 
 <style>
@@ -14,45 +17,79 @@
     position: fixed;
     inset: 0;
     z-index: 6000;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    background: var(--cd-backdrop);
+    display: grid;
+    place-items: center;
+    background: var(--cd-scrim);
     -webkit-app-region: drag;
   }
 
+  .card {
+    position: relative;
+    width: 400px;
+    height: 132px;
+    background: var(--cd-background);
+    border: 1px solid var(--cd-border);
+    border-radius: var(--cd-radius-lg);
+    box-shadow: var(--cd-shadow-modal);
+  }
+
+  .card > * {
+    position: absolute;
+    margin: 0;
+  }
+
+  img {
+    top: 26px;
+    left: 24px;
+    width: 52px;
+    height: 52px;
+  }
+
   h1 {
-    margin: var(--cd-space-5) 0 var(--cd-space-2);
-    font-size: var(--cd-font-size-3xl);
+    top: 27px;
+    left: 92px;
+    font-size: var(--cd-font-size-xl);
     font-weight: var(--cd-font-weight-semibold);
-    letter-spacing: -0.02em;
+    line-height: 24px;
+    letter-spacing: -0.01em;
   }
 
   p {
-    margin: 0 0 var(--cd-space-6);
+    top: 54px;
+    left: 92px;
     color: var(--cd-text-muted);
+    font-size: var(--cd-font-size-md);
+    line-height: 18px;
   }
 
   .track {
-    width: min(352px, 80%);
+    top: 99px;
+    left: 23px;
+    width: 352px;
     height: 6px;
-    overflow: hidden;
     background: var(--cd-border);
   }
 
   .track::after {
     display: block;
-    width: 30%;
+    width: 10%;
     height: 100%;
     background: var(--cd-brand);
-    animation: slide 1.2s ease-in-out infinite alternate;
+    animation:
+      fill 1s ease-out,
+      pulse 1s ease-in-out 2s infinite alternate;
     content: '';
   }
 
-  @keyframes slide {
+  @keyframes fill {
+    from {
+      width: 0;
+    }
+  }
+
+  @keyframes pulse {
     to {
-      transform: translateX(233%);
+      opacity: 0.4;
     }
   }
 

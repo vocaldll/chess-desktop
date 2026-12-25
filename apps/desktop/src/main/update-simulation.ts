@@ -1,12 +1,11 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
-import { BrowserWindow, screen } from 'electron'
+import { BrowserWindow, type Point } from 'electron'
 import { IPC } from '../shared/ipc-channels'
 import { slateTheme } from '../shared/theme'
 import { confirmLeavingGame } from './close-confirmation'
-
-const SPLASH_SIZE = { width: 400, height: 132 }
+import { SPLASH_SIZE, splashPosition } from './update-splash'
 
 function splashPage(image: string): string {
   const { brand, border } = slateTheme.colors
@@ -21,13 +20,11 @@ function splashPage(image: string): string {
 }
 
 // Imitates the splash window from resources/installer.nsh, which only exists in a packaged installer.
-async function openSplash(): Promise<BrowserWindow> {
+async function openSplash(position: Point): Promise<BrowserWindow> {
   const image = await readFile(join(__dirname, '../../resources/splash.bmp'), 'base64')
-  const { workArea } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
   const splash = new BrowserWindow({
     ...SPLASH_SIZE,
-    x: workArea.x + Math.round((workArea.width - SPLASH_SIZE.width) / 2),
-    y: workArea.y + Math.round((workArea.height - SPLASH_SIZE.height) / 2),
+    ...position,
     frame: false,
     resizable: false,
     show: false,
@@ -42,10 +39,11 @@ export async function simulateInstall(window: BrowserWindow): Promise<boolean> {
   if (!(await confirmLeavingGame(window))) return false
 
   window.webContents.send(IPC.updates.installing)
-  const [splash] = await Promise.all([openSplash(), wait(1000)])
-  window.hide()
-  await wait(300)
+  await wait(1000)
+  const splash = await openSplash(splashPosition(window))
   splash.show()
+  await wait(100)
+  window.hide()
   await wait(5000)
   if (!window.isDestroyed()) window.show()
   splash.destroy()

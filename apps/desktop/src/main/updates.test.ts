@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
     isPackaged: false,
     getVersion: vi.fn(),
     on: vi.fn(),
+    quit: vi.fn(),
   },
   ipcHandle: vi.fn(),
   ipcOn: vi.fn(),
@@ -20,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   confirmLeavingGame: vi.fn(),
   scanInstaller: vi.fn(),
   simulateInstall: vi.fn(),
+  passSplashPosition: vi.fn(),
 }))
 
 vi.mock('./store', () => ({
@@ -35,6 +37,7 @@ vi.mock('electron', () => ({
 vi.mock('./close-confirmation', () => ({ confirmLeavingGame: mocks.confirmLeavingGame }))
 vi.mock('./installer-scan', () => ({ scanInstaller: mocks.scanInstaller }))
 vi.mock('./update-simulation', () => ({ simulateInstall: mocks.simulateInstall }))
+vi.mock('./update-splash', () => ({ passSplashPosition: mocks.passSplashPosition }))
 vi.mock('./ipc/renderer', () => ({
   rendererIpc: () => ({ handle: mocks.ipcHandle, on: mocks.ipcOn }),
 }))
@@ -233,6 +236,31 @@ describe('automatic updates', () => {
     finishScan()
     expect(await installed).toBe(true)
     expect(mocks.quitAndInstall).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the window open until the installer closes it', async () => {
+    vi.stubGlobal('process', { ...process, platform: 'win32' })
+    await start(true)
+    const event = { preventDefault: vi.fn() }
+    const quit = (): void => {
+      for (const [name, listener] of mocks.app.on.mock.calls) {
+        if (name === 'before-quit') listener(event)
+      }
+    }
+    quit()
+    expect(event.preventDefault).not.toHaveBeenCalled()
+
+    registration(mocks.updaterOn, 'update-downloaded')({ version: '2.0.0' })
+    const installed = registration(mocks.ipcHandle, IPC.updates.install)()
+    await vi.advanceTimersByTimeAsync(1000)
+    await installed
+
+    quit()
+    expect(event.preventDefault).toHaveBeenCalledOnce()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(mocks.app.quit).toHaveBeenCalledOnce()
+    quit()
+    expect(event.preventDefault).toHaveBeenCalledOnce()
   })
 
   it('simulates installs in development only', async () => {
