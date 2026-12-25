@@ -95,7 +95,7 @@ Var pid
     System::Call 'user32::CreateWindowEx(i ${WS_EX_APPWINDOW}, t "STATIC", t "Updating ${PRODUCT_NAME}", i ${WS_POPUP}|${WS_CLIPCHILDREN}|${SS_BITMAP}, i r1, i r2, i ${SPLASH_WIDTH}, i ${SPLASH_HEIGHT}, p 0, p 0, p 0, p 0) p.r0'
     StrCpy $splash $0
 
-    # The app passes the position of its update card in physical pixels, but this process uses scaled ones.
+    # The app passes a position centered on its window in physical pixels, but this process uses scaled ones.
     ReadEnvStr $1 CHESS_DESKTOP_SPLASH_X
     ReadEnvStr $2 CHESS_DESKTOP_SPLASH_Y
     ${If} $1 != ""
@@ -122,7 +122,7 @@ Var pid
     System::Call 'user32::UpdateWindow(p $splash)'
     !insertmacro setSplashProgress 10
 
-    # The app keeps its window open until the splash has replaced the update card.
+    # The app keeps its window open until the splash is showing.
     FindWindow $0 "Chrome_WidgetWin_1" "${PRODUCT_NAME}"
     ${If} $0 <> 0
       System::Call 'user32::PostMessage(p r0, i ${WM_CLOSE}, p 0, p 0)'

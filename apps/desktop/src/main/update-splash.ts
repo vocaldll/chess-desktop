@@ -2,7 +2,6 @@ import { type BrowserWindow, type Point, screen } from 'electron'
 
 export const SPLASH_SIZE = { width: 400, height: 132 }
 
-// The card in InstallingUpdate.svelte is centered in the window, and the splash replaces it in place.
 export function splashPosition(window: BrowserWindow): Point {
   const { x, y, width, height } = window.getContentBounds()
   return {

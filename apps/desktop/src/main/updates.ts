@@ -16,7 +16,6 @@ import { simulateInstall } from './update-simulation'
 import { passSplashPosition } from './update-splash'
 
 const CHECK_INTERVAL = 1000 * 60 * 60
-const UPDATE_SCREEN_DURATION = 1000
 const SPLASH_TIMEOUT = 5000
 let pendingUpdate: PendingUpdate | null = null
 let downloadedVersion: string | null = null
@@ -143,11 +142,8 @@ export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
     }
 
     if (installing) {
-      getWindow()?.webContents.send(IPC.updates.installing)
-      await Promise.all([
-        scanInstaller(installerPath),
-        new Promise((resolve) => setTimeout(resolve, UPDATE_SCREEN_DURATION)),
-      ])
+      // Antivirus software may scan the installer again if its definitions changed since the download.
+      await scanInstaller(installerPath)
       const current = getWindow()
       if (current) passSplashPosition(current)
       autoUpdater.quitAndInstall(true, true)
@@ -180,11 +176,11 @@ export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
     clearInterval(timer)
   }
 
-  autoUpdater.on('update-downloaded', (info) => {
+  autoUpdater.on('update-downloaded', async (info) => {
+    installerPath = info.downloadedFile
+    await scanInstaller(installerPath)
     pendingUpdate = null
     downloadedVersion = info.version
-    installerPath = info.downloadedFile
-    void scanInstaller(installerPath)
     stop()
     getWindow()?.webContents.send(IPC.updates.downloaded, info.version)
   })

@@ -11,7 +11,6 @@ const api = {
   onAvailable: vi.fn((listener: Listener) => api.listeners.set('available', listener)),
   onFailed: vi.fn((listener: Listener) => api.listeners.set('failed', listener)),
   onDownloaded: vi.fn((listener: Listener) => api.listeners.set('downloaded', listener)),
-  onInstalling: vi.fn((listener: Listener) => api.listeners.set('installing', listener)),
   onInstallFailed: vi.fn((listener: Listener) => api.listeners.set('install-failed', listener)),
 }
 
@@ -71,16 +70,11 @@ describe('update store', () => {
       await updates.install()
       expect(updates.downloadedVersion).toBe('1.3.0')
 
-      api.install.mockImplementation(async () => {
-        api.listeners.get('installing')?.()
-        expect(updates.restarting).toBe(true)
-        return true
-      })
+      api.install.mockResolvedValue(true)
       await updates.install()
       expect(updates).toMatchObject({
         simulating: false,
         installing: false,
-        restarting: false,
         downloadedVersion: null,
       })
     } finally {
@@ -135,13 +129,9 @@ describe('update store', () => {
     void updates.install()
     expect(api.install).toHaveBeenCalledOnce()
     expect(updates.installing).toBe(true)
-    expect(updates.restarting).toBe(false)
-    api.listeners.get('installing')?.()
-    expect(updates.restarting).toBe(true)
 
     api.listeners.get('install-failed')?.()
     expect(updates.installing).toBe(false)
-    expect(updates.restarting).toBe(false)
     expect(await noticeTitle()).toBe("Couldn't install the update")
     api.listeners.get('failed')?.()
     expect(updates.checkResult).toEqual({ status: 'error' })

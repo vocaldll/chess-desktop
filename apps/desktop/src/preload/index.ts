@@ -98,8 +98,6 @@ const api = {
     onFailed: (listener: () => void): Unsubscribe => subscribe(IPC.updates.failed, listener),
     onDownloaded: (listener: (version: string) => void): Unsubscribe =>
       subscribe(IPC.updates.downloaded, listener),
-    onInstalling: (listener: () => void): Unsubscribe =>
-      subscribe(IPC.updates.installing, listener),
     onInstallFailed: (listener: () => void): Unsubscribe =>
       subscribe(IPC.updates.installFailed, listener),
   },

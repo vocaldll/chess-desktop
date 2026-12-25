@@ -58,7 +58,6 @@ export const IPC = {
     failed: 'updates:failed',
     downloaded: 'updates:downloaded',
     install: 'updates:install',
-    installing: 'updates:installing',
     installFailed: 'updates:install-failed',
   },
 } as const

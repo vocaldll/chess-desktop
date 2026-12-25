@@ -2,7 +2,6 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { BrowserWindow, type Point } from 'electron'
-import { IPC } from '../shared/ipc-channels'
 import { slateTheme } from '../shared/theme'
 import { confirmLeavingGame } from './close-confirmation'
 import { SPLASH_SIZE, splashPosition } from './update-splash'
@@ -38,8 +37,7 @@ async function openSplash(position: Point): Promise<BrowserWindow> {
 export async function simulateInstall(window: BrowserWindow): Promise<boolean> {
   if (!(await confirmLeavingGame(window))) return false
 
-  window.webContents.send(IPC.updates.installing)
-  await wait(1000)
+  await wait(500)
   const splash = await openSplash(splashPosition(window))
   splash.show()
   await wait(100)
