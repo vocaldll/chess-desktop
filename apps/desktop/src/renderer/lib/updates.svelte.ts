@@ -8,6 +8,7 @@ class UpdateStore {
   checking = $state(false)
   downloadedVersion = $state<string | null>(null)
   installing = $state(false)
+  restarting = $state(false)
   notes = $state<ReleaseNotes | null>(null)
   loadingNotes = $state(false)
   simulating = $state(false)
@@ -31,8 +32,13 @@ class UpdateStore {
       this.checkResult = null
     })
 
+    window.api.updates.onInstalling(() => {
+      this.restarting = true
+    })
+
     window.api.updates.onInstallFailed(() => {
       this.installing = false
+      this.restarting = false
       notices.report('error', "Couldn't install the update")
     })
 

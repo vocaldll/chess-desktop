@@ -9,12 +9,15 @@ import {
 } from '../shared/ipc-channels'
 import { confirmLeavingGame } from './close-confirmation'
 import { openExternalUrl } from './external-links'
+import { scanInstaller } from './installer-scan'
 import { rendererIpc } from './ipc/renderer'
 import { getSettings, lastVersion, recordVersion } from './store'
 
 const CHECK_INTERVAL = 1000 * 60 * 60
+const UPDATE_SCREEN_DURATION = 1000
 let pendingUpdate: PendingUpdate | null = null
 let downloadedVersion: string | null = null
+let installerPath = ''
 
 function canCheckForUpdates(): boolean {
   return app.isPackaged && (process.platform !== 'linux' || Boolean(process.env.APPIMAGE))
@@ -130,6 +133,11 @@ export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
     }
 
     if (installing) {
+      getWindow()?.webContents.send(IPC.updates.installing)
+      await Promise.all([
+        scanInstaller(installerPath),
+        new Promise((resolve) => setTimeout(resolve, UPDATE_SCREEN_DURATION)),
+      ])
       autoUpdater.quitAndInstall(true, true)
     }
     return installing
@@ -163,6 +171,8 @@ export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
   autoUpdater.on('update-downloaded', (info) => {
     pendingUpdate = null
     downloadedVersion = info.version
+    installerPath = info.downloadedFile
+    void scanInstaller(installerPath)
     stop()
     getWindow()?.webContents.send(IPC.updates.downloaded, info.version)
   })

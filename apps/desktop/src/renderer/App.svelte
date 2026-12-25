@@ -7,6 +7,7 @@
   import { browser } from './lib/browser.svelte'
   import CloseGameModal from './lib/CloseGameModal.svelte'
   import { fullscreen } from './lib/fullscreen.svelte'
+  import InstallingUpdate from './lib/InstallingUpdate.svelte'
   import Notice from './lib/Notice.svelte'
   import { notices } from './lib/notices.svelte'
   import OnboardingTour from './lib/OnboardingTour.svelte'
@@ -168,6 +169,9 @@
 <OnboardingTour />
 <Notice />
 <CloseGameModal />
+{#if updates.restarting}
+  <InstallingUpdate />
+{/if}
 {#if browser.signIn}
   <SignInHelp provider={browser.signIn} onClose={() => (browser.signIn = null)} />
 {:else if resolved && updates.notes && !overlays.settings && !onboarding.active && !activeGame.playing}
