@@ -1,9 +1,12 @@
-import type { SiteId } from '$shared/sites'
+import { tick } from 'svelte'
+import { type SiteId, type SiteLink, signInProvider } from '$shared/sites'
+import { browser } from './browser.svelte'
 import { settings } from './settings.svelte'
 
 class ActiveGame {
   playing = $state(false)
   retainedSites = $state<SiteId[]>([])
+  #opening: SiteLink | null = null
 
   connect(): () => void {
     let stateVersion = 0
@@ -38,6 +41,24 @@ class ActiveGame {
       this.retainedSites = previousRetained
       throw error
     }
+  }
+
+  async open(siteId: SiteId, url: string): Promise<void> {
+    const loaded = settings.current.activeSite === siteId || this.retainedSites.includes(siteId)
+    // The browser explains sign-in pages that only work outside the app instead of loading them.
+    const startsOnUrl = !loaded && !signInProvider(url)
+    this.#opening = startsOnUrl ? { siteId, url } : null
+    try {
+      await this.switchTo(siteId)
+      await tick()
+    } finally {
+      this.#opening = null
+    }
+    if (!startsOnUrl && settings.current.activeSite === siteId) browser.navigate(url)
+  }
+
+  openingUrl(siteId: SiteId): string | null {
+    return this.#opening?.siteId === siteId ? this.#opening.url : null
   }
 }
 

@@ -3,6 +3,7 @@
   import ZoomOut from '@lucide/svelte/icons/zoom-out'
   import { normalizeSiteInput, SITES } from '$shared/sites'
   import { DEFAULT_ZOOM } from '$shared/zoom'
+  import { activeGame } from './active-game.svelte'
   import { browser } from './browser.svelte'
   import { anchor, onboarding } from './onboarding.svelte'
   import SiteSwitcher from './SiteSwitcher.svelte'
@@ -17,8 +18,9 @@
   let root = $state<HTMLElement | null>(null)
   let field = $state<HTMLInputElement | null>(null)
   let draft = $state('')
-  let rejected = $state(false)
+  let rejection = $state<string | null>(null)
   const site = $derived(SITES[onboarding.displayedSite])
+  const siteNames = $derived(settings.enabledSites.map((id) => SITES[id].name).join(' or '))
   const zoom = $derived(settings.current.zoom[site.id])
 
   $effect(() => {
@@ -58,23 +60,42 @@
 
   function onBlur(): void {
     editing = false
-    rejected = false
+    rejection = null
+  }
+
+  async function submit(): Promise<void> {
+    const target = normalizeSiteInput(site.id, draft)
+    if (target) {
+      browser.navigate(target)
+      field?.blur()
+      return
+    }
+
+    for (const otherSite of settings.enabledSites) {
+      const otherTarget = normalizeSiteInput(otherSite, draft)
+      if (!otherTarget) continue
+
+      const blockedBy = await window.api.webview.gameBlockingSwitch(otherSite)
+      if (!editing) return
+      if (blockedBy) {
+        rejection = `Finish your ${SITES[blockedBy].name} game first`
+        return
+      }
+
+      field?.blur()
+      await activeGame.open(otherSite, otherTarget)
+      return
+    }
+
+    rejection = `Use a ${siteNames} address`
   }
 
   function onKeydown(event: KeyboardEvent): void {
     if (event.key === 'Enter') {
-      const target = normalizeSiteInput(site.id, draft)
-
-      if (!target) {
-        rejected = true
-        return
-      }
-
-      browser.navigate(target)
-      field?.blur()
+      void submit()
     } else if (event.key === 'Escape') {
       draft = browser.url
-      rejected = false
+      rejection = null
       field?.blur()
     }
   }
@@ -84,7 +105,7 @@
   }
 </script>
 
-<div class={['urlbar', { editing, rejected }]} bind:this={root}>
+<div class={['urlbar', { editing, rejected: rejection }]} bind:this={root}>
   <SiteSwitcher />
   <span class="divider"></span>
 
@@ -94,19 +115,19 @@
       bind:value={draft}
       type="text"
       aria-label="Address"
-      aria-invalid={rejected}
+      aria-invalid={rejection !== null}
       spellcheck="false"
       autocomplete="off"
       autocorrect="off"
       placeholder={`Enter a ${site.name} address`}
       onfocus={onFocus}
       onblur={onBlur}
-      oninput={() => (rejected = false)}
+      oninput={() => (rejection = null)}
       onkeydown={onKeydown}
     />
 
-    {#if rejected}
-      <span role="alert">Use a {site.name} address</span>
+    {#if rejection}
+      <span role="alert">{rejection}</span>
     {/if}
 
     {#if zoom !== DEFAULT_ZOOM}

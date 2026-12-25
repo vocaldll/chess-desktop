@@ -10,7 +10,15 @@ import {
   sharesOwnRating,
 } from '../shared/presence'
 import { canReviewOnLichess } from '../shared/settings'
-import { isSiteURL, SITE_ORDER, SITES, type SiteId, signInProvider } from '../shared/sites'
+import {
+  isSiteURL,
+  SITE_ORDER,
+  SITES,
+  type SiteId,
+  type SiteLink,
+  signInProvider,
+  siteIdFromURL,
+} from '../shared/sites'
 import { toZoomFactor } from '../shared/zoom'
 import { isActiveGame, updateActiveGameState } from './active-game'
 import { applyVolume } from './audio'
@@ -90,6 +98,12 @@ export async function canUnloadSite(site: SiteId): Promise<boolean> {
   )
 }
 
+export async function gameBlockingSwitch(target: SiteId): Promise<SiteId | null> {
+  const { activeSite, keepSitesLoaded } = getSettings()
+  if (!keepSitesLoaded && isPlayingOnSite(activeSite)) return activeSite
+  return (await canUnloadSite(target)) ? null : target
+}
+
 export function isPlayingOnSite(site: SiteId): boolean {
   return trackedGames.get(site)?.playing ?? false
 }
@@ -118,10 +132,6 @@ export async function hasOngoingGame(): Promise<boolean> {
 
 function isCurrentSiteContents(contents: WebContents): boolean {
   return getSiteWebContents() === contents
-}
-
-function siteIdFromURL(url: string): SiteId | null {
-  return SITE_ORDER.find((siteId) => isSiteURL(siteId, url)) ?? null
 }
 
 function siteIdForContents(contents: WebContents): SiteId | null {
@@ -464,6 +474,29 @@ function configure(contents: WebContents, getWindow: () => BrowserWindow | null)
     return true
   }
 
+  async function openOffSite(url: string): Promise<void> {
+    const siteUrl = url.replace(/^http:/i, 'https:')
+    const target = siteIdFromURL(siteUrl)
+    const window = getWindow()
+
+    if (
+      window &&
+      target &&
+      target !== siteIdForContents(contents) &&
+      !getSettings().singleSite &&
+      isCurrentSiteContents(contents) &&
+      !(await gameBlockingSwitch(target)) &&
+      !window.isDestroyed()
+    ) {
+      window.webContents.send(IPC.webview.openLink, {
+        siteId: target,
+        url: siteUrl,
+      } satisfies SiteLink)
+    } else {
+      openExternalUrl(url)
+    }
+  }
+
   contents.setWindowOpenHandler(({ url }) => {
     if (interceptSignIn(url)) return { action: 'deny' }
     const siteId = siteIdForContents(contents)
@@ -471,7 +504,7 @@ function configure(contents: WebContents, getWindow: () => BrowserWindow | null)
     if (siteId && isSiteURL(siteId, url)) {
       contents.loadURL(url).catch(() => undefined)
     } else {
-      openExternalUrl(url)
+      void openOffSite(url)
     }
     return { action: 'deny' }
   })
@@ -483,7 +516,7 @@ function configure(contents: WebContents, getWindow: () => BrowserWindow | null)
       event.preventDefault()
     } else if (!siteId || !isSiteURL(siteId, url)) {
       event.preventDefault()
-      openExternalUrl(url)
+      void openOffSite(url)
     }
   })
 

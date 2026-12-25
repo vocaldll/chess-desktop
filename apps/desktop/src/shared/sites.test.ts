@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { isOpenableExternally, isSiteId, isSiteURL, normalizeSiteInput } from './sites'
+import {
+  isOpenableExternally,
+  isSiteId,
+  isSiteURL,
+  normalizeSiteInput,
+  siteIdFromURL,
+} from './sites'
 
 describe('site identifiers', () => {
   it.each(['chesscom', 'lichess'])('accepts %s', (value) => {
@@ -32,6 +38,18 @@ describe('site URL validation', () => {
     ['lichess', 'not a URL'],
   ] as const)('rejects %s URL %s', (siteId, url) => {
     expect(isSiteURL(siteId, url)).toBe(false)
+  })
+})
+
+describe('finding the site a URL belongs to', () => {
+  it.each([
+    ['https://www.chess.com/puzzles', 'chesscom'],
+    ['https://lichess.org/training', 'lichess'],
+    ['https://example.com/?next=https://lichess.org/', null],
+    ['https://lichess.org.example.com/', null],
+    ['lichess.org', null],
+  ])('maps %s to %s', (url, siteId) => {
+    expect(siteIdFromURL(url)).toBe(siteId)
   })
 })
 

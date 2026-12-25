@@ -10,6 +10,7 @@
   } from '$shared/lichess-review'
   import { canReviewOnLichess } from '$shared/settings'
   import { SITES, type SiteId } from '$shared/sites'
+  import { activeGame } from './active-game.svelte'
   import { browser } from './browser.svelte'
   import { lichessReview } from './lichess-review.svelte'
   import { notices } from './notices.svelte'
@@ -33,7 +34,7 @@
 
   const site = $derived(SITES[siteId])
   const reviewEnabled = $derived(canReviewOnLichess(settings.current))
-  const openingUrl = untrack(() => (siteId === 'lichess' && lichessReview.openingUrl) || site.startUrl)
+  const openingUrl = untrack(() => activeGame.openingUrl(siteId) ?? site.startUrl)
 
   $effect(() => {
     const frame = element

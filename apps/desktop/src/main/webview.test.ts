@@ -339,6 +339,103 @@ describe('webview event scoping', () => {
     expect(mocks.openExternal).toHaveBeenCalledWith('https://example.com/')
   })
 
+  describe('links to the other site', () => {
+    const lichessLink = 'https://lichess.org/Ab12Cd34'
+
+    function clickLink(contents: FakeContents, url: string): void {
+      const openWindow = contents.setWindowOpenHandler.mock.calls[0][0]
+      expect(openWindow({ url })).toEqual({ action: 'deny' })
+    }
+
+    it.each([
+      ['a new window', lichessLink],
+      ['a new window', 'http://lichess.org/Ab12Cd34'],
+      ['the same page', lichessLink],
+    ])('opens a link from %s to %s in the app', async (opener, url) => {
+      const contents = new FakeContents()
+      const { send } = await configure(contents)
+
+      if (opener === 'a new window') {
+        clickLink(contents, url)
+      } else {
+        const event = { preventDefault: vi.fn() }
+        contents.emit('will-navigate', event, url)
+        expect(event.preventDefault).toHaveBeenCalledOnce()
+      }
+
+      await vi.waitFor(() =>
+        expect(send).toHaveBeenCalledExactlyOnceWith('webview:open-link', {
+          siteId: 'lichess',
+          url: lichessLink,
+        }),
+      )
+      expect(contents.loadURL).not.toHaveBeenCalled()
+      expect(mocks.openExternal).not.toHaveBeenCalled()
+    })
+
+    it('uses the browser when the other site is turned off', async () => {
+      mocks.getSettings.mockReturnValue({ ...mocks.getSettings(), singleSite: 'chesscom' })
+      const contents = new FakeContents()
+      const { send } = await configure(contents)
+
+      clickLink(contents, lichessLink)
+
+      await vi.waitFor(() => expect(mocks.openExternal).toHaveBeenCalledWith(lichessLink))
+      expect(send).not.toHaveBeenCalled()
+    })
+
+    it('uses the browser for a page that is not on screen', async () => {
+      const contents = new FakeContents()
+      const { send } = await configure(contents)
+      mocks.getSettings.mockReturnValue({ ...mocks.getSettings(), activeSite: 'lichess' })
+
+      clickLink(contents, lichessLink)
+
+      await vi.waitFor(() => expect(mocks.openExternal).toHaveBeenCalledWith(lichessLink))
+      expect(send).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['playing', false],
+      ['finished', true],
+    ])('checks a Lichess game that is %s before replacing it', async (role, opensInApp) => {
+      const contents = new FakeContents()
+      const { send } = await configure(contents)
+      const lichess = new FakeContents()
+      lichess.url = 'https://lichess.org/Zz98Yy76Xx54'
+      await configure(lichess, send)
+      mocks.probeGameRole.mockResolvedValue(role)
+
+      clickLink(contents, lichessLink)
+
+      if (opensInApp) {
+        await vi.waitFor(() => expect(send).toHaveBeenCalledOnce())
+        expect(mocks.openExternal).not.toHaveBeenCalled()
+      } else {
+        await vi.waitFor(() => expect(mocks.openExternal).toHaveBeenCalledWith(lichessLink))
+        expect(send).not.toHaveBeenCalled()
+      }
+    })
+
+    it.each([
+      [false, 'chesscom'],
+      [true, null],
+    ])(
+      'protects the game being left when keeping sites loaded is %s',
+      async (keepSitesLoaded, blockedBy) => {
+        mocks.getSettings.mockReturnValue({ ...mocks.getSettings(), keepSitesLoaded })
+        const contents = new FakeContents()
+        contents.url = 'https://www.chess.com/game/live/123456'
+        mocks.probeGameRole.mockResolvedValue('playing')
+        const { webview } = await configure(contents)
+        contents.emit('did-navigate', {}, contents.url)
+        await vi.waitFor(() => expect(webview.isPlayingOnSite('chesscom')).toBe(true))
+
+        expect(await webview.gameBlockingSwitch('lichess')).toBe(blockedBy)
+      },
+    )
+  })
+
   it('contains failed same-site popup navigation', async () => {
     const contents = new FakeContents()
     contents.loadURL.mockRejectedValue(new Error('navigation failed'))

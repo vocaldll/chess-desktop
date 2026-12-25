@@ -341,4 +341,37 @@ describe('Chess Desktop', () => {
     await lichess.click()
     await expect(lichess).toHaveAttribute('aria-pressed', 'true')
   })
+
+  it('opens addresses and links for the other site in the app', async () => {
+    const lichess = $('.titlebar [aria-label="Lichess"]')
+    const chesscom = $('.titlebar [aria-label="Chess.com"]')
+    const lichessPage = $('webview[partition="persist:lichess"]')
+    const chesscomPage = $('webview[partition="persist:chess"]')
+
+    // A reload closes the site that is not on screen.
+    await browser.refresh()
+    await expect(lichess).toHaveAttribute('aria-pressed', 'true')
+    await expect(chesscomPage).not.toExist()
+    await $('aria/Address').click()
+    await $('aria/Address').setValue('chess.com/puzzles')
+    await browser.keys('Enter')
+    await expect(chesscom).toHaveAttribute('aria-pressed', 'true')
+    await expect(chesscomPage).toHaveAttribute('src', 'https://chess.com/puzzles')
+
+    await browser.refresh()
+    await expect(chesscom).toHaveAttribute('aria-pressed', 'true')
+    await expect(lichessPage).not.toExist()
+    await browser.waitUntil(() =>
+      browser.electron.execute(async (electron) => {
+        const page = electron.webContents
+          .getAllWebContents()
+          .find((contents) => contents.getType() === 'webview')
+        if (!page || page.isLoadingMainFrame()) return false
+        await page.executeJavaScript("void window.open('https://lichess.org/training')", true)
+        return true
+      }),
+    )
+    await expect(lichess).toHaveAttribute('aria-pressed', 'true')
+    await expect(lichessPage).toHaveAttribute('src', 'https://lichess.org/training')
+  })
 })
