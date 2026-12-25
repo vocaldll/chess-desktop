@@ -1,174 +1,295 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { IPC } from '../shared/ipc-channels'
 
-type Listener = (...args: unknown[]) => void
+const mocks = vi.hoisted(() => ({
+  getSettings: vi.fn(),
+  openExternal: vi.fn(),
+  lastVersion: vi.fn(),
+  recordVersion: vi.fn(),
+  app: {
+    isPackaged: false,
+    getVersion: vi.fn(),
+    on: vi.fn(),
+  },
+  ipcHandle: vi.fn(),
+  ipcOn: vi.fn(),
+  updaterOn: vi.fn(),
+  checkForUpdates: vi.fn(),
+  downloadUpdate: vi.fn(),
+  quitAndInstall: vi.fn(),
+  confirmLeavingGame: vi.fn(),
+  scanInstaller: vi.fn(),
+  simulateInstall: vi.fn(),
+}))
 
-const api = {
-  getInfo: vi.fn(),
-  check: vi.fn(),
-  download: vi.fn(),
-  install: vi.fn(),
-  listeners: new Map<string, Listener>(),
-  onAvailable: vi.fn((listener: Listener) => api.listeners.set('available', listener)),
-  onFailed: vi.fn((listener: Listener) => api.listeners.set('failed', listener)),
-  onDownloaded: vi.fn((listener: Listener) => api.listeners.set('downloaded', listener)),
-  onInstalling: vi.fn((listener: Listener) => api.listeners.set('installing', listener)),
-  onInstallFailed: vi.fn((listener: Listener) => api.listeners.set('install-failed', listener)),
+vi.mock('./store', () => ({
+  getSettings: mocks.getSettings,
+  lastVersion: mocks.lastVersion,
+  recordVersion: mocks.recordVersion,
+}))
+vi.mock('electron', () => ({
+  app: mocks.app,
+  shell: { openExternal: mocks.openExternal },
+  ipcMain: { handle: mocks.ipcHandle, on: mocks.ipcOn },
+}))
+vi.mock('./close-confirmation', () => ({ confirmLeavingGame: mocks.confirmLeavingGame }))
+vi.mock('./installer-scan', () => ({ scanInstaller: mocks.scanInstaller }))
+vi.mock('./update-simulation', () => ({ simulateInstall: mocks.simulateInstall }))
+vi.mock('./ipc/renderer', () => ({
+  rendererIpc: () => ({ handle: mocks.ipcHandle, on: mocks.ipcOn }),
+}))
+vi.mock('electron-updater', () => ({
+  autoUpdater: {
+    logger: console,
+    on: mocks.updaterOn,
+    checkForUpdates: mocks.checkForUpdates,
+    downloadUpdate: mocks.downloadUpdate,
+    quitAndInstall: mocks.quitAndInstall,
+  },
+}))
+
+type Handler = (...args: unknown[]) => unknown
+
+function registration(mock: ReturnType<typeof vi.fn>, name: string): Handler {
+  const match = mock.mock.calls.find(([registered]) => registered === name)
+  if (!match) {
+    throw new Error(`Missing registration for ${name}`)
+  }
+  return match[1]
 }
 
-async function freshUpdates() {
-  vi.resetModules()
-  window.api = { updates: api } as unknown as typeof window.api
-  return (await import('./updates.svelte')).updates
+async function start(packaged: boolean) {
+  mocks.app.isPackaged = packaged
+  const updates = await import('./updates')
+  const send = vi.fn()
+  updates.startAutoUpdates(() => ({ webContents: { send } }) as never)
+  return { send }
 }
 
-async function noticeTitle() {
-  return (await import('./notices.svelte')).notices.current?.title
-}
-
-describe('update store', () => {
+describe('automatic updates', () => {
   beforeEach(() => {
+    vi.useFakeTimers()
+    vi.resetModules()
     vi.clearAllMocks()
-    api.listeners.clear()
-    api.getInfo.mockResolvedValue({
-      version: '1.0.0',
-      canCheck: true,
+    vi.stubEnv('APPIMAGE', '/tmp/Chess-Desktop.AppImage')
+    mocks.getSettings.mockReturnValue({ automaticUpdates: true })
+    mocks.app.isPackaged = false
+    mocks.app.getVersion.mockReturnValue('1.2.3')
+    mocks.checkForUpdates.mockResolvedValue(null)
+    mocks.downloadUpdate.mockResolvedValue([])
+    mocks.confirmLeavingGame.mockResolvedValue(true)
+    mocks.scanInstaller.mockResolvedValue(undefined)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+  })
+
+  it('reports unsupported update checks for development builds', async () => {
+    await start(false)
+
+    expect(registration(mocks.ipcHandle, IPC.updates.info)()).toEqual({
+      development: true,
+      version: '1.2.3',
+      canCheck: false,
+      pendingUpdate: null,
       downloadedVersion: null,
     })
+    await expect(registration(mocks.ipcHandle, IPC.updates.check)()).resolves.toEqual({
+      status: 'unsupported',
+    })
+    expect(mocks.updaterOn).not.toHaveBeenCalled()
   })
 
-  it('loads update capabilities and an existing download', async () => {
-    api.getInfo.mockResolvedValue({
-      version: '1.0.0',
-      canCheck: true,
-      downloadedVersion: '1.1.0',
+  it('skips release notes during onboarding and for the current version', async () => {
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    await start(true)
+    const notes = registration(mocks.ipcHandle, IPC.updates.notes)
+    expect(await notes()).toBeNull()
+    expect(mocks.recordVersion).toHaveBeenCalledWith('1.2.3')
+    mocks.getSettings.mockReturnValue({ onboardingCompleted: true })
+    mocks.lastVersion.mockReturnValue('1.2.3')
+    expect(await notes()).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('loads the installed release after an upgrade and retries after a network failure', async () => {
+    mocks.getSettings.mockReturnValue({ onboardingCompleted: true })
+    mocks.lastVersion.mockReturnValue('1.2.2')
+    const fetch = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue(Response.json({ tag_name: 'v1.2.3', body_html: '<h2>Changes</h2>' }))
+    vi.stubGlobal('fetch', fetch)
+    await start(true)
+    const notes = registration(mocks.ipcHandle, IPC.updates.notes)
+    await expect(notes()).rejects.toThrow('offline')
+    expect(mocks.recordVersion).not.toHaveBeenCalled()
+    expect(await notes()).toEqual({ version: '1.2.3', html: '<h2>Changes</h2>' })
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/releases/tags/v1.2.3'),
+      expect.anything(),
+    )
+    expect(mocks.recordVersion).toHaveBeenCalledWith('1.2.3')
+  })
+
+  it('opens web links from the release notes in the browser', async () => {
+    await start(false)
+    mocks.openExternal.mockResolvedValue(undefined)
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const open = registration(mocks.ipcOn, IPC.updates.openLink)
+    open({}, 'file:///C:/Windows/System32/calc.exe')
+    open({}, undefined)
+    expect(mocks.openExternal).not.toHaveBeenCalled()
+
+    open({}, 'https://github.com/vocaldll/chess-desktop/compare/v0.8.2...v0.8.3')
+    expect(mocks.openExternal).toHaveBeenCalledWith(
+      'https://github.com/vocaldll/chess-desktop/compare/v0.8.2...v0.8.3',
+    )
+  })
+
+  it('reports current, available, and failed update checks without console logging', async () => {
+    await start(true)
+    const { autoUpdater } = await import('electron-updater')
+    expect(autoUpdater.logger).toBeNull()
+    const check = registration(mocks.ipcHandle, IPC.updates.check)
+
+    mocks.checkForUpdates.mockRejectedValueOnce(new Error('offline'))
+    await expect(check()).resolves.toEqual({ status: 'error' })
+
+    mocks.checkForUpdates.mockResolvedValue({ isUpdateAvailable: false })
+    await expect(check()).resolves.toEqual({ status: 'current' })
+
+    mocks.checkForUpdates.mockResolvedValue({
+      isUpdateAvailable: true,
+      updateInfo: { version: '2.0.0' },
+    })
+    await expect(check()).resolves.toEqual({ status: 'available', version: '2.0.0' })
+  })
+
+  it('forwards updater events and installs a downloaded version once', async () => {
+    const { send } = await start(true)
+    const downloaded = registration(mocks.updaterOn, 'update-downloaded')
+    const error = registration(mocks.updaterOn, 'error')
+    const install = registration(mocks.ipcHandle, IPC.updates.install)
+
+    downloaded({ version: '2.0.0', downloadedFile: 'setup.exe' })
+    expect(mocks.scanInstaller.mock.calls).toEqual([['setup.exe']])
+    expect(send.mock.calls).toEqual([[IPC.updates.downloaded, '2.0.0']])
+    expect(registration(mocks.ipcHandle, IPC.updates.info)()).toMatchObject({
+      downloadedVersion: '2.0.0',
     })
 
-    const updates = await freshUpdates()
-    await vi.waitFor(() => expect(updates.info).not.toBeNull())
+    const results = Promise.all([install(), install()])
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(await results).toEqual([true, false])
+    expect(mocks.quitAndInstall).toHaveBeenCalledOnce()
+    expect(mocks.quitAndInstall).toHaveBeenCalledWith(true, true)
 
-    expect(updates.info).toMatchObject({ version: '1.0.0', canCheck: true })
-    expect(updates.downloadedVersion).toBe('1.1.0')
-    expect(updates.infoFailed).toBe(false)
+    error()
+    expect(send).toHaveBeenLastCalledWith(IPC.updates.installFailed)
   })
 
-  it('simulates a download and an install in development', async () => {
-    api.getInfo.mockResolvedValue({ development: true, version: '1.2.3', canCheck: false })
-    const updates = await freshUpdates()
-    await vi.waitFor(() => expect(updates.info).not.toBeNull())
-    vi.useFakeTimers()
-    try {
-      updates.simulate(true)
-      expect(updates.checkResult).toEqual({ status: 'available', version: '1.3.0' })
-      await vi.advanceTimersByTimeAsync(5000)
-      expect(updates.downloadedVersion).toBeNull()
-      updates.download()
-      expect(updates.checkResult?.status).toBe('downloading')
-      expect(api.download).not.toHaveBeenCalled()
-      await vi.advanceTimersByTimeAsync(3000)
-      expect(updates.downloadedVersion).toBe('1.3.0')
+  it('does not start the installer until the player agrees to leave the game', async () => {
+    await start(true)
+    const install = registration(mocks.ipcHandle, IPC.updates.install)
+    registration(mocks.updaterOn, 'update-downloaded')({ version: '2.0.0' })
 
-      api.install.mockResolvedValue(false)
-      await updates.install()
-      expect(updates.downloadedVersion).toBe('1.3.0')
+    mocks.confirmLeavingGame.mockResolvedValue(false)
+    expect(await install()).toBe(false)
+    expect(mocks.quitAndInstall).not.toHaveBeenCalled()
 
-      api.install.mockImplementation(async () => {
-        api.listeners.get('installing')?.()
-        expect(updates.restarting).toBe(true)
-        return true
-      })
-      await updates.install()
-      expect(updates).toMatchObject({
-        simulating: false,
-        installing: false,
-        restarting: false,
-        downloadedVersion: null,
-      })
-    } finally {
-      vi.useRealTimers()
-    }
+    mocks.confirmLeavingGame.mockResolvedValue(true)
+    const installed = install()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(await installed).toBe(true)
+    expect(mocks.quitAndInstall).toHaveBeenCalledOnce()
   })
 
-  it('records update information failures', async () => {
-    api.getInfo.mockRejectedValue(new Error('IPC unavailable'))
+  it('shows the update screen and waits for the installer scan before installing', async () => {
+    const { send } = await start(true)
+    registration(
+      mocks.updaterOn,
+      'update-downloaded',
+    )({
+      version: '2.0.0',
+      downloadedFile: 'setup.exe',
+    })
+    let finishScan = (): void => undefined
+    mocks.scanInstaller.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finishScan = resolve
+      }),
+    )
 
-    const updates = await freshUpdates()
-    await vi.waitFor(() => expect(updates.infoFailed).toBe(true))
+    const installed = registration(mocks.ipcHandle, IPC.updates.install)()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(send).toHaveBeenLastCalledWith(IPC.updates.installing)
+    expect(mocks.quitAndInstall).not.toHaveBeenCalled()
 
-    expect(updates.info).toBeNull()
+    finishScan()
+    expect(await installed).toBe(true)
+    expect(mocks.quitAndInstall).toHaveBeenCalledOnce()
   })
 
-  it('checks once and records success or failure', async () => {
-    api.check.mockResolvedValue({ status: 'current' })
-    const updates = await freshUpdates()
-    await vi.waitFor(() => expect(updates.info).not.toBeNull())
-
-    const first = updates.check()
-    const second = updates.check()
-    await Promise.all([first, second])
-
-    expect(api.check).toHaveBeenCalledOnce()
-    expect(updates.checkResult).toEqual({ status: 'current' })
-    expect(updates.checking).toBe(false)
-    expect(await noticeTitle()).toBeUndefined()
-
-    api.check.mockRejectedValue(new Error('offline'))
-    await updates.check()
-    expect(updates.checkResult).toEqual({ status: 'error' })
-    expect(await noticeTitle()).toBe("Couldn't check for updates")
+  it('simulates installs in development only', async () => {
+    mocks.simulateInstall.mockResolvedValue(true)
+    await start(false)
+    expect(await registration(mocks.ipcHandle, IPC.updates.install)()).toBe(true)
+    expect(mocks.simulateInstall).toHaveBeenCalledOnce()
+    expect(mocks.quitAndInstall).not.toHaveBeenCalled()
   })
 
-  it('reacts to background updater events and guards installation', async () => {
-    const updates = await freshUpdates()
-    await vi.waitFor(() => expect(updates.info).not.toBeNull())
+  it('offers background updates without downloading until requested', async () => {
+    mocks.getSettings.mockReturnValue({ automaticUpdates: false })
+    const { send } = await start(true)
+    const { autoUpdater } = await import('electron-updater')
+    const download = registration(mocks.ipcOn, IPC.updates.download)
+    const info = registration(mocks.ipcHandle, IPC.updates.info)
+    mocks.checkForUpdates.mockResolvedValue({
+      isUpdateAvailable: true,
+      updateInfo: { version: '1.5.0' },
+    })
+    expect(autoUpdater.autoDownload).toBe(false)
+    expect(mocks.checkForUpdates).not.toHaveBeenCalled()
+    download()
+    await vi.advanceTimersByTimeAsync(3_600_000)
+    expect(send).toHaveBeenCalledWith(IPC.updates.available, '1.5.0')
+    expect(mocks.checkForUpdates).toHaveBeenCalledOnce()
+    expect(mocks.downloadUpdate).not.toHaveBeenCalled()
+    expect(info()).toMatchObject({ pendingUpdate: { status: 'available', version: '1.5.0' } })
 
-    api.listeners.get('available')?.('1.2.0')
-    expect(updates.checkResult).toEqual({ status: 'available', version: '1.2.0' })
-
-    updates.download()
-    updates.download()
-    expect(api.download).toHaveBeenCalledOnce()
-    api.listeners.get('downloaded')?.('1.2.0')
-    expect(updates.downloadedVersion).toBe('1.2.0')
-
-    api.install.mockResolvedValue(true)
-    void updates.install()
-    void updates.install()
-    expect(api.install).toHaveBeenCalledOnce()
-    expect(updates.installing).toBe(true)
-    expect(updates.restarting).toBe(false)
-    api.listeners.get('installing')?.()
-    expect(updates.restarting).toBe(true)
-
-    api.listeners.get('install-failed')?.()
-    expect(updates.installing).toBe(false)
-    expect(updates.restarting).toBe(false)
-    expect(await noticeTitle()).toBe("Couldn't install the update")
-    api.listeners.get('failed')?.()
-    expect(updates.checkResult).toEqual({ status: 'error' })
+    download()
+    download()
+    expect(mocks.downloadUpdate).toHaveBeenCalledOnce()
+    expect(autoUpdater.autoInstallOnAppQuit).toBe(false)
+    expect(info()).toMatchObject({ pendingUpdate: { status: 'downloading', version: '1.5.0' } })
   })
 
-  it('offers the update again when the player keeps playing', async () => {
-    api.install.mockResolvedValue(false)
-    const updates = await freshUpdates()
-    api.listeners.get('downloaded')?.('1.2.0')
-
-    await updates.install()
-
-    expect(updates.installing).toBe(false)
-    expect(updates.downloadedVersion).toBe('1.2.0')
-    expect(await noticeTitle()).toBeUndefined()
+  it('lets a failed download be checked again', async () => {
+    const { send } = await start(true)
+    mocks.checkForUpdates.mockResolvedValue({
+      isUpdateAvailable: true,
+      updateInfo: { version: '1.5.0' },
+    })
+    mocks.downloadUpdate.mockRejectedValueOnce(new Error('offline'))
+    const check = registration(mocks.ipcHandle, IPC.updates.check)
+    await check()
+    registration(mocks.ipcOn, IPC.updates.download)()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(send).toHaveBeenCalledWith(IPC.updates.failed)
+    await check()
+    expect(mocks.checkForUpdates).toHaveBeenCalledTimes(2)
   })
 
-  it('reports failed downloads but not failed background checks', async () => {
-    const updates = await freshUpdates()
-    await vi.waitFor(() => expect(updates.info).not.toBeNull())
+  it('reports background updater failures', async () => {
+    const { send } = await start(true)
 
-    api.listeners.get('failed')?.()
-    expect(await noticeTitle()).toBeUndefined()
+    registration(mocks.updaterOn, 'error')()
 
-    api.listeners.get('available')?.('1.2.0')
-    updates.download()
-    api.listeners.get('failed')?.()
-    expect(await noticeTitle()).toBe("Couldn't download the update")
+    expect(send).toHaveBeenCalledWith(IPC.updates.failed)
   })
 })
