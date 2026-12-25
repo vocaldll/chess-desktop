@@ -27,6 +27,11 @@ export interface Site {
   partition: string
 }
 
+export interface SiteLink {
+  siteId: SiteId
+  url: string
+}
+
 export const SITES: Record<SiteId, Site> = {
   chesscom: {
     id: 'chesscom',
@@ -69,6 +74,10 @@ export function isSiteURL(siteId: SiteId, value: string): boolean {
 
   const { host } = SITES[siteId]
   return url.hostname === host || url.hostname.endsWith(`.${host}`)
+}
+
+export function siteIdFromURL(value: string): SiteId | null {
+  return SITE_ORDER.find((siteId) => isSiteURL(siteId, value)) ?? null
 }
 
 export function normalizeSiteInput(siteId: SiteId, raw: string): string | null {

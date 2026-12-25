@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   getSiteWebContents: vi.fn(),
   getSettings: vi.fn(),
   clearData: vi.fn(),
+  gameBlockingSwitch: vi.fn(),
   importGameOnLichess: vi.fn(),
   rememberLichessReview: vi.fn(),
   showTestNotification: vi.fn(),
@@ -22,7 +23,10 @@ vi.mock('electron', () => ({
 }))
 vi.mock('../audio', () => ({ applyVolume: mocks.applyVolume }))
 vi.mock('../game-alerts', () => ({ showTestNotification: mocks.showTestNotification }))
-vi.mock('../webview', () => ({ getSiteWebContents: mocks.getSiteWebContents }))
+vi.mock('../webview', () => ({
+  gameBlockingSwitch: mocks.gameBlockingSwitch,
+  getSiteWebContents: mocks.getSiteWebContents,
+}))
 vi.mock('../store', () => ({
   getSettings: mocks.getSettings,
 }))
@@ -86,6 +90,16 @@ describe('supporting IPC services', () => {
 
     await expect(clearData({}, 'example')).rejects.toThrow('Unknown site')
     expect(mocks.clearData).toHaveBeenCalledOnce()
+  })
+
+  it('checks for a blocking game only on known sites', async () => {
+    mocks.gameBlockingSwitch.mockResolvedValue('lichess')
+    registerWebviewIpc(mocks)
+    const blockingGame = registered(mocks.handle, IPC.webview.gameBlockingSwitch)
+
+    await expect(blockingGame({}, 'lichess')).resolves.toBe('lichess')
+    expect(() => blockingGame({}, 'example')).toThrow('Unknown site')
+    expect(mocks.gameBlockingSwitch).toHaveBeenCalledExactlyOnceWith('lichess')
   })
 
   it('opens the repository in the system browser', () => {

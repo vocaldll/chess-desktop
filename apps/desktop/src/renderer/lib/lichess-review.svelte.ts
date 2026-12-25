@@ -1,12 +1,9 @@
-import { tick } from 'svelte'
 import { activeGame } from './active-game.svelte'
-import { browser } from './browser.svelte'
 import { notices } from './notices.svelte'
 import { settings } from './settings.svelte'
 
 class LichessReview {
   ready = $state<string | null>(null)
-  openingUrl: string | null = null
 
   async import(source: string): Promise<string | null> {
     try {
@@ -46,17 +43,8 @@ class LichessReview {
   }
 
   async open(url: string): Promise<void> {
-    const loaded =
-      settings.current.activeSite === 'lichess' || activeGame.retainedSites.includes('lichess')
     this.ready = null
-    this.openingUrl = url
-    try {
-      await activeGame.switchTo('lichess')
-      await tick()
-    } finally {
-      this.openingUrl = null
-    }
-    if (loaded && settings.current.activeSite === 'lichess') browser.navigate(url)
+    await activeGame.open('lichess', url)
   }
 
   fail(title: string): void {

@@ -60,6 +60,8 @@
     })
   )
 
+  $effect(() => window.api.webview.onOpenLink(({ siteId, url }) => void switchSite(siteId, url)))
+
   $effect(() => window.api.notices.onShow(({ icon, title }) => notices.report(icon, title)))
 
   function changeZoom(direction: 1 | -1): void {
@@ -89,13 +91,13 @@
     }
   }
 
-  async function switchSite(siteId: SiteId): Promise<void> {
+  async function switchSite(siteId: SiteId, url?: string): Promise<void> {
     const previousSite = settings.current.activeSite
     if (previousSite === siteId) {
       return
     }
 
-    await activeGame.switchTo(siteId)
+    await (url ? activeGame.open(siteId, url) : activeGame.switchTo(siteId))
 
     notices.show({
       source: 'site-switch',

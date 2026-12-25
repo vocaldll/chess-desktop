@@ -10,7 +10,7 @@ import {
 } from '../shared/ipc-channels'
 import type { SettingKey, Settings } from '../shared/settings'
 import type { ShortcutCommand } from '../shared/shortcuts'
-import type { SignInProvider, SiteId } from '../shared/sites'
+import type { SignInProvider, SiteId, SiteLink } from '../shared/sites'
 
 type Unsubscribe = () => void
 
@@ -68,10 +68,14 @@ const api = {
   },
   webview: {
     canUnload: (site: SiteId): Promise<boolean> => ipcRenderer.invoke(IPC.webview.canUnload, site),
+    gameBlockingSwitch: (site: SiteId): Promise<SiteId | null> =>
+      ipcRenderer.invoke(IPC.webview.gameBlockingSwitch, site),
     isPlaying: (site: SiteId): Promise<boolean> => ipcRenderer.invoke(IPC.webview.isPlaying, site),
     clearData: (site: SiteId): Promise<void> => ipcRenderer.invoke(IPC.webview.clearData, site),
     onSignInHelp: (listener: (provider: SignInProvider) => void): Unsubscribe =>
       subscribe(IPC.webview.signInHelp, listener),
+    onOpenLink: (listener: (link: SiteLink) => void): Unsubscribe =>
+      subscribe(IPC.webview.openLink, listener),
     onLoadStart: (listener: () => void): Unsubscribe => subscribe(IPC.webview.loadStart, listener),
     onLoadStop: (listener: () => void): Unsubscribe => subscribe(IPC.webview.loadStop, listener),
   },

@@ -30,6 +30,8 @@ export const IPC = {
   webview: {
     signInHelp: 'webview:sign-in-help',
     canUnload: 'webview:can-unload',
+    gameBlockingSwitch: 'webview:game-blocking-switch',
+    openLink: 'webview:open-link',
     isPlaying: 'webview:is-playing',
     clearData: 'webview:clear-data',
     loadStart: 'webview:load-start',
