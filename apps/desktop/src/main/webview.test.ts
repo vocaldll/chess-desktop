@@ -49,7 +49,6 @@ vi.mock('./game-role', () => ({
     ])
     return { role, ownTurn, info }
   },
-  probeGameRole: mocks.probeGameRole,
   probeOwnTurn: mocks.probeOwnTurn,
   probeGameMode: mocks.probeGameMode,
   probePuzzleRating: mocks.probePuzzleRating,
@@ -188,6 +187,50 @@ describe('webview event scoping', () => {
     expect(await webview.canUnloadSite('chesscom')).toBe(false)
     expect(await webview.canUnloadSite('chesscom')).toBe(false)
     expect(await webview.canUnloadSite('chesscom')).toBe(true)
+  })
+
+  it('lets the player leave a correspondence game', async () => {
+    mocks.getSettings.mockReturnValue({ ...mocks.getSettings(), keepSitesLoaded: false })
+    const contents = new FakeContents()
+    contents.url = 'https://www.chess.com/game/daily/123456'
+    mocks.probeGameRole.mockResolvedValue('playing')
+    mocks.probeGameInfo.mockResolvedValue({ correspondence: true })
+    const { webview, send } = await configure(contents)
+    contents.emit('did-navigate', {}, contents.url)
+    await vi.waitFor(() =>
+      expect(mocks.updatePresenceLocation).toHaveBeenLastCalledWith(
+        expect.objectContaining({ role: 'playing' }),
+      ),
+    )
+
+    expect(mocks.updatePlayingState).not.toHaveBeenCalledWith(true)
+    expect(send).not.toHaveBeenCalled()
+    expect(webview.isPlayingOnSite('chesscom')).toBe(false)
+    expect(await webview.hasOngoingGame()).toBe(false)
+    expect(await webview.gameBlockingSwitch('lichess')).toBeNull()
+
+    mocks.getSettings.mockReturnValue({ ...mocks.getSettings(), activeSite: 'lichess' })
+    expect(await webview.canUnloadSite('chesscom')).toBe(true)
+  })
+
+  it('stops treating a game as live once the page shows it is correspondence', async () => {
+    vi.useFakeTimers()
+    try {
+      const contents = new FakeContents()
+      contents.url = 'https://lichess.org/Ab12Cd34EfGh'
+      mocks.probeGameRole.mockResolvedValue('playing')
+      mocks.probeGameInfo.mockResolvedValue({ correspondence: false })
+      await configure(contents)
+      contents.emit('did-navigate', {}, contents.url)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(mocks.updatePlayingState).toHaveBeenLastCalledWith(true)
+
+      mocks.probeGameInfo.mockResolvedValue({ correspondence: true })
+      await vi.advanceTimersByTimeAsync(3_000)
+      expect(mocks.updatePlayingState).toHaveBeenLastCalledWith(false)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('does not probe destroyed webviews when checking ongoing games', async () => {
@@ -739,6 +782,21 @@ describe('webview event scoping', () => {
       await vi.advanceTimersByTimeAsync(3_000)
       expect(mocks.showGameNotification).toHaveBeenCalledExactlyOnceWith(
         window,
+        'chesscom',
+        'move',
+        'Blitz 5+5',
+      )
+    })
+
+    it('still announces moves in a correspondence game', async () => {
+      mocks.getSettings.mockReturnValue({ ...mocks.getSettings(), moveNotifications: true })
+      mocks.probeGameInfo.mockResolvedValue({ correspondence: true })
+      const { leave } = await startGame(true)
+      await leave()
+      mocks.probeOwnTurn.mockResolvedValue(true)
+      await vi.advanceTimersByTimeAsync(3_000)
+      expect(mocks.showGameNotification).toHaveBeenCalledExactlyOnceWith(
+        expect.anything(),
         'chesscom',
         'move',
         'Blitz 5+5',

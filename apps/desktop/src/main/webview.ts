@@ -3,6 +3,7 @@ import { app, type BrowserWindow, type WebContents } from 'electron'
 import { type GameAlert, IPC } from '../shared/ipc-channels'
 import {
   type CurrentGame,
+  type GameInfo,
   type GameRole,
   isPlayingGame,
   isPuzzlePage,
@@ -27,13 +28,7 @@ import { rejectCookieBanners } from './consent'
 import { clearPresenceLocation, updatePresenceLocation } from './discord'
 import { openExternalUrl } from './external-links'
 import { clearGameAlerts, showGameNotification } from './game-alerts'
-import {
-  probeGame,
-  probeGameMode,
-  probeGameRole,
-  probeOwnTurn,
-  probePuzzleRating,
-} from './game-role'
+import { probeGame, probeGameMode, probeOwnTurn, probePuzzleRating } from './game-role'
 import { updatePlayingState } from './keep-awake'
 import { applyReviewOnLichess } from './lichess-review'
 import { isLichessReview } from './lichess-review-state'
@@ -88,10 +83,10 @@ export async function canUnloadSite(site: SiteId): Promise<boolean> {
   if (isCurrentSiteContents(contents) || contents.isLoadingMainFrame()) return false
   const url = contents.getURL()
   if (!needsGameRole(site, url)) return !isPlayingGame(site, url)
-  const role = await probeGameRole(contents, site)
+  const { role, info } = await probeGame(contents, site)
   return (
     role !== 'unknown' &&
-    !isPlayingGame(site, url, role) &&
+    !isLiveGame(isPlayingGame(site, url, role), info) &&
     !contents.isDestroyed() &&
     contents.getURL() === url &&
     !isCurrentSiteContents(contents)
@@ -104,8 +99,14 @@ export async function gameBlockingSwitch(target: SiteId): Promise<SiteId | null>
   return (await canUnloadSite(target)) ? null : target
 }
 
+// A correspondence game can stay open for days, so it never keeps the player in the app.
+function isLiveGame(playing: boolean, game: GameInfo | null): boolean {
+  return playing && !game?.correspondence
+}
+
 export function isPlayingOnSite(site: SiteId): boolean {
-  return trackedGames.get(site)?.playing ?? false
+  const game = trackedGames.get(site)
+  return game !== undefined && isLiveGame(game.playing, game.current)
 }
 
 export async function hasOngoingGame(): Promise<boolean> {
@@ -124,7 +125,8 @@ export async function hasOngoingGame(): Promise<boolean> {
         return isPlayingGame(siteId, url)
       }
 
-      return isPlayingGame(siteId, url, await probeGameRole(contents, siteId))
+      const { role, info } = await probeGame(contents, siteId)
+      return isLiveGame(isPlayingGame(siteId, url, role), info)
     }),
   )
   return roles.some(Boolean)
@@ -155,7 +157,7 @@ function claimSiteContents(contents: WebContents, url: string): SiteId | null {
 }
 
 function syncPlayingState(getWindow: GetWindow): void {
-  const playing = [...trackedGames.values()].some((game) => game.playing)
+  const playing = [...trackedGames.keys()].some(isPlayingOnSite)
   updatePlayingState(playing)
   updateActiveGameState(getWindow(), playing)
 }
@@ -192,16 +194,10 @@ function publishPresence(siteId: SiteId, { url, role, playing, current }: Tracke
   updatePresenceLocation({ siteId, url, role, game: playing ? current : null })
 }
 
-function publishRole(
-  getWindow: GetWindow,
-  siteId: SiteId,
-  game: TrackedGame,
-  role: GameRole,
-): void {
+function publishRole(siteId: SiteId, game: TrackedGame, role: GameRole): void {
   game.role = role
   game.published = true
   game.playing = isPlayingGame(siteId, game.url, role)
-  syncPlayingState(getWindow)
   publishPresence(siteId, game)
 }
 
@@ -231,7 +227,8 @@ async function refreshGame(getWindow: GetWindow, siteId: SiteId, game: TrackedGa
     game.current = { ...info, startedAt }
   }
 
-  updateRole(getWindow, siteId, game, role)
+  updateRole(siteId, game, role)
+  syncPlayingState(getWindow)
 
   if (role === 'playing') {
     game.ownTurn = ownTurn
@@ -244,7 +241,7 @@ async function refreshGame(getWindow: GetWindow, siteId: SiteId, game: TrackedGa
   }
 }
 
-function updateRole(getWindow: GetWindow, siteId: SiteId, game: TrackedGame, role: GameRole): void {
+function updateRole(siteId: SiteId, game: TrackedGame, role: GameRole): void {
   const nonPlayer = role === 'spectating' || role === 'finished' || role === 'aborted'
 
   game.nonPlayerStreak = nonPlayer ? game.nonPlayerStreak + 1 : 0
@@ -252,7 +249,7 @@ function updateRole(getWindow: GetWindow, siteId: SiteId, game: TrackedGame, rol
 
   if (role === 'unknown') {
     if (game.unknownStreak >= UNKNOWN_ATTEMPTS && !game.published) {
-      publishRole(getWindow, siteId, game, 'unknown')
+      publishRole(siteId, game, 'unknown')
     }
     return
   }
@@ -267,7 +264,7 @@ function updateRole(getWindow: GetWindow, siteId: SiteId, game: TrackedGame, rol
   const resolved = ownGameEnded ? (game.role === 'aborted' ? 'aborted' : 'finished') : role
 
   if (resolved !== game.role || !game.published) {
-    publishRole(getWindow, siteId, game, resolved)
+    publishRole(siteId, game, resolved)
   } else if (game.playing) {
     publishPresence(siteId, game)
   }

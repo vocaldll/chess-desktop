@@ -1,13 +1,7 @@
 import { JSDOM } from 'jsdom'
 import { describe, expect, it, vi } from 'vitest'
 import type { SiteId } from '../shared/sites'
-import {
-  probeGame,
-  probeGameMode,
-  probeGameRole,
-  probeOwnTurn,
-  probePuzzleRating,
-} from './game-role'
+import { probeGame, probeGameMode, probeOwnTurn, probePuzzleRating } from './game-role'
 
 const contents = (result: unknown) => ({
   executeJavaScript: vi.fn().mockResolvedValue(result),
@@ -15,7 +9,7 @@ const contents = (result: unknown) => ({
 
 async function probeScript(siteId: SiteId): Promise<string> {
   const webContents = contents({ ready: false, player: false, finished: false, aborted: false })
-  await probeGameRole(webContents as never, siteId)
+  await probeGame(webContents as never, siteId)
   return webContents.executeJavaScript.mock.calls[0][0] as string
 }
 
@@ -37,7 +31,7 @@ describe('game role probing', () => {
     [{ ready: true, player: false, finished: false, aborted: true }, 'aborted'],
     [{ ready: true, player: true, finished: true, aborted: true }, 'playing'],
   ] as const)('maps probe result %j to %s', async (result, expected) => {
-    expect(await probeGameRole(contents(result) as never, 'lichess')).toBe(expected)
+    expect((await probeGame(contents(result) as never, 'lichess')).role).toBe(expected)
   })
 
   it('treats an empty result element as an abort and a filled one as a finish', async () => {
@@ -63,8 +57,8 @@ describe('game role probing', () => {
     const chesscom = contents({ ready: true, player: false, finished: false, aborted: false })
     const lichess = contents({ ready: true, player: false, finished: false, aborted: false })
 
-    await probeGameRole(chesscom as never, 'chesscom')
-    await probeGameRole(lichess as never, 'lichess')
+    await probeGame(chesscom as never, 'chesscom')
+    await probeGame(lichess as never, 'lichess')
 
     expect(chesscom.executeJavaScript.mock.calls[0][0]).toContain('wc-chess-board')
     expect(lichess.executeJavaScript.mock.calls[0][0]).toContain('cg-board')
@@ -73,7 +67,7 @@ describe('game role probing', () => {
   it('returns unknown when JavaScript execution fails', async () => {
     const failing = { executeJavaScript: vi.fn().mockRejectedValue(new Error('destroyed')) }
 
-    expect(await probeGameRole(failing as never, 'chesscom')).toBe('unknown')
+    expect((await probeGame(failing as never, 'chesscom')).role).toBe('unknown')
   })
 })
 

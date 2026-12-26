@@ -126,14 +126,6 @@ function toRole(result: ProbeResult): GameRole {
   return result.finished ? 'finished' : 'spectating'
 }
 
-export async function probeGameRole(contents: WebContents, siteId: SiteId): Promise<GameRole> {
-  try {
-    return toRole((await contents.executeJavaScript(PROBES[siteId])) as ProbeResult)
-  } catch {
-    return 'unknown'
-  }
-}
-
 export async function probeOwnTurn(contents: WebContents, siteId: SiteId): Promise<boolean> {
   try {
     return await contents.executeJavaScript(ownTurnScript(siteId))
