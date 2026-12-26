@@ -19,6 +19,8 @@
   import type { FailedLoadEvent, GuestIpcMessageEvent, SiteWebviewElement } from './webview-element'
 
   const ABORTED_BY_USER = -3
+  // A new connection often drops its first requests while it is still being set up.
+  const RECONNECT_DELAY = 2_000
 
   interface Problem {
     title: string
@@ -33,6 +35,7 @@
   let problem = $state<Problem | null>(null)
 
   const site = $derived(SITES[siteId])
+  const unreachable = $derived(problem?.code !== undefined)
   const reviewEnabled = $derived(canReviewOnLichess(settings.current))
   const openingUrl = untrack(() => activeGame.openingUrl(siteId) ?? site.startUrl)
 
@@ -77,6 +80,23 @@
       frame.removeEventListener('did-start-loading', onLoadStart)
       frame.removeEventListener('did-fail-load', onLoadFailed)
       frame.removeEventListener('render-process-gone', onCrashed)
+    }
+  })
+
+  $effect(() => {
+    if (!element || !unreachable) return
+
+    const webview = element as unknown as SiteWebviewElement
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const retry = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => webview.reload(), RECONNECT_DELAY)
+    }
+    window.addEventListener('online', retry)
+
+    return () => {
+      window.removeEventListener('online', retry)
+      clearTimeout(timer)
     }
   })
 
