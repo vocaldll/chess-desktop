@@ -61,6 +61,9 @@ if (!app.requestSingleInstanceLock()) {
     window.focus()
   })
 
+  // The context menu offers no corrections, and on Linux the dictionaries are downloaded from Google.
+  app.on('session-created', (session) => session.setSpellCheckerEnabled(false))
+
   registerNotices(getWindow)
   registerWebviewHandling(getWindow)
   registerShortcuts(getWindow)
