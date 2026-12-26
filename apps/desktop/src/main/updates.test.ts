@@ -44,6 +44,7 @@ vi.mock('./ipc/renderer', () => ({
 vi.mock('electron-updater', () => ({
   autoUpdater: {
     logger: console,
+    autoInstallOnAppQuit: true,
     on: mocks.updaterOn,
     checkForUpdates: mocks.checkForUpdates,
     downloadUpdate: mocks.downloadUpdate,
@@ -280,9 +281,32 @@ describe('automatic updates', () => {
     download()
     download()
     expect(mocks.downloadUpdate).toHaveBeenCalledOnce()
-    expect(autoUpdater.autoInstallOnAppQuit).toBe(false)
     expect(info()).toMatchObject({ pendingUpdate: { status: 'downloading', version: '1.5.0' } })
   })
+
+  it.each([true, false])(
+    'follows the setting at quit when automatic updates change after a download (%s)',
+    async (automaticUpdates) => {
+      mocks.getSettings.mockReturnValue({ automaticUpdates: !automaticUpdates })
+      await start(true)
+      const { autoUpdater } = await import('electron-updater')
+      mocks.checkForUpdates.mockResolvedValue({
+        isUpdateAvailable: true,
+        updateInfo: { version: '1.5.0' },
+      })
+      await registration(mocks.ipcHandle, IPC.updates.check)()
+      registration(mocks.ipcOn, IPC.updates.download)()
+      expect(autoUpdater.autoInstallOnAppQuit).toBe(true)
+      await registration(mocks.updaterOn, 'update-downloaded')({ version: '1.5.0' })
+
+      mocks.getSettings.mockReturnValue({ automaticUpdates })
+      for (const [name, listener] of mocks.app.on.mock.calls) {
+        if (name === 'before-quit') listener({ preventDefault: vi.fn() })
+      }
+
+      expect(autoUpdater.autoInstallOnAppQuit).toBe(automaticUpdates)
+    },
+  )
 
   it('lets a failed download be checked again', async () => {
     const { send } = await start(true)

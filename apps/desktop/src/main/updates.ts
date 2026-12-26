@@ -118,7 +118,6 @@ export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
   ipc.on(IPC.updates.download, () => {
     if (pendingUpdate?.status !== 'available' || downloadedVersion) return
     pendingUpdate = { status: 'downloading', version: pendingUpdate.version }
-    autoUpdater.autoInstallOnAppQuit = getSettings().automaticUpdates
     void autoUpdater.downloadUpdate().catch(() => {
       if (pendingUpdate?.status !== 'downloading') return
       pendingUpdate = null
@@ -185,7 +184,11 @@ export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
     getWindow()?.webContents.send(IPC.updates.downloaded, info.version)
   })
 
-  app.on('before-quit', stop)
+  app.on('before-quit', () => {
+    stop()
+    // Set here because the updater ignores the setting if it was off when the download finished.
+    autoUpdater.autoInstallOnAppQuit = getSettings().automaticUpdates
+  })
 
   // The installer closes the window once its splash is showing, so the update never leaves an empty screen.
   let waitedForSplash = false
