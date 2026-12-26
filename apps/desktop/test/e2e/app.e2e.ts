@@ -384,7 +384,8 @@ describe('Chess Desktop', () => {
     await $('aria/Address').setValue('chess.com/puzzles')
     await browser.keys('Enter')
     await expect(chesscom).toHaveAttribute('aria-pressed', 'true')
-    await expect(chesscomPage).toHaveAttribute('src', 'https://chess.com/puzzles')
+    // Chess.com redirects to www, which may happen before or after this check.
+    await expect(chesscomPage).toHaveAttribute('src', /^https:\/\/(www\.)?chess\.com\/puzzles/)
 
     await browser.refresh()
     await expect(chesscom).toHaveAttribute('aria-pressed', 'true')
