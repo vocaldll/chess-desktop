@@ -21,7 +21,7 @@ export const STEPS: readonly OnboardingStep[] = [
     id: 'switcher',
     anchor: 'switcher',
     title: 'Switch sites anytime',
-    body: 'Use the pawn and knight to switch between sites. Each site keeps you signed in and remembers your last page.',
+    body: 'Use the pawn and knight to switch between sites.',
   },
   {
     id: 'address',
