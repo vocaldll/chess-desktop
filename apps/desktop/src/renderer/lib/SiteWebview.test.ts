@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/svelte'
 import { tick } from 'svelte'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultSettings } from '$shared/settings'
 import { activeGame } from './active-game.svelte'
 import { browser } from './browser.svelte'
@@ -84,6 +84,59 @@ describe('SiteWebview', () => {
     webview.dispatchEvent(new Event('did-start-loading'))
     await tick()
     expect(screen.queryByRole('heading')).not.toBeInTheDocument()
+  })
+
+  describe('when the connection comes back', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    function openSites() {
+      activeGame.retainedSites = ['lichess']
+      const { container } = render(SiteWebview)
+      return [...container.querySelectorAll('webview')].map((webview) =>
+        Object.assign(webview, { reload: vi.fn() }),
+      )
+    }
+
+    async function reconnect(): Promise<void> {
+      await tick()
+      window.dispatchEvent(new Event('online'))
+      await vi.advanceTimersByTimeAsync(10_000)
+    }
+
+    it('reloads only the sites that failed to load, even in the background', async () => {
+      const [chesscom, lichess] = openSites()
+      failLoad(lichess)
+      await reconnect()
+      expect(lichess.reload).toHaveBeenCalledOnce()
+      expect(chesscom.reload).not.toHaveBeenCalled()
+
+      lichess.dispatchEvent(new Event('did-start-loading'))
+      await reconnect()
+      expect(lichess.reload).toHaveBeenCalledOnce()
+    })
+
+    it('leaves a crashed site for the player to reload', async () => {
+      const [chesscom] = openSites()
+      chesscom.dispatchEvent(new Event('render-process-gone'))
+      await reconnect()
+      expect(chesscom.reload).not.toHaveBeenCalled()
+    })
+
+    it('does not reload again when the player already did', async () => {
+      const [chesscom] = openSites()
+      failLoad(chesscom)
+      await tick()
+      window.dispatchEvent(new Event('online'))
+      chesscom.dispatchEvent(new Event('did-start-loading'))
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect(chesscom.reload).not.toHaveBeenCalled()
+    })
   })
 
   it('reuses the same live pages when switching back and forth', async () => {
