@@ -94,7 +94,8 @@ const api = {
       ipcRenderer.invoke(IPC.reviewOnLichess.start, source),
   },
   updates: {
-    notes: (): Promise<ReleaseNotes | null> => ipcRenderer.invoke(IPC.updates.notes),
+    notes: (reopen: boolean): Promise<ReleaseNotes | null> =>
+      ipcRenderer.invoke(IPC.updates.notes, reopen),
     openLink: (url: string): void => ipcRenderer.send(IPC.updates.openLink, url),
     getInfo: (): Promise<AppUpdateInfo> => ipcRenderer.invoke(IPC.updates.info),
     check: (): Promise<AppUpdateCheckResult> => ipcRenderer.invoke(IPC.updates.check),

@@ -9,8 +9,6 @@
   let dialog: ConfirmationDialog
   onMount(() => dialog.show())
 
-  const release = $derived(notes.version ? `tag/v${notes.version}` : 'latest')
-
   function showNotes(node: HTMLElement): void {
     node.setHTML(notes.html, {
       sanitizer: {
@@ -36,7 +34,7 @@
 <ConfirmationDialog
   bind:this={dialog}
   id="release-notes"
-  title={notes.version ? `What's new in v${notes.version}` : "What's new"}
+  title={`What's new in v${notes.version}`}
   description=""
   cancelLabel="Got it"
   large
@@ -47,7 +45,7 @@
   {#snippet details()}
     <div class="notes" {@attach openLinks}>
       <div class="markdown" {@attach showNotes}></div>
-      <a class="release" href="https://github.com/vocaldll/chess-desktop/releases/{release}">View on GitHub</a>
+      <a class="release" href="https://github.com/vocaldll/chess-desktop/releases/tag/v{notes.version}">View on GitHub</a>
     </div>
   {/snippet}
 </ConfirmationDialog>

@@ -431,6 +431,7 @@
           label: 'Automatic updates',
           description: 'Download and install new versions in the background.'
         },
+        { label: "What's new", content: whatsNew },
         { label: 'View on GitHub', content: repository }
       ]
     },
@@ -440,7 +441,6 @@
       development: true,
       items: [
         { label: 'Simulate update', content: simulateUpdate },
-        { label: "Show what's new", content: showNotes },
         { label: 'Replay introduction', content: replay }
       ]
     }
@@ -583,11 +583,11 @@
   </div>
 {/snippet}
 
-{#snippet showNotes(label: string)}
+{#snippet whatsNew(label: string)}
   <button type="button" class="action" disabled={updates.loadingNotes}
     onclick={async () => {
-      await updates.showNotes()
-      onClose()
+      await updates.reopenNotes()
+      if (updates.notesRequested) onClose()
     }}>
     <Info size={16} />{updates.loadingNotes ? 'Loading…' : label}
   </button>
