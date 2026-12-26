@@ -90,6 +90,15 @@ describe('main process lifecycle', () => {
     expect(mocks.disableHardwareAcceleration).toHaveBeenCalledOnce()
   })
 
+  it('turns off spellcheck in every session', async () => {
+    await import('./index')
+    const session = { setSpellCheckerEnabled: vi.fn() }
+
+    handler('session-created')(session)
+
+    expect(session.setSpellCheckerEnabled).toHaveBeenCalledExactlyOnceWith(false)
+  })
+
   it('keeps running when standard output pipes are closed', async () => {
     await import('./index')
     const brokenPipe = Object.assign(new Error('write EPIPE'), { code: 'EPIPE' })
