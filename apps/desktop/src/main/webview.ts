@@ -96,7 +96,7 @@ export async function canUnloadSite(site: SiteId): Promise<boolean> {
 export async function gameBlockingSwitch(target: SiteId): Promise<SiteId | null> {
   const { activeSite, keepSitesLoaded } = getSettings()
   if (!keepSitesLoaded && isPlayingOnSite(activeSite)) return activeSite
-  return (await canUnloadSite(target)) ? null : target
+  return (await isInLiveGame(target)) ? target : null
 }
 
 // A correspondence game can stay open for days, so it never keeps the player in the app.
@@ -109,27 +109,24 @@ export function isPlayingOnSite(site: SiteId): boolean {
   return game !== undefined && isLiveGame(game.playing, game.current)
 }
 
+async function isInLiveGame(site: SiteId): Promise<boolean> {
+  const contents = getSiteWebContents(site)
+  if (!contents || !needsGameRole(site, contents.getURL())) return false
+
+  const { role, info } = await probeGame(contents, site)
+  if (contents.isDestroyed()) return false
+  // The probe waits for a loading page, which may have moved to another address by then.
+  const playing = isPlayingGame(site, contents.getURL(), role)
+  return isLiveGame(playing, info) || (role === 'unknown' && isPlayingOnSite(site))
+}
+
 export async function hasOngoingGame(): Promise<boolean> {
   if (isActiveGame()) {
     return true
   }
 
-  const roles = await Promise.all(
-    [...siteContents].map(async ([siteId, contents]) => {
-      if (contents.isDestroyed()) {
-        return false
-      }
-
-      const url = contents.getURL()
-      if (!needsGameRole(siteId, url)) {
-        return isPlayingGame(siteId, url)
-      }
-
-      const { role, info } = await probeGame(contents, siteId)
-      return isLiveGame(isPlayingGame(siteId, url, role), info)
-    }),
-  )
-  return roles.some(Boolean)
+  const games = await Promise.all([...siteContents.keys()].map(isInLiveGame))
+  return games.some(Boolean)
 }
 
 function isCurrentSiteContents(contents: WebContents): boolean {

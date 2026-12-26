@@ -481,6 +481,50 @@ describe('webview event scoping', () => {
     )
   })
 
+  describe('switching to a site that is already open', () => {
+    async function openLichess(url: string) {
+      mocks.getSettings.mockReturnValue({ ...mocks.getSettings(), keepSitesLoaded: true })
+      const lichess = new FakeContents()
+      lichess.url = url
+      const { webview } = await configure(lichess)
+      return { lichess, webview }
+    }
+
+    it('does not mistake a loading page for a game', async () => {
+      const { lichess, webview } = await openLichess('https://lichess.org/')
+      lichess.isLoadingMainFrame.mockReturnValue(true)
+
+      expect(await webview.gameBlockingSwitch('lichess')).toBeNull()
+    })
+
+    it('does not mistake a challenge waiting for an opponent for a game', async () => {
+      const { webview } = await openLichess('https://lichess.org/Ab12Cd34')
+
+      expect(await webview.gameBlockingSwitch('lichess')).toBeNull()
+    })
+
+    it.each([
+      ['playing', 'lichess'],
+      ['finished', null],
+    ])('checks a game page that is still loading (%s)', async (role, blockedBy) => {
+      const { lichess, webview } = await openLichess('https://lichess.org/Ab12Cd34EfGh')
+      lichess.isLoadingMainFrame.mockReturnValue(true)
+      mocks.probeGameRole.mockResolvedValue(role)
+
+      expect(await webview.gameBlockingSwitch('lichess')).toBe(blockedBy)
+    })
+
+    it('protects a live game when the page stops answering', async () => {
+      const { lichess, webview } = await openLichess('https://lichess.org/Ab12Cd34')
+      mocks.probeGameRole.mockResolvedValue('playing')
+      lichess.emit('did-navigate', {}, lichess.url)
+      await vi.waitFor(() => expect(webview.isPlayingOnSite('lichess')).toBe(true))
+      mocks.probeGameRole.mockResolvedValue('unknown')
+
+      expect(await webview.gameBlockingSwitch('lichess')).toBe('lichess')
+    })
+  })
+
   it('contains failed same-site popup navigation', async () => {
     const contents = new FakeContents()
     contents.loadURL.mockRejectedValue(new Error('navigation failed'))
