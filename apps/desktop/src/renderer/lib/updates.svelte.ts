@@ -10,6 +10,7 @@ class UpdateStore {
   installing = $state(false)
   notes = $state<ReleaseNotes | null>(null)
   loadingNotes = $state(false)
+  notesRequested = $state(false)
   simulating = $state(false)
   private simulation?: ReturnType<typeof setTimeout>
 
@@ -37,7 +38,7 @@ class UpdateStore {
     })
 
     void this.loadInfo().then(() => {
-      if (this.info?.development === false) void this.showNotes()
+      if (this.info?.development === false) void this.showNewNotes()
     })
   }
 
@@ -56,19 +57,31 @@ class UpdateStore {
     }
   }
 
-  async showNotes(): Promise<void> {
+  private async showNewNotes(): Promise<void> {
+    const notes = await window.api.updates.notes(false).catch(() => null)
+    if (notes) this.notes = notes
+  }
+
+  async reopenNotes(): Promise<void> {
     this.loadingNotes = true
     try {
-      this.notes = await window.api.updates.notes()
-      if (!this.notes && this.info?.development) {
-        this.notes = { version: '', html: 'The latest release has no notes.' }
+      const notes = await window.api.updates.notes(true)
+      if (notes) {
+        this.notes = notes
+        this.notesRequested = true
+      } else {
+        notices.report('error', 'This version has no release notes')
       }
     } catch {
-      if (this.info?.development)
-        this.notes = { version: '', html: 'Could not load the release notes.' }
+      notices.report('error', "Couldn't load the release notes")
     } finally {
       this.loadingNotes = false
     }
+  }
+
+  closeNotes(): void {
+    this.notes = null
+    this.notesRequested = false
   }
 
   simulate(enabled: boolean): void {

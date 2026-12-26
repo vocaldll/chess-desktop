@@ -139,6 +139,25 @@ describe('automatic updates', () => {
     expect(mocks.recordVersion).toHaveBeenCalledWith('1.2.3')
   })
 
+  it('loads the notes again when the player reopens them', async () => {
+    mocks.getSettings.mockReturnValue({ onboardingCompleted: true })
+    mocks.lastVersion.mockReturnValue('1.2.3')
+    const fetch = vi
+      .fn()
+      .mockResolvedValue(Response.json({ tag_name: 'v1.2.3', body_html: '<h2>Changes</h2>' }))
+    vi.stubGlobal('fetch', fetch)
+    await start(true)
+
+    expect(await registration(mocks.ipcHandle, IPC.updates.notes)({}, true)).toEqual({
+      version: '1.2.3',
+      html: '<h2>Changes</h2>',
+    })
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/releases/tags/v1.2.3'),
+      expect.anything(),
+    )
+  })
+
   it('opens web links from the release notes in the browser', async () => {
     await start(false)
     mocks.openExternal.mockResolvedValue(undefined)

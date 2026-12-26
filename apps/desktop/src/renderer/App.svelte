@@ -172,8 +172,8 @@
 <CloseGameModal />
 {#if browser.signIn}
   <SignInHelp provider={browser.signIn} onClose={() => (browser.signIn = null)} />
-{:else if resolved && updates.notes && !overlays.settings && !onboarding.active && !activeGame.playing}
-  <ReleaseNotes notes={updates.notes} onClose={() => (updates.notes = null)} />
+{:else if resolved && updates.notes && !overlays.settings && !onboarding.active && (updates.notesRequested || !activeGame.playing)}
+  <ReleaseNotes notes={updates.notes} onClose={() => updates.closeNotes()} />
 {/if}
 
 <style>

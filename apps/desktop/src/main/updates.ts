@@ -57,9 +57,9 @@ async function checkForUpdates(): Promise<AppUpdateCheckResult> {
   }
 }
 
-async function releaseNotes(): Promise<ReleaseNotes | null> {
+async function releaseNotes(_event: unknown, reopen: unknown): Promise<ReleaseNotes | null> {
   const version = app.getVersion()
-  if (app.isPackaged) {
+  if (app.isPackaged && reopen !== true) {
     if (lastVersion() === version) return null
     if (!getSettings().onboardingCompleted) {
       recordVersion(version)

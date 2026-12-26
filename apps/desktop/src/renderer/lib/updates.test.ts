@@ -7,6 +7,7 @@ const api = {
   check: vi.fn(),
   download: vi.fn(),
   install: vi.fn(),
+  notes: vi.fn(),
   listeners: new Map<string, Listener>(),
   onAvailable: vi.fn((listener: Listener) => api.listeners.set('available', listener)),
   onFailed: vi.fn((listener: Listener) => api.listeners.set('failed', listener)),
@@ -89,6 +90,27 @@ describe('update store', () => {
     await vi.waitFor(() => expect(updates.infoFailed).toBe(true))
 
     expect(updates.info).toBeNull()
+  })
+
+  it('reopens the release notes and explains when there are none', async () => {
+    const updates = await freshUpdates()
+    const notes = { version: '1.0.0', html: '<h2>Changes</h2>' }
+    api.notes.mockResolvedValueOnce(notes)
+    await updates.reopenNotes()
+    expect(api.notes).toHaveBeenCalledWith(true)
+    expect(updates).toMatchObject({ notes, notesRequested: true, loadingNotes: false })
+
+    updates.closeNotes()
+    expect(updates).toMatchObject({ notes: null, notesRequested: false })
+
+    api.notes.mockResolvedValueOnce(null)
+    await updates.reopenNotes()
+    expect(await noticeTitle()).toBe('This version has no release notes')
+
+    api.notes.mockRejectedValueOnce(new Error('offline'))
+    await updates.reopenNotes()
+    expect(await noticeTitle()).toBe("Couldn't load the release notes")
+    expect(updates).toMatchObject({ notes: null, notesRequested: false, loadingNotes: false })
   })
 
   it('checks once and records success or failure', async () => {
