@@ -173,13 +173,6 @@ Var pid
           ${Break}
         ${EndIf}
 
-        FindWindow $0 "Chrome_WidgetWin_1" "${PRODUCT_NAME}"
-        System::Call 'user32::IsWindowVisible(p r0) i.r1'
-        ${If} $1 <> 0
-          System::Call 'user32::SetForegroundWindow(p r0)'
-          ${Break}
-        ${EndIf}
-
         # The first launch is slow because antivirus software scans the new files.
         IntOp $R7 $R7 + 1
         ${If} $R7 > 2000
@@ -188,6 +181,17 @@ Var pid
         IntOp $R6 $R7 / 32
         IntOp $R6 $R6 + 75
         SendMessage $splashProgress ${PBM_SETPOS} $R6 0
+      ${EndIf}
+
+      # The installer stays open for a second after it starts the app, so look for the app once its files are installed.
+      SendMessage $splashProgress ${PBM_GETPOS} 0 0 $0
+      ${If} $0 >= 75
+        FindWindow $0 "Chrome_WidgetWin_1" "${PRODUCT_NAME}"
+        System::Call 'user32::IsWindowVisible(p r0) i.r1'
+        ${If} $1 <> 0
+          System::Call 'user32::SetForegroundWindow(p r0)'
+          ${Break}
+        ${EndIf}
       ${EndIf}
       Sleep 15
     ${Loop}
