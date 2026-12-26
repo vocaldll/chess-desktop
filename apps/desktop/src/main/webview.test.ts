@@ -5,6 +5,7 @@ import { SITES } from '../shared/sites'
 const mocks = vi.hoisted(() => ({
   appOn: vi.fn(),
   openExternal: vi.fn(),
+  showMessageBoxSync: vi.fn(),
   getSettings: vi.fn(),
   applyVolume: vi.fn(),
   applyChatVisibility: vi.fn(),
@@ -26,6 +27,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('electron', () => ({
   app: { on: mocks.appOn },
+  dialog: { showMessageBoxSync: mocks.showMessageBoxSync },
   shell: { openExternal: mocks.openExternal },
 }))
 
@@ -477,6 +479,42 @@ describe('webview event scoping', () => {
         expect(await webview.gameBlockingSwitch('lichess')).toBe(blockedBy)
       },
     )
+  })
+
+  describe('pages that ask before they are left', () => {
+    it.each([
+      ['Leave', 1, true],
+      ['Stay', 0, false],
+    ])('follows the answer %s', async (_label, answer, leaves) => {
+      mocks.showMessageBoxSync.mockReturnValue(answer)
+      const contents = new FakeContents()
+      const { window } = await configure(contents)
+      const event = { preventDefault: vi.fn() }
+
+      contents.emit('will-prevent-unload', event)
+
+      expect(mocks.showMessageBoxSync).toHaveBeenCalledExactlyOnceWith(
+        window,
+        expect.objectContaining({ message: 'Leave this page?', cancelId: 0 }),
+      )
+      expect(event.preventDefault).toHaveBeenCalledTimes(leaves ? 1 : 0)
+    })
+
+    it('warns about the clock during a live game', async () => {
+      const contents = new FakeContents()
+      contents.url = 'https://lichess.org/Ab12Cd34EfGh'
+      mocks.probeGameRole.mockResolvedValue('playing')
+      const { webview } = await configure(contents)
+      contents.emit('did-navigate', {}, contents.url)
+      await vi.waitFor(() => expect(webview.isPlayingOnSite('lichess')).toBe(true))
+
+      contents.emit('will-prevent-unload', { preventDefault: vi.fn() })
+
+      expect(mocks.showMessageBoxSync).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ message: 'Leave your game?' }),
+      )
+    })
   })
 
   it('contains failed same-site popup navigation', async () => {
