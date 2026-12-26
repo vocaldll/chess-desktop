@@ -31,10 +31,14 @@ describe('permission policy', () => {
     expect(isPermissionAllowed('lichess', permission, 'https://lichess.org/game', true)).toBe(false)
   })
 
-  it('denies supported permissions from subframes', () => {
+  it.each([
+    ['fullscreen', true],
+    ['clipboard-sanitized-write', false],
+    ['media', false],
+  ])('limits embedded videos to full screen (%s)', (permission, allowed) => {
     expect(
-      isPermissionAllowed('chesscom', 'fullscreen', 'https://www.chess.com/video', false),
-    ).toBe(false)
+      isPermissionAllowed('lichess', permission, 'https://www.youtube-nocookie.com/embed/1', false),
+    ).toBe(allowed)
   })
 
   it.each([

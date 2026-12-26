@@ -9,7 +9,12 @@ export function isPermissionAllowed(
   requestingUrl: string,
   isMainFrame: boolean,
 ): boolean {
-  if (!isMainFrame || !isSiteURL(siteId, requestingUrl)) {
+  // Chromium only asks for an embedded page when the site embedding it allows full screen.
+  if (!isMainFrame) {
+    return permission === 'fullscreen'
+  }
+
+  if (!isSiteURL(siteId, requestingUrl)) {
     return false
   }
 
