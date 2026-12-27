@@ -49,7 +49,7 @@ vi.mock('./error-reporting', () => ({ initializeErrorReporting: vi.fn() }))
 vi.mock('./ipc', () => ({ registerIpc: mocks.registerIpc }))
 vi.mock('./keep-awake', () => ({ shutdownKeepAwake: vi.fn() }))
 vi.mock('./site-sessions', () => ({
-  deleteRemovedAccounts: vi.fn(),
+  deleteRemovedPartitions: vi.fn(),
   prepareSiteSessions: vi.fn(),
 }))
 vi.mock('./shortcuts', () => ({ registerShortcuts: mocks.registerShortcuts }))

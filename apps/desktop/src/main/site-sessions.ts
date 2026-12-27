@@ -16,13 +16,13 @@ function deletePartition(partition: string): boolean {
     rmSync(folder, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 })
     return true
   } catch (error) {
-    console.error('Failed to delete the files of a removed account:', error)
+    console.error('Failed to delete removed site data:', error)
     return false
   }
 }
 
 // Clearing a session leaves traces in files that Chromium keeps open until the app closes.
-export function deleteRemovedAccounts(): void {
+export function deleteRemovedPartitions(): void {
   const removed = getRemovedPartitions()
   if (!removed.length) return
 

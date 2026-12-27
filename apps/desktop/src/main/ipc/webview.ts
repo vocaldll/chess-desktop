@@ -26,6 +26,6 @@ export function registerWebviewIpc(ipc: RendererIpc): void {
     if (!accounts.length) throw new Error('Unknown account')
     const partitions = accounts.map(({ id }) => accountPartition(site, id))
     await Promise.all(partitions.map((partition) => session.fromPartition(partition).clearData()))
-    if (accountId !== undefined) setRemovedPartitions([...getRemovedPartitions(), ...partitions])
+    setRemovedPartitions([...getRemovedPartitions(), ...partitions])
   })
 }

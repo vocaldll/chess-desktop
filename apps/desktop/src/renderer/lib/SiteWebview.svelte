@@ -1,6 +1,7 @@
 <script lang="ts">
   import { activePartition } from '$shared/accounts'
   import { canReviewOnLichess } from '$shared/settings'
+  import { accounts } from './accounts.svelte'
   import { activeGame } from './active-game.svelte'
   import { browser } from './browser.svelte'
   import FindBar from './FindBar.svelte'
@@ -14,7 +15,7 @@
   const activeSite = $derived(onboarding.displayedSite)
   const mountedSites = $derived(
     settings.enabledSites.filter((siteId) =>
-      siteId !== browser.clearing &&
+      siteId !== accounts.clearing &&
       (siteId === activeSite || siteId === settings.current.activeSite || activeGame.retainedSites.includes(siteId))
     )
   )
