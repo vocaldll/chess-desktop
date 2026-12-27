@@ -1,6 +1,7 @@
 import { tick } from 'svelte'
-import { type SiteId, type SiteLink, signInProvider } from '$shared/sites'
+import { SITES, type SiteId, type SiteLink, signInProvider } from '$shared/sites'
 import { browser } from './browser.svelte'
+import { notices } from './notices.svelte'
 import { settings } from './settings.svelte'
 
 class ActiveGame {
@@ -30,6 +31,11 @@ class ActiveGame {
       return
     }
 
+    if (this.playing && !settings.current.keepSitesLoaded) {
+      this.reportGame(current)
+      return
+    }
+
     const previousRetained = this.retainedSites
     this.retainedSites = settings.current.keepSitesLoaded
       ? [...new Set([...previousRetained, current])]
@@ -55,6 +61,10 @@ class ActiveGame {
       this.#opening = null
     }
     if (!startsOnUrl && settings.current.activeSite === siteId) browser.navigate(url)
+  }
+
+  reportGame(siteId: SiteId): void {
+    notices.report('error', `Finish your ${SITES[siteId].name} game first`)
   }
 
   openingUrl(siteId: SiteId): string | null {

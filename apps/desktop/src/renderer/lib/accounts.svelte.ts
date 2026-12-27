@@ -1,6 +1,6 @@
 import { tick } from 'svelte'
 import type { Account, AccountChoice, AccountList } from '$shared/accounts'
-import { SITES, type SiteId } from '$shared/sites'
+import type { SiteId } from '$shared/sites'
 import { activeGame } from './active-game.svelte'
 import { lichessReview } from './lichess-review.svelte'
 import { notices } from './notices.svelte'
@@ -100,7 +100,7 @@ class Accounts {
 
   async #blocked(siteId: SiteId): Promise<boolean> {
     const blockedBy = await window.api.webview.gameBlockingSwitch(siteId)
-    if (blockedBy) notices.report('error', `Finish your ${SITES[blockedBy].name} game first`)
+    if (blockedBy) activeGame.reportGame(blockedBy)
     return blockedBy !== null
   }
 }

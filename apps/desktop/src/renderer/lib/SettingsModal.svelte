@@ -24,6 +24,7 @@
   import icon from '../../../resources/icon.png'
   import AccountSettings from './AccountSettings.svelte'
   import { accounts } from './accounts.svelte'
+  import { activeGame } from './active-game.svelte'
   import ConfirmationDialog from './ConfirmationDialog.svelte'
   import DiscordPreview from './DiscordPreview.svelte'
   import Key from './Key.svelte'
@@ -152,6 +153,21 @@
     if (open && settings.current.hardwareAcceleration !== settings.initialAcceleration) {
       restartDialog?.show()
     }
+  }
+
+  async function setKeepSitesLoaded(value: boolean): Promise<void> {
+    const background = settings.enabledSites.find((site) => site !== settings.current.activeSite)
+    if (!value && background && (await window.api.webview.isPlaying(background))) {
+      activeGame.reportGame(background)
+      return
+    }
+    await settings.set('keepSitesLoaded', value)
+  }
+
+  function setPreference(key: SwitchKey, value: boolean): Promise<void> {
+    if (key === 'hardwareAcceleration') return setHardwareAcceleration(value)
+    if (key === 'keepSitesLoaded') return setKeepSitesLoaded(value)
+    return settings.set(key, value)
   }
 
   function restart(confirmed: boolean): void {
@@ -409,7 +425,7 @@
         {
           key: 'keepSitesLoaded',
           label: 'Keep both sites loaded',
-          description: 'Switch instantly and keep your page. When off, the site you leave closes.',
+          description: 'Switch instantly and keep your page. When off, the site you leave closes, so you can’t switch during a game.',
           requiresBothSites: true
         }
       ]
@@ -565,7 +581,7 @@
         {label}
         checked={settings.current[key] && !override}
         disabled={Boolean(override) || requires?.some((other) => !settings.current[other])}
-        onchange={(value) => key === 'hardwareAcceleration' ? setHardwareAcceleration(value) : settings.set(key, value)}
+        onchange={(value) => setPreference(key, value)}
       />
     </div>
   </div>

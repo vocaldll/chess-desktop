@@ -30,7 +30,9 @@ class LichessReview {
   async present(url: string): Promise<void> {
     const { attempt } = this
     const canOpen =
-      settings.current.activeSite === 'chesscom' && (await window.api.webview.canUnload('lichess'))
+      settings.current.activeSite === 'chesscom' &&
+      (settings.current.keepSitesLoaded || !activeGame.playing) &&
+      (await window.api.webview.canUnload('lichess'))
     if (settings.current.singleSite || attempt !== this.attempt) return
     if (canOpen) {
       await this.open(url)

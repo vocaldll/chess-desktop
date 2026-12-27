@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultSettings } from '$shared/settings'
 import { activeGame } from './active-game.svelte'
 import { browser } from './browser.svelte'
+import { notices } from './notices.svelte'
 import { settings } from './settings.svelte'
 
 describe('active game sessions', () => {
@@ -18,9 +19,32 @@ describe('active game sessions', () => {
     expect(activeGame.retainedSites).toEqual(['chesscom'])
   })
 
-  it('closes the site being left when keeping both loaded is off, even during a game', async () => {
+  it('stays on the site of a live game when leaving would close it', async () => {
     settings.current.keepSitesLoaded = false
     activeGame.playing = true
+    vi.spyOn(settings, 'set').mockResolvedValue(undefined)
+    vi.spyOn(browser, 'navigate')
+
+    await activeGame.switchTo('lichess')
+    await activeGame.open('lichess', 'https://lichess.org/training')
+
+    expect(settings.set).not.toHaveBeenCalled()
+    expect(browser.navigate).not.toHaveBeenCalled()
+    expect(notices.current?.title).toBe('Finish your Chess.com game first')
+  })
+
+  it('switches during a game when both sites stay loaded', async () => {
+    activeGame.playing = true
+    vi.spyOn(settings, 'set').mockResolvedValue(undefined)
+
+    await activeGame.switchTo('lichess')
+
+    expect(settings.set).toHaveBeenCalledWith('activeSite', 'lichess')
+    expect(activeGame.retainedSites).toEqual(['chesscom'])
+  })
+
+  it('closes the site being left when keeping both loaded is off', async () => {
+    settings.current.keepSitesLoaded = false
     vi.spyOn(settings, 'set').mockResolvedValue(undefined)
 
     await activeGame.switchTo('lichess')
