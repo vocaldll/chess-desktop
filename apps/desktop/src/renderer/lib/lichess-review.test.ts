@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { tick } from 'svelte'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultSettings } from '$shared/settings'
+import { accounts } from './accounts.svelte'
 import { activeGame } from './active-game.svelte'
 import { lichessReview } from './lichess-review.svelte'
 import Notice from './Notice.svelte'
@@ -53,6 +54,7 @@ describe('Lichess reviews', () => {
       },
       webview: {
         canUnload,
+        gameBlockingSwitch: async () => null,
         onLoadStart: () => () => undefined,
         onLoadStop: () => () => undefined,
       },
@@ -139,6 +141,68 @@ describe('Lichess reviews', () => {
     expect(start).toHaveBeenCalledWith(pgn)
     expect(webviewMethods.send).toHaveBeenCalledWith('review-on-lichess-finished')
     expect(webviewMethods.loadURL).not.toHaveBeenCalled()
+  })
+
+  describe('switching accounts', () => {
+    const list = [
+      { id: 'main', name: 'Main' },
+      { id: 'alt', name: 'Alt' },
+    ]
+
+    beforeEach(() => {
+      settings.current.accounts = {
+        chesscom: { active: 'main', list },
+        lichess: { active: 'main', list },
+      }
+    })
+
+    it('drops a review that is still being imported', async () => {
+      let finish = (_url: string) => {}
+      start.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+      const [chesscom] = renderSites()
+      guestMessage(chesscom, 'review-on-lichess-started')
+      guestMessage(chesscom, 'review-on-lichess', pgn)
+
+      await accounts.switchTo('lichess', 'alt')
+      await activeGame.switchTo('chesscom')
+      finish(reviewUrl)
+
+      await vi.waitFor(() =>
+        expect(webviewMethods.send).toHaveBeenCalledWith('review-on-lichess-failed'),
+      )
+      expect(settings.current.activeSite).toBe('chesscom')
+      expect(lichessReview.ready).toBeNull()
+      expect(notices.current).toBeNull()
+    })
+
+    it('never imports a game that was read for the previous account', async () => {
+      const [chesscom] = renderSites()
+      guestMessage(chesscom, 'review-on-lichess-started')
+      await accounts.switchTo('lichess', 'alt')
+      guestMessage(chesscom, 'review-on-lichess', pgn)
+
+      await vi.waitFor(() => expect(webviewMethods.send).toHaveBeenCalled())
+      expect(start).not.toHaveBeenCalled()
+    })
+
+    it('stops offering a finished review', async () => {
+      lichessReview.ready = reviewUrl
+      await accounts.rename('lichess', 'alt', 'Renamed')
+      expect(lichessReview.ready).toBe(reviewUrl)
+
+      await accounts.switchTo('lichess', 'alt')
+      expect(lichessReview.ready).toBeNull()
+    })
+
+    it('closes the page being read without reporting a failure', async () => {
+      const [chesscom] = renderSites()
+      guestMessage(chesscom, 'review-on-lichess-started')
+      await accounts.switchTo('chesscom', 'alt')
+      await tick()
+
+      expect(chesscom.isConnected).toBe(false)
+      expect(notices.current).toBeNull()
+    })
   })
 
   it('reports a failure when the page goes away while the game is being read', async () => {

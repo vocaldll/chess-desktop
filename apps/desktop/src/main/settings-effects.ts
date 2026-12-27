@@ -1,4 +1,5 @@
 import type { BrowserWindow } from 'electron'
+import { activePartition } from '../shared/accounts'
 import { canReviewOnLichess, type SettingKey, type Settings } from '../shared/settings'
 import { SITE_ORDER } from '../shared/sites'
 import { toZoomFactor } from '../shared/zoom'
@@ -16,6 +17,7 @@ export function applySetting(
   window: BrowserWindow | null,
   settings: Settings,
   key: SettingKey,
+  previous: Settings,
 ): void {
   const contents = getSiteWebContents()
 
@@ -60,10 +62,16 @@ export function applySetting(
       activateSite(window)
       applyPresenceSettings(settings)
       return
-    case 'accounts':
+    case 'accounts': {
+      const switched = SITE_ORDER.some(
+        (site) =>
+          activePartition(previous.accounts, site) !== activePartition(settings.accounts, site),
+      )
+      if (switched) cancelReviews()
       prepareSiteSessions(() => window)
       releaseReplacedAccounts(window)
       return
+    }
     case 'discordRpcEnabled':
     case 'discordActivity':
     case 'discordGameMode':

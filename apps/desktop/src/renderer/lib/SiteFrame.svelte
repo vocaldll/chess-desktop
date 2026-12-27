@@ -139,9 +139,11 @@
 
     const webview = element as unknown as SiteWebviewElement
     let reading = false
+    let { attempt } = lichessReview
 
     const readFailed = () => {
       reading = false
+      if (attempt !== lichessReview.attempt) return
       lichessReview.fail("Couldn't read this game from Chess.com. Try again.")
     }
     const onPageGone = () => {
@@ -152,12 +154,13 @@
 
       if (channel === REVIEW_ON_LICHESS_STARTED_CHANNEL) {
         reading = true
+        attempt = lichessReview.attempt
         notices.show({ source: 'review', icon: 'review', title: 'Preparing Lichess review…', keys: [], action: '' })
       } else if (channel === REVIEW_ON_LICHESS_FAILED_CHANNEL) {
         readFailed()
       } else if (channel === REVIEW_ON_LICHESS_CHANNEL && (isReviewPgn(payload) || isHistoryGame(payload))) {
         reading = false
-        const url = await lichessReview.import(payload)
+        const url = await lichessReview.import(payload, attempt)
         if (webview.isConnected) {
           webview.send(url ? REVIEW_ON_LICHESS_FINISHED_CHANNEL : REVIEW_ON_LICHESS_FAILED_CHANNEL)
         }

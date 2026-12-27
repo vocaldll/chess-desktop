@@ -74,7 +74,7 @@ describe('settings IPC', () => {
 
     expect(handler(IPC.settings.set)({}, 'volume', volume)).toBe(updated)
     expect(mocks.setSetting).toHaveBeenCalledWith('volume', volume)
-    expect(mocks.applySetting).toHaveBeenCalledWith(window, updated, 'volume')
+    expect(mocks.applySetting).toHaveBeenCalledWith(window, updated, 'volume', defaultSettings)
     expect(mocks.setErrorReportingEnabled).not.toHaveBeenCalled()
   })
 

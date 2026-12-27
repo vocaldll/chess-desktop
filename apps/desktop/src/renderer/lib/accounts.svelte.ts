@@ -2,6 +2,7 @@ import { tick } from 'svelte'
 import type { Account, AccountChoice, AccountList } from '$shared/accounts'
 import { SITES, type SiteId } from '$shared/sites'
 import { activeGame } from './active-game.svelte'
+import { lichessReview } from './lichess-review.svelte'
 import { notices } from './notices.svelte'
 import { overlays } from './overlays.svelte'
 import { settings } from './settings.svelte'
@@ -72,7 +73,9 @@ class Accounts {
 
   async #update(siteId: SiteId, change: (accounts: AccountList) => AccountList): Promise<void> {
     const accounts = $state.snapshot(settings.current.accounts)
-    await settings.set('accounts', { ...accounts, [siteId]: change(accounts[siteId]) })
+    const changed = change(accounts[siteId])
+    if (changed.active !== accounts[siteId].active) lichessReview.cancel()
+    await settings.set('accounts', { ...accounts, [siteId]: changed })
   }
 
   async #blocked(siteId: SiteId): Promise<boolean> {
