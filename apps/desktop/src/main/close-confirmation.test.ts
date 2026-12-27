@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IPC } from '../shared/ipc-channels'
 
 type Respond = (event: unknown, confirmed: unknown) => void
@@ -47,12 +47,29 @@ describe('leaving a game', () => {
     mocks.hasOngoingGame.mockResolvedValue(true)
   })
 
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('does not ask when no game is active', async () => {
     mocks.hasOngoingGame.mockResolvedValue(false)
     const window = fakeWindow()
 
     expect(await confirmLeavingGame(window as never)).toBe(true)
     expect(window.webContents.send).not.toHaveBeenCalled()
+  })
+
+  it('asks when a page never says whether a game is active', async () => {
+    vi.useFakeTimers()
+    mocks.hasOngoingGame.mockReturnValue(new Promise(() => {}))
+    const window = fakeWindow()
+    const result = confirmLeavingGame(window as never)
+
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(window.webContents.send).toHaveBeenCalledWith(IPC.window.closeRequested)
+
+    respond(window.webContents, true)
+    expect(await result).toBe(true)
   })
 
   it.each([true, false])('returns the answer and stops listening (%s)', async (answer) => {
