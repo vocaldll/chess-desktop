@@ -443,13 +443,17 @@ export function hardenWebviewAttachment(host: WebContents): void {
   })
 }
 
+function hidePageContent(contents: WebContents, site: SiteId, refresh: boolean): void {
+  const settings = getSettings()
+  applyChatVisibility(contents, site, settings.hideChat, refresh)
+  applyPlayerAnonymity(contents, site, settings.hideOpponent, settings.hideRatings, refresh)
+}
+
 function applyPageSettings(contents: WebContents, site: SiteId, refresh: boolean): void {
   const settings = getSettings()
   contents.setAudioMuted(settings.soundMuted)
   contents.setZoomFactor(toZoomFactor(settings.zoom[site]))
   applyVolume(contents, settings.volume[site])
-  applyChatVisibility(contents, site, settings.hideChat, refresh)
-  applyPlayerAnonymity(contents, site, settings.hideOpponent, settings.hideRatings, refresh)
   applyNumberedArrows(contents, site, settings.numberedArrows)
   applyReviewOnLichess(contents, site, canReviewOnLichess(settings), refresh)
 }
@@ -567,7 +571,9 @@ function configure(contents: WebContents, getWindow: () => BrowserWindow | null)
   })
 
   contents.on('did-navigate', (_event, url) => {
-    claimSiteContents(contents, url)
+    const siteId = claimSiteContents(contents, url)
+    // The page is painted while its scripts load, so waiting for dom-ready would show it unhidden.
+    if (siteId && siteContents.get(siteId) === contents) hidePageContent(contents, siteId, true)
     trackContents(getWindow, contents, url)
   })
 
@@ -623,6 +629,7 @@ export function activateSite(window: BrowserWindow | null): void {
   const contents = getSiteWebContents(activeSite)
   if (contents) {
     applyPageSettings(contents, activeSite, false)
+    hidePageContent(contents, activeSite, false)
     trackSite(() => window, activeSite, contents.getURL())
   }
 }

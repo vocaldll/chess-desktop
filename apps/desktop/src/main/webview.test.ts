@@ -606,11 +606,23 @@ describe('webview event scoping', () => {
     contents.emit('dom-ready')
     expect(contents.setZoomFactor).toHaveBeenCalledWith(1)
     expect(mocks.applyVolume).toHaveBeenCalledWith(contents, 100)
-    expect(mocks.applyChatVisibility).toHaveBeenCalledWith(contents, 'chesscom', false, true)
-    expect(mocks.applyPlayerAnonymity).toHaveBeenCalledWith(contents, 'chesscom', true, true, true)
     expect(mocks.applyNumberedArrows).toHaveBeenCalledWith(contents, 'chesscom', true)
     expect(mocks.applyReviewOnLichess).toHaveBeenCalledWith(contents, 'chesscom', true, true)
     expect(mocks.rejectCookieBanners).toHaveBeenCalledWith(contents)
+  })
+
+  it('hides page content as soon as a new page opens', async () => {
+    const contents = new FakeContents()
+    await configure(contents)
+
+    contents.emit('did-navigate', {}, 'https://www.chess.com/game/123')
+    expect(mocks.applyChatVisibility).toHaveBeenCalledWith(contents, 'chesscom', false, true)
+    expect(mocks.applyPlayerAnonymity).toHaveBeenCalledWith(contents, 'chesscom', true, true, true)
+
+    contents.emit('dom-ready')
+    contents.emit('did-navigate-in-page', {}, 'https://www.chess.com/game/456', true)
+    expect(mocks.applyChatVisibility).toHaveBeenCalledOnce()
+    expect(mocks.applyPlayerAnonymity).toHaveBeenCalledOnce()
   })
 
   it('handles mouse navigation commands through the active history', async () => {
