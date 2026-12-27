@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs'
-import { mkdir, rename, writeFile } from 'node:fs/promises'
+import { readFileSync, renameSync } from 'node:fs'
+import { copyFile, mkdir, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { app } from 'electron'
 import { isAccountPartition } from '../shared/accounts'
@@ -41,6 +41,10 @@ function statePath(): string {
   return join(app.getPath('userData'), 'state.json')
 }
 
+function backupPath(): string {
+  return `${statePath()}.bak`
+}
+
 function coerceWindowBounds(raw: unknown): WindowBounds {
   if (typeof raw !== 'object' || raw === null) {
     return { ...defaultWindowBounds }
@@ -59,30 +63,61 @@ function coerceWindowBounds(raw: unknown): WindowBounds {
   }
 }
 
-function read(): PersistedState {
-  if (cached) {
-    return cached
+function parseState(contents: string): PersistedState {
+  const raw = JSON.parse(contents) as Record<string, unknown>
+  return {
+    lastVersion: typeof raw.lastVersion === 'string' ? raw.lastVersion : undefined,
+    settings: coerceSettings(raw.settings),
+    window: coerceWindowBounds(raw.window),
+    removedPartitions: Array.isArray(raw.removedPartitions)
+      ? raw.removedPartitions.filter(isAccountPartition)
+      : [],
+  }
+}
+
+function readStateFile(path: string): PersistedState | null {
+  let contents: string
+  try {
+    contents = readFileSync(path, 'utf8')
+  } catch {
+    return null
   }
 
   try {
-    const raw = JSON.parse(readFileSync(statePath(), 'utf8')) as Record<string, unknown>
-    cached = {
-      lastVersion: typeof raw.lastVersion === 'string' ? raw.lastVersion : undefined,
-      settings: coerceSettings(raw.settings),
-      window: coerceWindowBounds(raw.window),
-      removedPartitions: Array.isArray(raw.removedPartitions)
-        ? raw.removedPartitions.filter(isAccountPartition)
-        : [],
-    }
+    return parseState(contents)
   } catch {
-    cached = {
+    setAside(path)
+    return null
+  }
+}
+
+// The next save would otherwise copy the damaged file over the backup.
+function setAside(path: string): void {
+  try {
+    renameSync(path, `${path}.corrupt`)
+  } catch (error) {
+    console.error('Failed to set aside a damaged state file:', error)
+  }
+}
+
+function read(): PersistedState {
+  cached ??= readStateFile(statePath()) ??
+    readStateFile(backupPath()) ?? {
       settings: { ...defaultSettings },
       window: { ...defaultWindowBounds },
       removedPartitions: [],
     }
-  }
-
   return cached
+}
+
+async function backUp(): Promise<void> {
+  try {
+    await copyFile(statePath(), backupPath())
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      console.error('Failed to back up state:', error)
+    }
+  }
 }
 
 async function write(state: string): Promise<void> {
@@ -90,7 +125,9 @@ async function write(state: string): Promise<void> {
   const temp = `${target}.tmp`
 
   await mkdir(dirname(target), { recursive: true })
-  await writeFile(temp, state, 'utf8')
+  // Without a flush, a power cut can leave the renamed file empty.
+  await writeFile(temp, state, { encoding: 'utf8', flush: true })
+  await backUp()
   await rename(temp, target)
 }
 
