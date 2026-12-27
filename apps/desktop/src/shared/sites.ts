@@ -53,6 +53,9 @@ export const SITE_ORDER: readonly SiteId[] = ['chesscom', 'lichess']
 
 export const DEFAULT_SITE: SiteId = 'chesscom'
 
+// A first segment without a dot can't be a site address, so "puzzles" means "/puzzles".
+const BARE_PATH = /^[^./:\s?#]+(?:[/?#]|$)/
+
 const EXTERNAL_PROTOCOLS = new Set(['https:', 'http:', 'mailto:'])
 
 export function isSiteId(value: unknown): value is SiteId {
@@ -81,16 +84,19 @@ export function siteIdFromURL(value: string): SiteId | null {
 }
 
 export function normalizeSiteInput(siteId: SiteId, raw: string): string | null {
-  const value = raw.trim()
+  const input = raw.trim()
 
-  if (!value) {
+  if (!input) {
     return null
   }
 
+  const value = BARE_PATH.test(input) ? `/${input}` : input
   let candidate: string
 
   if (value.startsWith('/')) {
-    candidate = new URL(value, SITES[siteId].startUrl).toString()
+    const { startUrl } = SITES[siteId]
+    if (!URL.canParse(value, startUrl)) return null
+    candidate = new URL(value, startUrl).toString()
   } else if (/^https?:\/\//i.test(value)) {
     candidate = value.replace(/^http:/i, 'https:')
   } else {
