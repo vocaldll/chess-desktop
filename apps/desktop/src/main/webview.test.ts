@@ -613,6 +613,22 @@ describe('webview event scoping', () => {
     expect(mocks.rejectCookieBanners).toHaveBeenCalledWith(contents)
   })
 
+  it('zooms the page on screen with Ctrl and the mouse wheel', async () => {
+    const contents = new FakeContents()
+    const { send } = await configure(contents)
+
+    contents.emit('zoom-changed', {}, 'in')
+    contents.emit('zoom-changed', {}, 'out')
+    expect(send.mock.calls).toEqual([
+      ['shortcuts:triggered', 'zoom-in'],
+      ['shortcuts:triggered', 'zoom-out'],
+    ])
+
+    mocks.getSettings.mockReturnValue({ ...mocks.getSettings(), activeSite: 'lichess' })
+    contents.emit('zoom-changed', {}, 'in')
+    expect(send).toHaveBeenCalledTimes(2)
+  })
+
   it('handles mouse navigation commands through the active history', async () => {
     const webview = await import('./webview')
     const handlers = new Map<string, Handler>()
