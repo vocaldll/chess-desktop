@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   clearData: vi.fn(),
   gameBlockingSwitch: vi.fn(),
   importGameOnLichess: vi.fn(),
+  requestLichessAnalysis: vi.fn(),
   rememberLichessReview: vi.fn(),
   showTestNotification: vi.fn(),
 }))
@@ -30,7 +31,10 @@ vi.mock('../webview', () => ({
 vi.mock('../store', () => ({
   getSettings: mocks.getSettings,
 }))
-vi.mock('../lichess-import', () => ({ importGameOnLichess: mocks.importGameOnLichess }))
+vi.mock('../lichess-import', () => ({
+  importGameOnLichess: mocks.importGameOnLichess,
+  requestLichessAnalysis: mocks.requestLichessAnalysis,
+}))
 vi.mock('../lichess-review-state', () => ({ rememberLichessReview: mocks.rememberLichessReview }))
 
 import { IPC } from '../../shared/ipc-channels'
@@ -140,6 +144,7 @@ describe('supporting IPC services', () => {
 
     await expect(start({}, 'invalid')).rejects.toThrow('Invalid PGN')
     await expect(start({}, pgn)).resolves.toBe(url)
+    expect(mocks.requestLichessAnalysis).toHaveBeenCalledExactlyOnceWith(url)
     expect(mocks.rememberLichessReview).toHaveBeenCalledWith(url)
   })
 })

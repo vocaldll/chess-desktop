@@ -12,10 +12,13 @@ class LichessReview {
       return url
     } catch (error) {
       if (settings.current.singleSite) return null
+      const reason = error instanceof Error ? error.message : ''
       this.fail(
-        error instanceof Error && error.message.endsWith('Lichess import timed out')
+        reason.endsWith('Lichess import timed out')
           ? 'Lichess import timed out. Try again.'
-          : "Couldn't import this game to Lichess. Try again.",
+          : reason.endsWith('Lichess import limit reached')
+            ? 'Too many Lichess imports. Try again in a minute.'
+            : "Couldn't import this game to Lichess. Try again.",
       )
       return null
     }

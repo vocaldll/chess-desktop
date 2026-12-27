@@ -3,7 +3,7 @@ export const REVIEW_ON_LICHESS_STARTED_CHANNEL = 'review-on-lichess-started'
 export const REVIEW_ON_LICHESS_FINISHED_CHANNEL = 'review-on-lichess-finished'
 export const REVIEW_ON_LICHESS_FAILED_CHANNEL = 'review-on-lichess-failed'
 export const REVIEW_ON_LICHESS_MARKER = 'data-review-on-lichess'
-export const LICHESS_IMPORT_URL = 'https://lichess.org/paste'
+export const LICHESS_IMPORT_URL = 'https://lichess.org/api/import'
 
 const MAX_PGN_LENGTH = 1_000_000
 

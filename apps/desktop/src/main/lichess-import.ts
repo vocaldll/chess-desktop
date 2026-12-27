@@ -1,4 +1,4 @@
-import { BrowserWindow } from 'electron'
+import { BrowserWindow, net, session } from 'electron'
 import { readCurrentGamePgn } from '../shared/chesscom-export'
 import {
   chesscomGameKey,
@@ -7,54 +7,37 @@ import {
   LICHESS_IMPORT_URL,
   lichessGameKey,
 } from '../shared/lichess-review'
-import { isSiteURL, SITES, type SiteId } from '../shared/sites'
+import { isSiteURL, SITES } from '../shared/sites'
 
 const IMPORT_TIMEOUT = 20_000
-const ABORTED_BY_USER = -3
-const reviewWindows = new Set<BrowserWindow>()
+const ANALYSIS_TIMEOUT = 5_000
+const exportWindows = new Set<BrowserWindow>()
+let requests = new AbortController()
 
-export function closeReviewWindows(): void {
-  for (const window of reviewWindows) window.destroy()
+export function cancelReviews(): void {
+  for (const window of exportWindows) window.destroy()
+  requests.abort()
+  requests = new AbortController()
 }
 
-export function submitLichessImport(pgn: string): boolean {
-  const form = document.querySelector<HTMLFormElement>('form.import[action="/import"]')
-  const pgnField = form?.querySelector<HTMLTextAreaElement>('textarea[name="pgn"]')
-  const analysisField = form?.querySelector<HTMLInputElement>('input[name="analyse"]')
-  if (!form || !pgnField) {
-    return false
-  }
-
-  pgnField.value = pgn
-  pgnField.dispatchEvent(new Event('input', { bubbles: true }))
-
-  if (analysisField && !analysisField.disabled) {
-    analysisField.checked = true
-    analysisField.dispatchEvent(new Event('change', { bubbles: true }))
-  }
-
-  form.requestSubmit()
-  return true
-}
-
-function reviewWindow(site: SiteId): BrowserWindow {
+function exportWindow(): BrowserWindow {
   const window = new BrowserWindow({
     show: false,
     webPreferences: {
-      partition: SITES[site].partition,
+      partition: SITES.chesscom.partition,
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
     },
   })
-  reviewWindows.add(window)
-  window.on('closed', () => reviewWindows.delete(window))
+  exportWindows.add(window)
+  window.on('closed', () => exportWindows.delete(window))
   return window
 }
 
 export async function exportHistoryGame(url: string): Promise<string> {
   if (!isHistoryGame(url)) throw new Error('Invalid Chess.com game')
-  const window = reviewWindow('chesscom')
+  const window = exportWindow()
   const contents = window.webContents
   const key = chesscomGameKey(url)
   const matches = (target: string) =>
@@ -89,93 +72,42 @@ export async function exportHistoryGame(url: string): Promise<string> {
   }
 }
 
-export function importGameOnLichess(pgn: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const window = reviewWindow('lichess')
-    const contents = window.webContents
-    let settled = false
-    let submitted = false
+export async function importGameOnLichess(pgn: string): Promise<string> {
+  const timeout = AbortSignal.timeout(IMPORT_TIMEOUT)
 
-    const timeout = setTimeout(() => finish(new Error('Lichess import timed out')), IMPORT_TIMEOUT)
-
-    const finish = (error: Error | null, url?: string): void => {
-      if (settled) {
-        return
-      }
-
-      settled = true
-      clearTimeout(timeout)
-
-      if (!window.isDestroyed()) {
-        window.destroy()
-      }
-
-      if (error || !url) {
-        reject(error ?? new Error('Lichess import failed'))
-      } else {
-        resolve(url)
-      }
-    }
-
-    const finishIfGame = (url: string): void => {
-      const game = submitted ? lichessGameKey(url) : null
-      if (game) {
-        finish(null, new URL(game, SITES.lichess.startUrl).toString())
-      }
-    }
-
-    contents.setWindowOpenHandler(() => ({ action: 'deny' }))
-    const guardNavigation = (event: Electron.Event, url: string): void => {
-      if (!isSiteURL('lichess', url)) {
-        event.preventDefault()
-        finish(new Error('Lichess import left the expected site'))
-      }
-    }
-    contents.on('will-navigate', guardNavigation)
-    contents.on('will-redirect', (event) => {
-      if (event.isMainFrame) {
-        guardNavigation(event, event.url)
-      }
+  try {
+    const response = await net.fetch(LICHESS_IMPORT_URL, {
+      method: 'POST',
+      // Lichess publicly names the account that imports a game.
+      credentials: 'omit',
+      redirect: 'error',
+      headers: { Accept: 'application/json' },
+      body: new URLSearchParams({ pgn }),
+      signal: AbortSignal.any([requests.signal, timeout]),
     })
-    contents.on('did-navigate', (_event, url) => finishIfGame(url))
-    contents.on('did-navigate-in-page', (_event, url, isMainFrame) => {
-      if (isMainFrame) {
-        finishIfGame(url)
-      }
-    })
-    contents.on(
-      'did-fail-load',
-      (_event, errorCode, errorDescription, _validatedURL, isMainFrame) => {
-        if (isMainFrame && errorCode !== ABORTED_BY_USER) {
-          finish(new Error(errorDescription))
-        }
-      },
-    )
-    contents.on('dom-ready', () => {
-      if (submitted || contents.getURL() !== LICHESS_IMPORT_URL) {
-        return
-      }
+    if (response.status === 429) throw new Error('Lichess import limit reached')
+    if (!response.ok) throw new Error('Lichess import failed')
 
-      submitted = true
-      contents
-        .executeJavaScript(`(${submitLichessImport.toString()})(${JSON.stringify(pgn)})`)
-        .then((started) => {
-          if (!started) {
-            finish(new Error('Lichess import form was unavailable'))
-          }
-        })
-        .catch((error: unknown) => {
-          finish(error instanceof Error ? error : new Error('Lichess import failed'))
-        })
-    })
-    window.on('closed', () => {
-      if (!settled) {
-        finish(new Error('Lichess import window closed unexpectedly'))
-      }
-    })
+    const { url } = (await response.json()) as { url?: unknown }
+    const game = typeof url === 'string' ? lichessGameKey(url) : null
+    if (!game) throw new Error('Lichess import failed')
+    return new URL(game, SITES.lichess.startUrl).toString()
+  } catch (error) {
+    throw timeout.aborted ? new Error('Lichess import timed out') : error
+  }
+}
 
-    window.loadURL(LICHESS_IMPORT_URL).catch((error: unknown) => {
-      finish(error instanceof Error ? error : new Error('Lichess import failed'))
+export async function requestLichessAnalysis(gameUrl: string): Promise<void> {
+  try {
+    await session.fromPartition(SITES.lichess.partition).fetch(`${gameUrl}/request-analysis`, {
+      method: 'POST',
+      credentials: 'include',
+      redirect: 'error',
+      // Lichess rejects the request as cross-origin without this header.
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      signal: AbortSignal.any([requests.signal, AbortSignal.timeout(ANALYSIS_TIMEOUT)]),
     })
-  })
+  } catch {
+    // Signed-out players are redirected to the login page, and the game opens without an analysis.
+  }
 }

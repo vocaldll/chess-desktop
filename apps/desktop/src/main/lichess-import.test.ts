@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { LICHESS_IMPORT_URL } from '../shared/lichess-review'
 
@@ -64,16 +62,20 @@ const electron = vi.hoisted(() => {
     }
   }
 
-  return { BrowserWindow }
+  return { BrowserWindow, importFetch: vi.fn(), siteFetch: vi.fn(), fromPartition: vi.fn() }
 })
 
-vi.mock('electron', () => ({ BrowserWindow: electron.BrowserWindow }))
+vi.mock('electron', () => ({
+  BrowserWindow: electron.BrowserWindow,
+  net: { fetch: electron.importFetch },
+  session: { fromPartition: electron.fromPartition },
+}))
 
 import {
-  closeReviewWindows,
+  cancelReviews,
   exportHistoryGame,
   importGameOnLichess,
-  submitLichessImport,
+  requestLichessAnalysis,
 } from './lichess-import'
 
 function latestWindow(): InstanceType<typeof electron.BrowserWindow> {
@@ -83,53 +85,6 @@ function latestWindow(): InstanceType<typeof electron.BrowserWindow> {
   }
   return window
 }
-
-describe('Lichess import form', () => {
-  beforeEach(() => {
-    document.body.innerHTML = ''
-  })
-
-  it('fills the PGN, enables analysis, and submits the form', () => {
-    document.body.innerHTML = `
-      <form class="import" action="/import">
-        <textarea name="pgn"></textarea>
-        <input name="analyse" type="checkbox">
-      </form>
-    `
-    const submit = vi
-      .spyOn(HTMLFormElement.prototype, 'requestSubmit')
-      .mockImplementation(() => undefined)
-
-    expect(submitLichessImport('[Event "Test"]')).toBe(true)
-    expect(document.querySelector<HTMLTextAreaElement>('textarea')?.value).toBe('[Event "Test"]')
-    expect(document.querySelector<HTMLInputElement>('input')?.checked).toBe(true)
-    expect(submit).toHaveBeenCalledOnce()
-
-    submit.mockRestore()
-  })
-
-  it('returns false when the import form is unavailable', () => {
-    expect(submitLichessImport('[Event "Test"]')).toBe(false)
-  })
-
-  it('still submits when signed-out analysis is unavailable', () => {
-    document.body.innerHTML = `
-      <form class="import" action="/import">
-        <textarea name="pgn"></textarea>
-        <input name="analyse" type="checkbox" disabled>
-      </form>
-    `
-    const submit = vi
-      .spyOn(HTMLFormElement.prototype, 'requestSubmit')
-      .mockImplementation(() => undefined)
-
-    expect(submitLichessImport('[Event "Test"]')).toBe(true)
-    expect(document.querySelector<HTMLInputElement>('input')?.checked).toBe(false)
-    expect(submit).toHaveBeenCalledOnce()
-
-    submit.mockRestore()
-  })
-})
 
 describe('Chess.com history export', () => {
   const url = 'https://www.chess.com/game/live/123'
@@ -181,70 +136,123 @@ describe('Chess.com history export', () => {
     expect(window.webContents.executeJavaScriptInIsolatedWorld).not.toHaveBeenCalled()
     expect(window.destroyed).toBe(true)
   })
+
+  it('closes a pending export when reviews are cancelled', async () => {
+    const result = exportHistoryGame(url)
+    const window = latestWindow()
+    window.webContents.url = 'about:blank'
+
+    cancelReviews()
+
+    expect(window.destroyed).toBe(true)
+    await expect(result).rejects.toThrow()
+  })
 })
 
-describe('hidden Lichess import window', () => {
+function pendingUntilAborted(_url: string, { signal }: RequestInit): Promise<Response> {
+  return new Promise((_, reject) => {
+    signal?.addEventListener('abort', () => reject(signal.reason))
+  })
+}
+
+describe('Lichess import', () => {
+  const pgn = '[Event "Live Chess"]\n[White "A & B"]\n[Result "1-0"]\n\n1. e4+ e5 1-0'
+
   beforeEach(() => {
-    electron.BrowserWindow.instances.length = 0
-    vi.useRealTimers()
+    vi.resetAllMocks()
   })
 
-  it('closes a pending review before it submits the game', async () => {
-    const result = importGameOnLichess('[Event "Test"]')
-    const window = latestWindow()
-    closeReviewWindows()
+  it('imports the game without any Lichess account and returns its address', async () => {
+    electron.importFetch.mockResolvedValue(
+      Response.json({ id: 'AbCd1234', url: 'https://lichess.org/game/AbCd1234' }),
+    )
 
-    await expect(result).rejects.toThrow('window closed')
-    expect(window.destroyed).toBe(true)
-    expect(window.webContents.executeJavaScript).not.toHaveBeenCalled()
+    await expect(importGameOnLichess(pgn)).resolves.toBe('https://lichess.org/AbCd1234')
+
+    const [url, request] = electron.importFetch.mock.calls[0]
+    expect(url).toBe(LICHESS_IMPORT_URL)
+    expect(request).toMatchObject({ method: 'POST', credentials: 'omit', redirect: 'error' })
+    expect(new URLSearchParams(String(request.body)).get('pgn')).toBe(pgn)
+    expect(electron.fromPartition).not.toHaveBeenCalled()
   })
 
-  it('submits the PGN and resolves after navigation to a game', async () => {
-    const result = importGameOnLichess('[Event "Test"]')
-    const window = latestWindow()
-    window.webContents.url = LICHESS_IMPORT_URL
+  it.each([
+    ['is refused', () => Response.json({ error: 'Invalid PGN' }, { status: 400 })],
+    ['has no address', () => Response.json({})],
+    ['points away from Lichess', () => Response.json({ url: 'https://example.com/AbCd1234' })],
+    ['is not a game', () => Response.json({ url: 'https://lichess.org/paste' })],
+  ])('fails when the response %s', async (_case, response) => {
+    electron.importFetch.mockResolvedValue(response())
 
-    window.webContents.emit('dom-ready')
-    await vi.waitFor(() => expect(window.webContents.executeJavaScript).toHaveBeenCalledOnce())
-
-    window.webContents.emit('did-navigate', {}, 'https://lichess.org/game/AbCd1234')
-
-    await expect(result).resolves.toBe('https://lichess.org/AbCd1234')
-    expect(window.loadURL).toHaveBeenCalledWith(LICHESS_IMPORT_URL)
-    expect(window.destroyed).toBe(true)
+    await expect(importGameOnLichess(pgn)).rejects.toThrow('Lichess import failed')
   })
 
-  it.each(['will-navigate', 'will-redirect'])('rejects %s away from Lichess', async (name) => {
-    const result = importGameOnLichess('[Event "Test"]')
-    const rejection = expect(result).rejects.toThrow('left the expected site')
-    const event = { preventDefault: vi.fn(), url: 'https://example.com/', isMainFrame: true }
+  it('reports when Lichess limits imports', async () => {
+    electron.importFetch.mockResolvedValue(new Response(null, { status: 429 }))
 
-    latestWindow().webContents.emit(name, event, event.url)
-
-    await rejection
-    expect(event.preventDefault).toHaveBeenCalledOnce()
+    await expect(importGameOnLichess(pgn)).rejects.toThrow('Lichess import limit reached')
   })
 
-  it('rejects when the import times out', async () => {
-    vi.useFakeTimers()
-    const result = importGameOnLichess('[Event "Test"]')
-    const rejection = expect(result).rejects.toThrow('timed out')
+  it('reports an import that takes too long', async () => {
+    const timeout = new AbortController()
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timeout.signal)
+    electron.importFetch.mockImplementation(pendingUntilAborted)
+    const result = importGameOnLichess(pgn)
 
-    await vi.advanceTimersByTimeAsync(20_000)
+    timeout.abort()
 
-    await rejection
-    expect(latestWindow().destroyed).toBe(true)
-    vi.useRealTimers()
+    await expect(result).rejects.toThrow('Lichess import timed out')
+    vi.restoreAllMocks()
   })
 
-  it('rejects when the import form cannot be submitted', async () => {
-    const result = importGameOnLichess('[Event "Test"]')
-    const window = latestWindow()
-    window.webContents.url = LICHESS_IMPORT_URL
-    window.webContents.executeJavaScript.mockResolvedValue(false)
+  it('cancels a pending import without affecting later ones', async () => {
+    electron.importFetch.mockImplementationOnce(pendingUntilAborted)
+    const cancelled = importGameOnLichess(pgn)
+    cancelReviews()
+    await expect(cancelled).rejects.toThrow('aborted')
 
-    window.webContents.emit('dom-ready')
+    electron.importFetch.mockResolvedValue(Response.json({ url: 'https://lichess.org/AbCd1234' }))
+    await expect(importGameOnLichess(pgn)).resolves.toBe('https://lichess.org/AbCd1234')
+  })
+})
 
-    await expect(result).rejects.toThrow('form was unavailable')
+describe('Lichess analysis request', () => {
+  const gameUrl = 'https://lichess.org/AbCd1234'
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    electron.fromPartition.mockReturnValue({ fetch: electron.siteFetch })
+  })
+
+  it("asks for an analysis with the player's Lichess session", async () => {
+    electron.siteFetch.mockResolvedValue(new Response(null, { status: 204 }))
+
+    await requestLichessAnalysis(gameUrl)
+
+    expect(electron.fromPartition).toHaveBeenCalledWith('persist:lichess')
+    expect(electron.siteFetch).toHaveBeenCalledExactlyOnceWith(
+      `${gameUrl}/request-analysis`,
+      expect.objectContaining({
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      }),
+    )
+    expect(electron.importFetch).not.toHaveBeenCalled()
+  })
+
+  it('still opens the game when the player is signed out', async () => {
+    electron.siteFetch.mockRejectedValue(new Error('Redirect was cancelled'))
+
+    await expect(requestLichessAnalysis(gameUrl)).resolves.toBeUndefined()
+  })
+
+  it('stops waiting when reviews are cancelled', async () => {
+    electron.siteFetch.mockImplementation(pendingUntilAborted)
+    const result = requestLichessAnalysis(gameUrl)
+
+    cancelReviews()
+
+    await expect(result).resolves.toBeUndefined()
   })
 })
