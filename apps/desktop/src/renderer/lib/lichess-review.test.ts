@@ -154,8 +154,14 @@ describe('Lichess reviews', () => {
     expect(notices.current?.icon).toBe('error')
   })
 
-  it('restores the button and explains a failed import', async () => {
-    start.mockRejectedValue(new Error('Lichess import timed out'))
+  it.each([
+    ['Lichess import timed out', 'Lichess import timed out. Try again.'],
+    ['Lichess import limit reached', 'Too many Lichess imports. Try again in a minute.'],
+    ['Lichess import failed', "Couldn't import this game to Lichess. Try again."],
+  ])('restores the button and explains why an import failed: %s', async (reason, title) => {
+    start.mockRejectedValue(
+      new Error(`Error invoking remote method 'review-on-lichess:start': Error: ${reason}`),
+    )
     const [chesscom] = renderSites()
 
     guestMessage(chesscom, 'review-on-lichess', pgn)
@@ -163,7 +169,7 @@ describe('Lichess reviews', () => {
     await vi.waitFor(() =>
       expect(webviewMethods.send).toHaveBeenCalledWith('review-on-lichess-failed'),
     )
-    expect(notices.current?.title).toBe('Lichess import timed out. Try again.')
+    expect(notices.current?.title).toBe(title)
     expect(lichessReview.ready).toBeNull()
   })
 })

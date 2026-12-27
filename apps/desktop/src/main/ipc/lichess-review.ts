@@ -1,7 +1,7 @@
 import { IPC } from '../../shared/ipc-channels'
 import { isHistoryGame, isReviewPgn } from '../../shared/lichess-review'
 import { canReviewOnLichess } from '../../shared/settings'
-import { exportHistoryGame, importGameOnLichess } from '../lichess-import'
+import { exportHistoryGame, importGameOnLichess, requestLichessAnalysis } from '../lichess-import'
 import { rememberLichessReview } from '../lichess-review-state'
 import { getSettings } from '../store'
 import type { RendererIpc } from './renderer'
@@ -15,6 +15,7 @@ export function registerLichessReviewIpc(ipc: RendererIpc): void {
     }
 
     const url = await importGameOnLichess(pgn)
+    await requestLichessAnalysis(url)
     rememberLichessReview(url)
     return url
   })

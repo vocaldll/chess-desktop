@@ -5,7 +5,7 @@ import { toZoomFactor } from '../shared/zoom'
 import { applyVolume } from './audio'
 import { applyChatVisibility } from './chat-visibility'
 import { applyPresenceSettings } from './discord'
-import { closeReviewWindows } from './lichess-import'
+import { cancelReviews } from './lichess-import'
 import { applyReviewOnLichess } from './lichess-review'
 import { applyNumberedArrows } from './numbered-arrows'
 import { applyPlayerAnonymity } from './player-anonymity'
@@ -55,7 +55,7 @@ export function applySetting(
       return
     case 'activeSite':
     case 'singleSite':
-      if (settings.singleSite) closeReviewWindows()
+      if (settings.singleSite) cancelReviews()
       activateSite(window)
       applyPresenceSettings(settings)
       return
