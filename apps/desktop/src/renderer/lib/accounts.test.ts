@@ -141,6 +141,14 @@ describe('accounts', () => {
     expect(screen.getByText(/Discord Rich Presence is on/)).toBeInTheDocument()
   })
 
+  it.each([
+    ['chesscom', /Chess\.com only allows more than one account with prior approval.*banned/],
+    ['lichess', /Lichess doesn’t allow more than one account.*banned/],
+  ] as const)('warns about the account rules of %s before adding one', (siteId, warning) => {
+    ask({ kind: 'add', siteId })
+    expect(screen.getByText(warning)).toBeInTheDocument()
+  })
+
   it('renames an account without touching its data', async () => {
     const user = userEvent.setup()
     ask({ kind: 'rename', siteId: 'chesscom', account: alt })

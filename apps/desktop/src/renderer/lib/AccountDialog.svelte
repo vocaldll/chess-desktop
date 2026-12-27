@@ -10,6 +10,12 @@
 
   let { prompt, onClose }: { prompt: AccountPrompt; onClose: () => void } = $props()
 
+  const rules = {
+    chesscom:
+      'Chess.com only allows more than one account with prior approval from its Support team. Without it, your accounts can be banned.',
+    lichess:
+      'Lichess doesn’t allow more than one account except in specific circumstances. Without permission, your accounts can be banned.'
+  }
   const marks = { chesscom: ChessComMark, lichess: LichessMark }
   const { siteId } = $derived(prompt)
   const Mark = $derived(marks[siteId])
@@ -104,8 +110,11 @@
       {taken ? 'Another account already has this label.' : 'Only shown in Chess Desktop. It doesn’t need to match your username.'}
     </small>
   </form>
-  {#if prompt.kind === 'add' && settings.current.discordRpcEnabled}
-    <p>Discord Rich Presence is on and will also show what you do on this account.</p>
+  {#if prompt.kind === 'add'}
+    <p class="rules">{rules[siteId]}</p>
+    {#if settings.current.discordRpcEnabled}
+      <p>Discord Rich Presence is on and will also show what you do on this account.</p>
+    {/if}
   {/if}
 {/snippet}
 
@@ -153,5 +162,9 @@
 
   p {
     margin: var(--cd-space-4) 0 0;
+  }
+
+  .rules {
+    color: var(--cd-text);
   }
 </style>
