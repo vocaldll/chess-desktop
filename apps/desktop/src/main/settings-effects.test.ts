@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   activateSite: vi.fn(),
   getSiteWebContents: vi.fn(),
   prepareSiteSessions: vi.fn(),
+  stopWorkers: vi.fn(),
   releaseReplacedAccounts: vi.fn(),
 }))
 
@@ -22,7 +23,10 @@ vi.mock('./player-anonymity', () => ({ applyPlayerAnonymity: mocks.applyPlayerAn
 vi.mock('./numbered-arrows', () => ({ applyNumberedArrows: mocks.applyNumberedArrows }))
 vi.mock('./lichess-import', () => ({ cancelReviews: mocks.cancelReviews }))
 vi.mock('./lichess-review', () => ({ applyReviewOnLichess: mocks.applyReviewOnLichess }))
-vi.mock('./site-sessions', () => ({ prepareSiteSessions: mocks.prepareSiteSessions }))
+vi.mock('./site-sessions', () => ({
+  prepareSiteSessions: mocks.prepareSiteSessions,
+  stopWorkers: mocks.stopWorkers,
+}))
 vi.mock('./webview', () => ({
   activateSite: mocks.activateSite,
   getSiteWebContents: mocks.getSiteWebContents,
@@ -82,7 +86,7 @@ describe('applySetting', () => {
     expect(mocks.prepareSiteSessions).toHaveBeenCalledBefore(mocks.releaseReplacedAccounts)
   })
 
-  it('cancels reviews when switching accounts but not when renaming one', () => {
+  it('ends what the previous account was doing when switching, but not when renaming', () => {
     const withAccount = (active: string, name: string) => ({
       ...defaultSettings,
       accounts: {
@@ -99,9 +103,13 @@ describe('applySetting', () => {
 
     applySetting(null, withAccount('main', 'New'), 'accounts', withAccount('main', 'Old'))
     expect(mocks.cancelReviews).not.toHaveBeenCalled()
+    expect(mocks.stopWorkers).not.toHaveBeenCalled()
 
     applySetting(null, withAccount('alt', 'New'), 'accounts', withAccount('main', 'New'))
     expect(mocks.cancelReviews).toHaveBeenCalledOnce()
+    expect(mocks.stopWorkers.mock.calls.map(([partition]) => partition)).toEqual([
+      'persist:lichess',
+    ])
   })
 
   it('applies always on top to the window and zoom to the active site', () => {

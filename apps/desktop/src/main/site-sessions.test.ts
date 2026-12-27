@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultSettings } from '../shared/settings'
 
 const mocks = vi.hoisted(() => ({
-  fromPartition: vi.fn((partition: string) => partition),
+  fromPartition: vi.fn((partition: string): unknown => partition),
+  getAllWebContents: vi.fn((): unknown[] => []),
   getSettings: vi.fn(),
   getRemovedPartitions: vi.fn(),
   setRemovedPartitions: vi.fn(),
@@ -18,6 +19,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('electron', () => ({
   app: { getPath: () => mocks.userData },
   session: { fromPartition: mocks.fromPartition },
+  webContents: { getAllWebContents: mocks.getAllWebContents },
 }))
 vi.mock('./store', () => ({
   getSettings: mocks.getSettings,
@@ -57,6 +59,44 @@ describe('site sessions', () => {
     ])
     expect(mocks.sendClientHints).toHaveBeenCalledTimes(3)
     expect(mocks.trackDownloads).toHaveBeenCalledTimes(3)
+  })
+
+  describe('workers of the previous account', () => {
+    const clearStorageData = vi.fn(async () => undefined)
+    const siteSession = { clearStorageData }
+
+    beforeEach(() => {
+      mocks.fromPartition.mockReturnValueOnce(siteSession)
+    })
+
+    it('stops them without touching other site data', async () => {
+      const { stopWorkers } = await import('./site-sessions')
+      stopWorkers('persist:chess-alt')
+
+      expect(clearStorageData).toHaveBeenCalledExactlyOnceWith({ storages: ['serviceworkers'] })
+    })
+
+    it.each([
+      ['stops', 'persist:chess-alt', 1],
+      ['keeps', 'persist:chess', 0],
+    ])(
+      '%s them once the page closes, depending on the account in use',
+      async (_, partition, calls) => {
+        let close = () => {}
+        const once = vi.fn((_event: string, listener: () => void) => (close = listener))
+        mocks.getAllWebContents.mockReturnValueOnce([
+          { session: 'other' },
+          { session: siteSession, once },
+        ])
+        const { stopWorkers } = await import('./site-sessions')
+        stopWorkers(partition)
+        expect(clearStorageData).not.toHaveBeenCalled()
+
+        close()
+        expect(once).toHaveBeenCalledWith('destroyed', close)
+        expect(clearStorageData).toHaveBeenCalledTimes(calls)
+      },
+    )
   })
 
   describe('files of removed accounts', () => {

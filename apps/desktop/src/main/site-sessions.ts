@@ -1,6 +1,6 @@
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { app, type BrowserWindow, session } from 'electron'
+import { app, type BrowserWindow, session, webContents } from 'electron'
 import { accountPartition, activePartition } from '../shared/accounts'
 import { SITE_ORDER } from '../shared/sites'
 import { sendClientHints } from './client-hints'
@@ -49,4 +49,21 @@ export function prepareSiteSessions(getWindow: () => BrowserWindow | null): void
     sendClientHints(siteSession, getWindow)
     trackDownloads(siteSession)
   }
+}
+
+// A site's service worker can keep contacting it for about half a minute after the page closes.
+export function stopWorkers(partition: string): void {
+  const siteSession = session.fromPartition(partition)
+  const stop = (): void => {
+    const { accounts } = getSettings()
+    if (SITE_ORDER.some((site) => activePartition(accounts, site) === partition)) return
+    siteSession
+      .clearStorageData({ storages: ['serviceworkers'] })
+      .catch((error) => console.error('Failed to stop the workers of the previous account:', error))
+  }
+
+  // An open page could start its worker again.
+  const page = webContents.getAllWebContents().find((contents) => contents.session === siteSession)
+  if (page) page.once('destroyed', stop)
+  else stop()
 }

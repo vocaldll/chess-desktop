@@ -10,7 +10,7 @@ import { cancelReviews } from './lichess-import'
 import { applyReviewOnLichess } from './lichess-review'
 import { applyNumberedArrows } from './numbered-arrows'
 import { applyPlayerAnonymity } from './player-anonymity'
-import { prepareSiteSessions } from './site-sessions'
+import { prepareSiteSessions, stopWorkers } from './site-sessions'
 import { activateSite, getSiteWebContents, releaseReplacedAccounts } from './webview'
 
 export function applySetting(
@@ -63,13 +63,14 @@ export function applySetting(
       applyPresenceSettings(settings)
       return
     case 'accounts': {
-      const switched = SITE_ORDER.some(
-        (site) =>
-          activePartition(previous.accounts, site) !== activePartition(settings.accounts, site),
+      const current = SITE_ORDER.map((site) => activePartition(settings.accounts, site))
+      const left = SITE_ORDER.map((site) => activePartition(previous.accounts, site)).filter(
+        (partition) => !current.includes(partition),
       )
-      if (switched) cancelReviews()
+      if (left.length) cancelReviews()
       prepareSiteSessions(() => window)
       releaseReplacedAccounts(window)
+      left.forEach(stopWorkers)
       return
     }
     case 'discordRpcEnabled':
