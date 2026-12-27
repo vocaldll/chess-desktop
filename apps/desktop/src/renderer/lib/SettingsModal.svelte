@@ -23,7 +23,7 @@
   import { SITE_ORDER, SITES, type SiteId } from '$shared/sites'
   import icon from '../../../resources/icon.png'
   import AccountSettings from './AccountSettings.svelte'
-  import { browser } from './browser.svelte'
+  import { accounts } from './accounts.svelte'
   import ConfirmationDialog from './ConfirmationDialog.svelte'
   import DiscordPreview from './DiscordPreview.svelte'
   import Key from './Key.svelte'
@@ -203,7 +203,7 @@
     if (!confirmed) return
     const name = siteName
     try {
-      await browser.clearData(siteToClear)
+      await accounts.clearData(siteToClear)
       notices.report('ready', `${name} data cleared`)
     } catch {
       notices.report('error', `Couldn't clear ${name} data. Try again.`)
@@ -505,9 +505,9 @@
         type="button"
         class="button"
         aria-label={`Clear ${SITES[site].name} data`}
-        disabled={browser.clearing !== null}
+        disabled={accounts.clearing !== null}
         onclick={() => askToClear(site)}
-      >{browser.clearing === site ? 'Clearing…' : 'Clear data'}</button>
+      >{accounts.clearing === site ? 'Clearing…' : 'Clear data'}</button>
     {/if}
   </div>
 {/snippet}

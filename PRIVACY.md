@@ -7,7 +7,7 @@ Chess Desktop sends both sites the [Global Privacy Control](https://globalprivac
 
 ## Accounts
 
-You can add several accounts for each site. Each one has its own cookies, sign-in, and site data, and only one account per site is open at a time. The labels you give them are saved on your device and never sent anywhere. Removing an account deletes its site data from the app, and any files left behind are deleted the next time the app starts.
+You can add several accounts for each site. Each one has its own cookies, sign-in, and site data, and only one account per site is open at a time. The labels you give them are saved on your device and never sent anywhere. Removing an account, or clearing a site's data in **Settings → Privacy**, deletes that site data from the app, and any files left behind are deleted the next time the app starts.
 
 This keeps accounts apart inside the app, but Chess.com and Lichess can still see that they use the same internet connection and device. Your settings, including Discord Rich Presence, apply to every account.
 

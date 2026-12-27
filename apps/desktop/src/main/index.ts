@@ -6,7 +6,7 @@ import { registerIpc } from './ipc'
 import { shutdownKeepAwake } from './keep-awake'
 import { registerNotices } from './notices'
 import { registerShortcuts } from './shortcuts'
-import { deleteRemovedAccounts, prepareSiteSessions } from './site-sessions'
+import { deleteRemovedPartitions, prepareSiteSessions } from './site-sessions'
 import { flushState, getSettings } from './store'
 import { startAutoUpdates } from './updates'
 import {
@@ -70,7 +70,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null)
-    deleteRemovedAccounts()
+    deleteRemovedPartitions()
     prepareSiteSessions(getWindow)
     createWindow()
     startAutoUpdates(getWindow)

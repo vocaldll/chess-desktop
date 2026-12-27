@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/svelte'
 import { tick } from 'svelte'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultSettings } from '$shared/settings'
+import { accounts } from './accounts.svelte'
 import { activeGame } from './active-game.svelte'
 import { browser } from './browser.svelte'
 import { notices } from './notices.svelte'
@@ -209,22 +210,29 @@ describe('SiteWebview', () => {
     window.api.webview.clearData = vi.fn(async () => {
       openWhileClearing = sources()
     })
-    await browser.clearData('chesscom')
+    window.api.settings = {
+      set: async (key: string, value: unknown) => ({ ...settings.current, [key]: value }),
+    } as unknown as typeof window.api.settings
+    const { lichess } = settings.current.accounts
+    await accounts.clearData('chesscom')
     await tick()
 
     expect(openWhileClearing).toEqual(['https://lichess.org/'])
     expect(sources()).toEqual(['https://www.chess.com/', 'https://lichess.org/'])
     expect(container.querySelector('webview')).not.toBe(chesscom)
+    expect(container.querySelector('webview')).not.toHaveAttribute('partition', 'persist:chess')
+    expect(settings.current.accounts.lichess).toEqual(lichess)
   })
 
   it('reopens the site when clearing fails', async () => {
     const { container } = render(SiteWebview)
     window.api.webview.clearData = vi.fn().mockRejectedValue(new Error('failed'))
 
-    await expect(browser.clearData('chesscom')).rejects.toThrow('failed')
+    await expect(accounts.clearData('chesscom')).rejects.toThrow('failed')
     await tick()
 
     expect(container.querySelector('webview')).toHaveAttribute('src', 'https://www.chess.com/')
+    expect(container.querySelector('webview')).toHaveAttribute('partition', 'persist:chess')
   })
 
   it('closes the other site when keeping both sites loaded is turned off', async () => {

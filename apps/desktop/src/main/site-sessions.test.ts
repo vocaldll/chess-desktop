@@ -114,8 +114,8 @@ describe('site sessions', () => {
       }
       mocks.getRemovedPartitions.mockReturnValue(['persist:chess', 'persist:chess-gone'])
 
-      const { deleteRemovedAccounts } = await import('./site-sessions')
-      deleteRemovedAccounts()
+      const { deleteRemovedPartitions } = await import('./site-sessions')
+      deleteRemovedPartitions()
 
       expect(existsSync(folder('chess-gone'))).toBe(false)
       for (const name of ['chess', 'chess-unlisted', 'lichess']) {

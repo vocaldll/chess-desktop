@@ -15,6 +15,7 @@ export type AccountPrompt = { siteId: SiteId } & (
 class Accounts {
   prompt = $state<AccountPrompt | null>(null)
   removing = $state<string | null>(null)
+  clearing = $state<SiteId | null>(null)
 
   async choose(choice: Exclude<AccountChoice, { action: 'manage' }>): Promise<void> {
     if (choice.action === 'switch') {
@@ -68,6 +69,25 @@ class Accounts {
       notices.report('error', "Couldn't remove the account. Try again.")
     } finally {
       this.removing = null
+    }
+  }
+
+  async clearData(siteId: SiteId): Promise<void> {
+    this.clearing = siteId
+    try {
+      // Traces of the old data stay on disk until the next start, so each account gets a new id.
+      const newIds = new Map(
+        settings.current.accounts[siteId].list.map(({ id }) => [id, crypto.randomUUID() as string]),
+      )
+      // An open page could save its data again, so it has to close first.
+      await tick()
+      await window.api.webview.clearData(siteId)
+      await this.#update(siteId, ({ active, list }) => ({
+        active: newIds.get(active) ?? active,
+        list: list.map(({ id, name }) => ({ id: newIds.get(id) ?? id, name })),
+      }))
+    } finally {
+      this.clearing = null
     }
   }
 

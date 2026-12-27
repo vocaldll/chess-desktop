@@ -93,6 +93,7 @@ describe('supporting IPC services', () => {
     registerWebviewIpc(mocks)
     const clearData = registered(mocks.handle, IPC.webview.clearData)
 
+    mocks.getRemovedPartitions.mockReturnValue([])
     await clearData({}, 'lichess')
     expect(mocks.clearData.mock.calls).toEqual([['persist:lichess']])
 
@@ -100,7 +101,7 @@ describe('supporting IPC services', () => {
     expect(mocks.clearData).toHaveBeenCalledOnce()
   })
 
-  it('clears every account on a site, or removes only the chosen one', async () => {
+  it('clears every account on a site, or only the chosen one, and marks their files for deletion', async () => {
     const list = [
       { id: 'main', name: 'Main' },
       { id: 'alt', name: 'Alt' },
@@ -113,12 +114,17 @@ describe('supporting IPC services', () => {
     registerWebviewIpc(mocks)
     const clearData = registered(mocks.handle, IPC.webview.clearData)
 
+    mocks.getRemovedPartitions.mockReturnValue(['persist:lichess-old'])
     await clearData({}, 'chesscom')
     expect(mocks.clearData.mock.calls).toEqual([['persist:chess'], ['persist:chess-alt']])
-    expect(mocks.setRemovedPartitions).not.toHaveBeenCalled()
+    expect(mocks.setRemovedPartitions).toHaveBeenCalledExactlyOnceWith([
+      'persist:lichess-old',
+      'persist:chess',
+      'persist:chess-alt',
+    ])
 
     mocks.clearData.mockClear()
-    mocks.getRemovedPartitions.mockReturnValue(['persist:lichess-old'])
+    mocks.setRemovedPartitions.mockClear()
     await clearData({}, 'chesscom', 'alt')
     expect(mocks.clearData.mock.calls).toEqual([['persist:chess-alt']])
     expect(mocks.setRemovedPartitions).toHaveBeenCalledExactlyOnceWith([

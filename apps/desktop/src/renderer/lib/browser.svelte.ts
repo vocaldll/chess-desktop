@@ -1,5 +1,4 @@
-import { tick } from 'svelte'
-import { type SignInProvider, type SiteId, signInProvider } from '$shared/sites'
+import { type SignInProvider, signInProvider } from '$shared/sites'
 import type { SiteWebviewElement } from './webview-element'
 
 class Browser {
@@ -9,21 +8,9 @@ class Browser {
   canGoForward = $state(false)
   isLoading = $state(false)
   signIn = $state<SignInProvider | null>(null)
-  clearing = $state<SiteId | null>(null)
 
   // Effect cleanups still see the old value of `element`, so a site being left checks this instead.
   #attached: SiteWebviewElement | null = null
-
-  async clearData(siteId: SiteId): Promise<void> {
-    this.clearing = siteId
-    try {
-      // An open page could save its data again, so it has to close first.
-      await tick()
-      await window.api.webview.clearData(siteId)
-    } finally {
-      this.clearing = null
-    }
-  }
 
   enterSite(url: string): void {
     this.url = url

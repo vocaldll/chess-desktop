@@ -185,6 +185,25 @@ describe('accounts', () => {
     expect(accounts.removing).toBeNull()
   })
 
+  it('moves cleared accounts to new storage, keeping labels and accounts added meanwhile', async () => {
+    const added = { id: 'added', name: 'Added' }
+    clearData.mockImplementation(async () => {
+      settings.current.accounts.chesscom.list.push(added)
+    })
+
+    await accounts.clearData('chesscom')
+
+    expect(clearData).toHaveBeenCalledExactlyOnceWith('chesscom')
+    const { active, list } = settings.current.accounts.chesscom
+    expect(list.map(({ name }) => name)).toEqual(['Main', 'Speedrun', 'Added'])
+    expect(list[2]).toEqual(added)
+    expect(active).toBe(list[0].id)
+    expect(['main', 'alt']).not.toContain(list[0].id)
+    expect(['main', 'alt']).not.toContain(list[1].id)
+    expect(isSiteAccounts(plain(settings.current).accounts)).toBe(true)
+    expect(accounts.clearing).toBeNull()
+  })
+
   it('lists the accounts of enabled sites and never offers to remove the last one', async () => {
     const user = userEvent.setup()
     render(AccountSettings)
