@@ -101,6 +101,7 @@
     }
 
     await (url ? activeGame.open(siteId, url) : activeGame.switchTo(siteId))
+    if (settings.current.activeSite !== siteId) return
 
     notices.show({
       source: 'site-switch',

@@ -303,6 +303,30 @@ it('keeps a background game open until disabling its site is confirmed', async (
   expect(lichess).not.toBeChecked()
 })
 
+it.each([true, false])(
+  'keeps both sites loaded while a background game is live (%s)',
+  async (playing) => {
+    const user = userEvent.setup()
+    const set = vi.fn(async (key: string, value: boolean) => ({ ...defaultSettings, [key]: value }))
+    const isPlaying = vi.fn().mockResolvedValue(playing)
+    stubApi({ settings: { set }, webview: { isPlaying } })
+    render(SettingsModal, { open: true, onClose: vi.fn() })
+    await user.click(tab('Performance'))
+    const toggle = screen.getByRole('checkbox', { name: 'Keep both sites loaded' })
+
+    await user.click(toggle)
+
+    expect(isPlaying).toHaveBeenCalledExactlyOnceWith('lichess')
+    if (playing) {
+      await waitFor(() => expect(notices.current?.title).toBe('Finish your Lichess game first'))
+      expect(toggle).toBeChecked()
+      expect(set).not.toHaveBeenCalled()
+    } else {
+      await waitFor(() => expect(toggle).not.toBeChecked())
+    }
+  },
+)
+
 it('unlocks the Discord details and saves the chosen timer', async () => {
   const user = userEvent.setup()
   const set = vi.fn(async (key: string, value: unknown) => ({ ...settings.current, [key]: value }))

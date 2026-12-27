@@ -129,6 +129,18 @@ describe('Lichess reviews', () => {
     expect(screen.queryByRole('button', { name: 'Open' })).not.toBeInTheDocument()
   })
 
+  it('keeps a review for later when opening it would close a live Chess.com game', async () => {
+    settings.current.keepSitesLoaded = false
+    activeGame.playing = true
+    const [chesscom] = renderSites()
+
+    guestMessage(chesscom, 'review-on-lichess', pgn)
+
+    await vi.waitFor(() => expect(lichessReview.ready).toBe(reviewUrl))
+    expect(settings.current.activeSite).toBe('chesscom')
+    expect(chesscom.isConnected).toBe(true)
+  })
+
   it('finishes a review after switching sites while the game is being read', async () => {
     const [chesscom] = renderSites()
     guestMessage(chesscom, 'review-on-lichess-started')
