@@ -51,6 +51,27 @@ describe('state store', () => {
     expect(store.getSettings()).toEqual(defaultSettings)
   })
 
+  it.each(['', '\0\0\0\0', 'null'])(
+    'restores the previous save when the state file is damaged (%j)',
+    async (damaged) => {
+      const store = await freshStore()
+      store.setSetting('soundMuted', true)
+      await store.flushState()
+      store.setSetting('alwaysOnTop', true)
+      await store.flushState()
+      await writeFile(join(paths.userData, 'state.json'), damaged, 'utf8')
+
+      const recovered = await freshStore()
+      expect(recovered.getSettings()).toEqual({ ...defaultSettings, soundMuted: true })
+
+      recovered.setSetting('hideChat', true)
+      await recovered.flushState()
+      const backup = await readFile(join(paths.userData, 'state.json.bak'), 'utf8')
+      expect(JSON.parse(backup).settings).toMatchObject({ soundMuted: true })
+      expect((await freshStore()).getSettings()).toMatchObject({ soundMuted: true, hideChat: true })
+    },
+  )
+
   it('coerces persisted state at the storage boundary', async () => {
     await writeFile(
       join(paths.userData, 'state.json'),
