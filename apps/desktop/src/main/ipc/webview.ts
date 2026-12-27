@@ -2,7 +2,7 @@ import { session } from 'electron'
 import { accountPartition } from '../../shared/accounts'
 import { IPC } from '../../shared/ipc-channels'
 import { isSiteId } from '../../shared/sites'
-import { getSettings } from '../store'
+import { getRemovedPartitions, getSettings, setRemovedPartitions } from '../store'
 import { canUnloadSite, gameBlockingSwitch, isPlayingOnSite } from '../webview'
 import type { RendererIpc } from './renderer'
 
@@ -24,8 +24,8 @@ export function registerWebviewIpc(ipc: RendererIpc): void {
     const { list } = getSettings().accounts[site]
     const accounts = accountId === undefined ? list : list.filter(({ id }) => id === accountId)
     if (!accounts.length) throw new Error('Unknown account')
-    await Promise.all(
-      accounts.map(({ id }) => session.fromPartition(accountPartition(site, id)).clearData()),
-    )
+    const partitions = accounts.map(({ id }) => accountPartition(site, id))
+    await Promise.all(partitions.map((partition) => session.fromPartition(partition).clearData()))
+    if (accountId !== undefined) setRemovedPartitions([...getRemovedPartitions(), ...partitions])
   })
 }

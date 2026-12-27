@@ -84,6 +84,17 @@ export function accountPartition(site: SiteId, accountId: string): string {
   return accountId === FIRST_ACCOUNT.id ? partition : `${partition}-${accountId}`
 }
 
+export function isAccountPartition(value: unknown): value is string {
+  if (typeof value !== 'string') return false
+  return SITE_ORDER.some((site) => {
+    const { partition } = SITES[site]
+    return (
+      value === partition ||
+      (value.startsWith(`${partition}-`) && ACCOUNT_ID.test(value.slice(partition.length + 1)))
+    )
+  })
+}
+
 export function activePartition(accounts: SiteAccounts, site: SiteId): string {
   return accountPartition(site, accounts[site].active)
 }

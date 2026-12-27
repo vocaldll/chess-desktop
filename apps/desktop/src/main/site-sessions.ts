@@ -1,12 +1,39 @@
-import { type BrowserWindow, session } from 'electron'
-import { activePartition } from '../shared/accounts'
+import { rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { app, type BrowserWindow, session } from 'electron'
+import { accountPartition, activePartition } from '../shared/accounts'
 import { SITE_ORDER } from '../shared/sites'
 import { sendClientHints } from './client-hints'
 import { trackDownloads } from './downloads'
 import { restrictPermissions } from './permissions'
-import { getSettings } from './store'
+import { getRemovedPartitions, getSettings, setRemovedPartitions } from './store'
 
 const prepared = new Set<string>()
+
+function deletePartition(partition: string): boolean {
+  const folder = join(app.getPath('userData'), 'Partitions', partition.replace('persist:', ''))
+  try {
+    rmSync(folder, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 })
+    return true
+  } catch (error) {
+    console.error('Failed to delete the files of a removed account:', error)
+    return false
+  }
+}
+
+// Clearing a session leaves traces in files that Chromium keeps open until the app closes.
+export function deleteRemovedAccounts(): void {
+  const removed = getRemovedPartitions()
+  if (!removed.length) return
+
+  const { accounts } = getSettings()
+  const listed = new Set(
+    SITE_ORDER.flatMap((site) => accounts[site].list.map(({ id }) => accountPartition(site, id))),
+  )
+  setRemovedPartitions(
+    removed.filter((partition) => !listed.has(partition) && !deletePartition(partition)),
+  )
+}
 
 // Electron grants pages every permission they ask for until a session has its own handlers.
 export function prepareSiteSessions(getWindow: () => BrowserWindow | null): void {
