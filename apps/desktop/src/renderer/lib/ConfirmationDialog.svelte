@@ -10,6 +10,7 @@
     description: string
     details?: Snippet
     confirmLabel?: string
+    confirmDisabled?: boolean
     cancelIcon?: Snippet
     cancelLabel: string
     emphasizeCancel?: boolean
@@ -25,6 +26,7 @@
     description,
     details,
     confirmLabel,
+    confirmDisabled = false,
     cancelLabel,
     cancelIcon,
     emphasizeCancel = false,
@@ -46,6 +48,10 @@
     cancelButton.focus()
     overlays.dialogs.push(cancel)
     window.api.shortcuts.setRecording(true)
+  }
+
+  export function confirm(): void {
+    respond(true)
   }
 
   function leave(): void {
@@ -109,7 +115,8 @@
         <button
           type="button"
           class={['button', { quiet: cancelIsMain, danger }]}
-          onclick={() => respond(true)}
+          disabled={confirmDisabled}
+          onclick={confirm}
         >{confirmLabel}</button>
       {/if}
     </footer>
@@ -234,6 +241,11 @@
 
   .quiet {
     order: -1;
+  }
+
+  .button:disabled {
+    opacity: 0.55;
+    cursor: default;
   }
 
   .button.danger {

@@ -92,6 +92,20 @@ describe('state store', () => {
     expect(reopened.setSetting('activeSite', 'chesscom').activeSite).toBe('chesscom')
   })
 
+  it('remembers removed accounts across restarts and ignores anything else', async () => {
+    const store = await freshStore()
+    store.setRemovedPartitions(['persist:chess-alt', 'persist:chess-alt', 'persist:lichess'])
+    await store.flushState()
+    expect((await freshStore()).getRemovedPartitions()).toEqual([
+      'persist:chess-alt',
+      'persist:lichess',
+    ])
+
+    const removedPartitions = ['persist:chess-../..', 'persist:other', 'persist:', '..', 1]
+    await writeFile(join(paths.userData, 'state.json'), JSON.stringify({ removedPartitions }))
+    expect((await freshStore()).getRemovedPartitions()).toEqual([])
+  })
+
   it('debounces rapid mutations and persists the latest state', async () => {
     const store = await freshStore()
 

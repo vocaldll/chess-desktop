@@ -1,14 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-
-const mocks = vi.hoisted(() => ({
-  fromPartition: vi.fn(),
-}))
-
-vi.mock('electron', () => ({
-  session: { fromPartition: mocks.fromPartition },
-}))
-
-import { isPermissionAllowed, registerPermissions } from './permissions'
+import { describe, expect, it, vi } from 'vitest'
+import { isPermissionAllowed, restrictPermissions } from './permissions'
 
 describe('permission policy', () => {
   it.each(['fullscreen', 'clipboard-sanitized-write'])(
@@ -51,43 +42,21 @@ describe('permission policy', () => {
   })
 })
 
-describe('permission registration', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
-  it('registers request and check handlers for both site partitions', () => {
-    const sessions = [
-      { setPermissionRequestHandler: vi.fn(), setPermissionCheckHandler: vi.fn() },
-      { setPermissionRequestHandler: vi.fn(), setPermissionCheckHandler: vi.fn() },
-    ]
-    mocks.fromPartition.mockReturnValueOnce(sessions[0]).mockReturnValueOnce(sessions[1])
-
-    registerPermissions()
-
-    expect(mocks.fromPartition.mock.calls).toEqual([['persist:chess'], ['persist:lichess']])
-    for (const siteSession of sessions) {
-      expect(siteSession.setPermissionRequestHandler).toHaveBeenCalledOnce()
-      expect(siteSession.setPermissionCheckHandler).toHaveBeenCalledOnce()
-    }
-  })
-
+describe('site sessions', () => {
   it('refuses site notifications because the app sends its own', () => {
     const siteSession = {
       setPermissionRequestHandler: vi.fn(),
       setPermissionCheckHandler: vi.fn(),
     }
-    mocks.fromPartition.mockReturnValue(siteSession)
-    registerPermissions()
+    restrictPermissions(siteSession as never, 'chesscom')
 
-    const handler = siteSession.setPermissionRequestHandler.mock.calls[0][0]
+    const details = { requestingUrl: 'https://www.chess.com/', isMainFrame: true }
     const callback = vi.fn()
-
-    handler({}, 'notifications', callback, {
-      requestingUrl: 'https://www.chess.com/',
-      isMainFrame: true,
-    })
-
+    siteSession.setPermissionRequestHandler.mock.calls[0][0]({}, 'notifications', callback, details)
     expect(callback).toHaveBeenCalledWith(false)
+
+    const check = siteSession.setPermissionCheckHandler.mock.calls[0][0]
+    expect(check({}, 'notifications', 'https://www.chess.com', details)).toBe(false)
+    expect(check({}, 'fullscreen', 'https://www.chess.com', details)).toBe(true)
   })
 })

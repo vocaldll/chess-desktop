@@ -4,14 +4,17 @@ import { settings } from './settings.svelte'
 
 class LichessReview {
   ready = $state<string | null>(null)
+  attempt = 0
 
-  async import(source: string): Promise<string | null> {
+  async import(source: string, attempt: number): Promise<string | null> {
+    if (attempt !== this.attempt) return null
     try {
       const url = await window.api.reviewOnLichess.start(source)
+      if (attempt !== this.attempt) return null
       notices.clear('review')
       return url
     } catch (error) {
-      if (settings.current.singleSite) return null
+      if (settings.current.singleSite || attempt !== this.attempt) return null
       const reason = error instanceof Error ? error.message : ''
       this.fail(
         reason.endsWith('Lichess import timed out')
@@ -25,9 +28,10 @@ class LichessReview {
   }
 
   async present(url: string): Promise<void> {
+    const { attempt } = this
     const canOpen =
       settings.current.activeSite === 'chesscom' && (await window.api.webview.canUnload('lichess'))
-    if (settings.current.singleSite) return
+    if (settings.current.singleSite || attempt !== this.attempt) return
     if (canOpen) {
       await this.open(url)
       return
@@ -48,6 +52,13 @@ class LichessReview {
   async open(url: string): Promise<void> {
     this.ready = null
     await activeGame.open('lichess', url)
+  }
+
+  // A review belongs to the accounts it was started with, so it can't continue on another one.
+  cancel(): void {
+    this.attempt += 1
+    this.ready = null
+    notices.clear('review')
   }
 
   fail(title: string): void {

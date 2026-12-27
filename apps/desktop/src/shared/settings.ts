@@ -1,3 +1,4 @@
+import { coerceSiteAccounts, isSiteAccounts, type SiteAccounts } from './accounts'
 import { coerceShortcutOverrides, isShortcutOverrides, type ShortcutOverrides } from './shortcuts'
 import { DEFAULT_SITE, isSiteId, type SiteId } from './sites'
 import { coerceSiteVolume, isSiteVolume, type SiteVolume } from './volume'
@@ -10,6 +11,7 @@ export type DiscordTimer = (typeof DISCORD_TIMERS)[number]
 export interface Settings {
   activeSite: SiteId
   singleSite: SiteId | null
+  accounts: SiteAccounts
   soundMuted: boolean
   volume: SiteVolume
   keepSitesLoaded: boolean
@@ -42,6 +44,7 @@ export interface Settings {
 export const defaultSettings: Settings = {
   activeSite: DEFAULT_SITE,
   singleSite: null,
+  accounts: coerceSiteAccounts(null),
   soundMuted: false,
   volume: coerceSiteVolume(null),
   keepSitesLoaded: true,
@@ -94,6 +97,10 @@ export function isValidSettingValue<K extends SettingKey>(
     return value === null || isSiteId(value)
   }
 
+  if (key === 'accounts') {
+    return isSiteAccounts(value)
+  }
+
   if (key === 'discordTimer') {
     return DISCORD_TIMERS.includes(value as DiscordTimer)
   }
@@ -125,6 +132,7 @@ export function coerceSettings(raw: unknown): Settings {
   }
 
   result.activeSite = result.singleSite ?? result.activeSite
+  result.accounts = coerceSiteAccounts(source.accounts)
   result.volume = coerceSiteVolume(source.volume)
   result.zoom = coerceSiteZoom(source.zoom)
   result.shortcutOverrides = coerceShortcutOverrides(source.shortcutOverrides)

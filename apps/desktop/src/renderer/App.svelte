@@ -3,6 +3,8 @@
   import { resolveShortcutChords, SHORTCUTS, type ShortcutAction } from '$shared/shortcuts'
   import { SITES, type SiteId } from '$shared/sites'
   import { DEFAULT_ZOOM, stepZoom } from '$shared/zoom'
+  import AccountDialog from './lib/AccountDialog.svelte'
+  import { accounts } from './lib/accounts.svelte'
   import { activeGame } from './lib/active-game.svelte'
   import { browser } from './lib/browser.svelte'
   import CloseGameModal from './lib/CloseGameModal.svelte'
@@ -21,6 +23,7 @@
   import { updates } from './lib/updates.svelte'
 
   let resolved = $state(false)
+  let settingsModal: SettingsModal
 
   $effect(() =>
     window.api.window.onFullscreenChange((value) => {
@@ -151,6 +154,15 @@
   })
 
   onMount(() => activeGame.connect())
+  onMount(() => window.api.accounts.onChosen((choice) => {
+    overlays.dismiss()
+    if (choice.action === 'manage') {
+      settingsModal.showCategory('Accounts')
+      overlays.settings = true
+    } else {
+      void accounts.choose(choice)
+    }
+  }))
   onMount(() => window.api.webview.onSignInHelp((provider) => {
     browser.signIn = provider
   }))
@@ -166,10 +178,13 @@
   {/if}
 </div>
 
-<SettingsModal open={overlays.settings && !onboarding.replaying} onClose={() => (overlays.settings = false)} />
+<SettingsModal bind:this={settingsModal} open={overlays.settings && !onboarding.replaying} onClose={() => (overlays.settings = false)} />
 <OnboardingTour />
 <Notice />
 <CloseGameModal />
+{#if accounts.prompt}
+  <AccountDialog prompt={accounts.prompt} onClose={() => (accounts.prompt = null)} />
+{/if}
 {#if browser.signIn}
   <SignInHelp provider={browser.signIn} onClose={() => (browser.signIn = null)} />
 {:else if resolved && updates.notes && !overlays.settings && !onboarding.active && (updates.notesRequested || !activeGame.playing)}

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { app } from 'electron'
+import { isAccountPartition } from '../shared/accounts'
 import { coerceSettings, defaultSettings, type SettingKey, type Settings } from '../shared/settings'
 import { showNotice } from './notices'
 
@@ -17,6 +18,7 @@ interface PersistedState {
   lastVersion?: string
   settings: Settings
   window: WindowBounds
+  removedPartitions: string[]
 }
 
 export const minimumWindowSize = { width: 1024, height: 720 }
@@ -68,11 +70,15 @@ function read(): PersistedState {
       lastVersion: typeof raw.lastVersion === 'string' ? raw.lastVersion : undefined,
       settings: coerceSettings(raw.settings),
       window: coerceWindowBounds(raw.window),
+      removedPartitions: Array.isArray(raw.removedPartitions)
+        ? raw.removedPartitions.filter(isAccountPartition)
+        : [],
     }
   } catch {
     cached = {
       settings: { ...defaultSettings },
       window: { ...defaultWindowBounds },
+      removedPartitions: [],
     }
   }
 
@@ -157,6 +163,15 @@ export function setSetting<K extends SettingKey>(key: K, value: Settings[K]): Se
   state.settings.activeSite = state.settings.singleSite ?? state.settings.activeSite
   scheduleWrite()
   return { ...state.settings }
+}
+
+export function getRemovedPartitions(): string[] {
+  return [...read().removedPartitions]
+}
+
+export function setRemovedPartitions(partitions: string[]): void {
+  read().removedPartitions = [...new Set(partitions)]
+  scheduleWrite()
 }
 
 export function getWindowBounds(): WindowBounds {

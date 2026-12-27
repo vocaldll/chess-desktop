@@ -3,13 +3,11 @@ import { join } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  fromPartition: vi.fn(),
   showItemInFolder: vi.fn(),
   showNotice: vi.fn(),
 }))
 
 vi.mock('electron', () => ({
-  session: { fromPartition: mocks.fromPartition },
   shell: { showItemInFolder: mocks.showItemInFolder },
 }))
 vi.mock('./notices', () => ({ showNotice: mocks.showNotice }))
@@ -17,34 +15,29 @@ vi.mock('./notices', () => ({ showNotice: mocks.showNotice }))
 type Downloads = typeof import('./downloads')
 
 describe('downloads', () => {
-  const sessions = new Map<string, EventEmitter>()
+  let siteSession: EventEmitter
   let downloads: Downloads
 
-  function start(partition: string, name = 'renamed.pgn') {
+  function start(name = 'renamed.pgn') {
     const item = Object.assign(new EventEmitter(), {
       getSavePath: () => join('home', 'Downloads', name),
       getFilename: () => 'game.pgn',
       cancel: vi.fn(() => item.emit('done', {}, 'cancelled')),
     })
-    sessions.get(partition)?.emit('will-download', {}, item)
+    siteSession.emit('will-download', {}, item)
     return item
   }
 
   beforeEach(async () => {
     vi.clearAllMocks()
     vi.resetModules()
-    sessions.clear()
-    mocks.fromPartition.mockImplementation((partition: string) => {
-      const session = new EventEmitter()
-      sessions.set(partition, session)
-      return session
-    })
+    siteSession = new EventEmitter()
     downloads = await import('./downloads')
-    downloads.registerDownloads()
+    downloads.trackDownloads(siteSession as never)
   })
 
-  it.each(['persist:chess', 'persist:lichess'])('names the saved file for %s', (partition) => {
-    start(partition).emit('done', {}, 'completed')
+  it('names the saved file', () => {
+    start().emit('done', {}, 'completed')
     expect(mocks.showNotice).toHaveBeenCalledExactlyOnceWith(
       'saved',
       'Saved renamed.pgn to Downloads',
@@ -55,10 +48,10 @@ describe('downloads', () => {
     downloads.showLastDownload()
     expect(mocks.showItemInFolder).not.toHaveBeenCalled()
 
-    start('persist:chess', 'first.pgn').emit('done', {}, 'completed')
-    start('persist:lichess', 'second.pgn').emit('done', {}, 'completed')
-    start('persist:chess', 'cancelled.pgn').emit('done', {}, 'cancelled')
-    start('persist:chess', 'interrupted.pgn').emit('done', {}, 'interrupted')
+    start('first.pgn').emit('done', {}, 'completed')
+    start('second.pgn').emit('done', {}, 'completed')
+    start('cancelled.pgn').emit('done', {}, 'cancelled')
+    start('interrupted.pgn').emit('done', {}, 'interrupted')
     downloads.showLastDownload()
 
     expect(mocks.showItemInFolder).toHaveBeenCalledExactlyOnceWith(
@@ -67,14 +60,14 @@ describe('downloads', () => {
   })
 
   it('reports interrupted downloads but not ones the user cancels', () => {
-    start('persist:chess').emit('done', {}, 'cancelled')
+    start().emit('done', {}, 'cancelled')
     expect(mocks.showNotice).not.toHaveBeenCalled()
-    start('persist:chess').emit('done', {}, 'interrupted')
+    start().emit('done', {}, 'interrupted')
     expect(mocks.showNotice).toHaveBeenCalledExactlyOnceWith('error', "Couldn't download game.pgn")
   })
 
   it('reports and discards a download whose connection drops', async () => {
-    const item = start('persist:chess')
+    const item = start()
     item.emit('updated', {}, 'progressing')
     expect(mocks.showNotice).not.toHaveBeenCalled()
     item.emit('updated', {}, 'interrupted')

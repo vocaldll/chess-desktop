@@ -7,7 +7,11 @@ import SiteSwitcher from './SiteSwitcher.svelte'
 import { settings } from './settings.svelte'
 
 describe('SiteSwitcher', () => {
+  const showMenu = vi.fn()
+
   beforeEach(() => {
+    showMenu.mockClear()
+    window.api = { accounts: { showMenu } } as unknown as typeof window.api
     settings.current = { ...defaultSettings, zoom: { ...defaultSettings.zoom } }
     activeGame.playing = false
     activeGame.retainedSites = []
@@ -30,13 +34,28 @@ describe('SiteSwitcher', () => {
     expect(set).toHaveBeenCalledWith('activeSite', 'lichess')
   })
 
-  it('does not persist the already active site', async () => {
+  it('shows the accounts of the active site instead of selecting it again', async () => {
     const user = userEvent.setup()
     const set = vi.spyOn(settings, 'set').mockResolvedValue(undefined)
     render(SiteSwitcher)
 
     await user.click(screen.getByRole('button', { name: 'Chess.com' }))
 
+    expect(set).not.toHaveBeenCalled()
+    expect(showMenu).toHaveBeenCalledExactlyOnceWith('chesscom', 0, 0)
+  })
+
+  it('shows the accounts of the other site on right-click without switching to it', async () => {
+    const user = userEvent.setup()
+    const set = vi.spyOn(settings, 'set').mockResolvedValue(undefined)
+    render(SiteSwitcher)
+
+    await user.pointer({
+      keys: '[MouseRight]',
+      target: screen.getByRole('button', { name: 'Lichess' }),
+    })
+
+    expect(showMenu).toHaveBeenCalledExactlyOnceWith('lichess', 0, 0)
     expect(set).not.toHaveBeenCalled()
   })
 

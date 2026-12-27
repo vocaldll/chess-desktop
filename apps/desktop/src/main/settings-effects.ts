@@ -1,4 +1,5 @@
 import type { BrowserWindow } from 'electron'
+import { activePartition } from '../shared/accounts'
 import { canReviewOnLichess, type SettingKey, type Settings } from '../shared/settings'
 import { SITE_ORDER } from '../shared/sites'
 import { toZoomFactor } from '../shared/zoom'
@@ -9,12 +10,14 @@ import { cancelReviews } from './lichess-import'
 import { applyReviewOnLichess } from './lichess-review'
 import { applyNumberedArrows } from './numbered-arrows'
 import { applyPlayerAnonymity } from './player-anonymity'
-import { activateSite, getSiteWebContents } from './webview'
+import { prepareSiteSessions, stopWorkers } from './site-sessions'
+import { activateSite, getSiteWebContents, releaseReplacedAccounts } from './webview'
 
 export function applySetting(
   window: BrowserWindow | null,
   settings: Settings,
   key: SettingKey,
+  previous: Settings,
 ): void {
   const contents = getSiteWebContents()
 
@@ -59,6 +62,17 @@ export function applySetting(
       activateSite(window)
       applyPresenceSettings(settings)
       return
+    case 'accounts': {
+      const current = SITE_ORDER.map((site) => activePartition(settings.accounts, site))
+      const left = SITE_ORDER.map((site) => activePartition(previous.accounts, site)).filter(
+        (partition) => !current.includes(partition),
+      )
+      if (left.length) cancelReviews()
+      prepareSiteSessions(() => window)
+      releaseReplacedAccounts(window)
+      left.forEach(stopWorkers)
+      return
+    }
     case 'discordRpcEnabled':
     case 'discordActivity':
     case 'discordGameMode':

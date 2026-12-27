@@ -1,5 +1,4 @@
-import { type BrowserWindow, session } from 'electron'
-import { SITE_ORDER, SITES } from '../shared/sites'
+import type { BrowserWindow, Session } from 'electron'
 
 type ClientHints = Record<string, string>
 
@@ -13,7 +12,7 @@ const READ_CLIENT_HINTS = `(() => {
 })()`
 
 // Electron leaves these headers off page loads, although Chromium sends them with every other request.
-export function registerClientHints(getWindow: () => BrowserWindow | null): void {
+export function sendClientHints(siteSession: Session, getWindow: () => BrowserWindow | null): void {
   let hints: ClientHints | undefined
 
   const readHints = async (): Promise<ClientHints> => {
@@ -22,16 +21,12 @@ export function registerClientHints(getWindow: () => BrowserWindow | null): void
     return hints ?? {}
   }
 
-  for (const id of SITE_ORDER) {
-    session
-      .fromPartition(SITES[id].partition)
-      .webRequest.onBeforeSendHeaders(
-        { urls: ['https://*/*'], types: ['mainFrame', 'subFrame'] },
-        ({ requestHeaders }, callback) => {
-          readHints()
-            .catch(() => ({}))
-            .then((headers) => callback({ requestHeaders: { ...headers, ...requestHeaders } }))
-        },
-      )
-  }
+  siteSession.webRequest.onBeforeSendHeaders(
+    { urls: ['https://*/*'], types: ['mainFrame', 'subFrame'] },
+    ({ requestHeaders }, callback) => {
+      readHints()
+        .catch(() => ({}))
+        .then((headers) => callback({ requestHeaders: { ...headers, ...requestHeaders } }))
+    },
+  )
 }

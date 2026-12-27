@@ -1,4 +1,5 @@
 import { BrowserWindow, net, session } from 'electron'
+import { activePartition } from '../shared/accounts'
 import { readCurrentGamePgn } from '../shared/chesscom-export'
 import {
   chesscomGameKey,
@@ -8,6 +9,7 @@ import {
   lichessGameKey,
 } from '../shared/lichess-review'
 import { isSiteURL, SITES } from '../shared/sites'
+import { getSettings } from './store'
 
 const IMPORT_TIMEOUT = 20_000
 const ANALYSIS_TIMEOUT = 5_000
@@ -24,7 +26,7 @@ function exportWindow(): BrowserWindow {
   const window = new BrowserWindow({
     show: false,
     webPreferences: {
-      partition: SITES.chesscom.partition,
+      partition: activePartition(getSettings().accounts, 'chesscom'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -98,8 +100,10 @@ export async function importGameOnLichess(pgn: string): Promise<string> {
 }
 
 export async function requestLichessAnalysis(gameUrl: string): Promise<void> {
+  const partition = activePartition(getSettings().accounts, 'lichess')
+
   try {
-    await session.fromPartition(SITES.lichess.partition).fetch(`${gameUrl}/request-analysis`, {
+    await session.fromPartition(partition).fetch(`${gameUrl}/request-analysis`, {
       method: 'POST',
       credentials: 'include',
       redirect: 'error',

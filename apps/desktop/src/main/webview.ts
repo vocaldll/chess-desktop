@@ -1,5 +1,6 @@
 import { join } from 'node:path'
-import { app, type BrowserWindow, dialog, type WebContents } from 'electron'
+import { app, type BrowserWindow, dialog, session, type WebContents } from 'electron'
+import { activePartition } from '../shared/accounts'
 import { type GameAlert, IPC } from '../shared/ipc-channels'
 import {
   type CurrentGame,
@@ -430,9 +431,9 @@ export function hardenWebviewAttachment(host: WebContents): void {
     webPreferences.contextIsolation = true
 
     const partition = webPreferences.partition ?? params.partition
-    const { singleSite, activeSite } = getSettings()
-    const site = SITE_ORDER.find((id) => SITES[id].partition === partition) ?? activeSite
-    if (singleSite && site !== singleSite) {
+    const { singleSite, accounts } = getSettings()
+    const site = SITE_ORDER.find((id) => activePartition(accounts, id) === partition)
+    if (!site || (singleSite && site !== singleSite)) {
       event.preventDefault()
       return
     }
@@ -593,12 +594,28 @@ function configure(contents: WebContents, getWindow: () => BrowserWindow | null)
     const siteId = contentsSites.get(contents)
 
     if (siteId && siteContents.get(siteId) === contents) {
-      siteContents.delete(siteId)
-      stopTracking(getWindow, siteId)
-      stopTrackingPuzzles(siteId)
-      clearPresenceLocation(siteId)
+      releaseSite(getWindow, siteId)
     }
   })
+}
+
+function releaseSite(getWindow: GetWindow, siteId: SiteId): void {
+  siteContents.delete(siteId)
+  stopTracking(getWindow, siteId)
+  stopTrackingPuzzles(siteId)
+  clearPresenceLocation(siteId)
+}
+
+// The page of the account being left can outlive the switch for a moment.
+export function releaseReplacedAccounts(window: BrowserWindow | null): void {
+  const { accounts } = getSettings()
+
+  for (const siteId of SITE_ORDER) {
+    const contents = getSiteWebContents(siteId)
+    if (contents && contents.session !== session.fromPartition(activePartition(accounts, siteId))) {
+      releaseSite(() => window, siteId)
+    }
+  }
 }
 
 export function activateSite(window: BrowserWindow | null): void {

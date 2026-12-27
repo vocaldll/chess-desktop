@@ -1,5 +1,6 @@
 import { hookupIpc as hookupSentryIpc } from '@sentry/electron/preload-namespaced'
 import { contextBridge, ipcRenderer } from 'electron'
+import type { AccountChoice } from '../shared/accounts'
 import {
   type AppNotice,
   type AppUpdateCheckResult,
@@ -58,6 +59,12 @@ const api = {
     set: <K extends SettingKey>(key: K, value: Settings[K]): Promise<Settings> =>
       ipcRenderer.invoke(IPC.settings.set, key, value),
   },
+  accounts: {
+    showMenu: (site: SiteId, x: number, y: number): void =>
+      ipcRenderer.send(IPC.accounts.showMenu, site, x, y),
+    onChosen: (listener: (choice: AccountChoice) => void): Unsubscribe =>
+      subscribe(IPC.accounts.chosen, listener),
+  },
   audio: {
     setVolume: (percent: number): void => ipcRenderer.send(IPC.audio.setVolume, percent),
   },
@@ -71,7 +78,8 @@ const api = {
     gameBlockingSwitch: (site: SiteId): Promise<SiteId | null> =>
       ipcRenderer.invoke(IPC.webview.gameBlockingSwitch, site),
     isPlaying: (site: SiteId): Promise<boolean> => ipcRenderer.invoke(IPC.webview.isPlaying, site),
-    clearData: (site: SiteId): Promise<void> => ipcRenderer.invoke(IPC.webview.clearData, site),
+    clearData: (site: SiteId, accountId?: string): Promise<void> =>
+      ipcRenderer.invoke(IPC.webview.clearData, site, accountId),
     onSignInHelp: (listener: (provider: SignInProvider) => void): Unsubscribe =>
       subscribe(IPC.webview.signInHelp, listener),
     onOpenLink: (listener: (link: SiteLink) => void): Unsubscribe =>

@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   applyVolume: vi.fn(),
   getSiteWebContents: vi.fn(),
   getSettings: vi.fn(),
+  getRemovedPartitions: vi.fn(),
+  setRemovedPartitions: vi.fn(),
   clearData: vi.fn(),
   gameBlockingSwitch: vi.fn(),
   importGameOnLichess: vi.fn(),
@@ -30,6 +32,8 @@ vi.mock('../webview', () => ({
 }))
 vi.mock('../store', () => ({
   getSettings: mocks.getSettings,
+  getRemovedPartitions: mocks.getRemovedPartitions,
+  setRemovedPartitions: mocks.setRemovedPartitions,
 }))
 vi.mock('../lichess-import', () => ({
   importGameOnLichess: mocks.importGameOnLichess,
@@ -93,6 +97,36 @@ describe('supporting IPC services', () => {
     expect(mocks.clearData.mock.calls).toEqual([['persist:lichess']])
 
     await expect(clearData({}, 'example')).rejects.toThrow('Unknown site')
+    expect(mocks.clearData).toHaveBeenCalledOnce()
+  })
+
+  it('clears every account on a site, or removes only the chosen one', async () => {
+    const list = [
+      { id: 'main', name: 'Main' },
+      { id: 'alt', name: 'Alt' },
+    ]
+    mocks.getSettings.mockReturnValue({
+      ...defaultSettings,
+      accounts: { ...defaultSettings.accounts, chesscom: { active: 'main', list } },
+    })
+    mocks.clearData.mockResolvedValue(undefined)
+    registerWebviewIpc(mocks)
+    const clearData = registered(mocks.handle, IPC.webview.clearData)
+
+    await clearData({}, 'chesscom')
+    expect(mocks.clearData.mock.calls).toEqual([['persist:chess'], ['persist:chess-alt']])
+    expect(mocks.setRemovedPartitions).not.toHaveBeenCalled()
+
+    mocks.clearData.mockClear()
+    mocks.getRemovedPartitions.mockReturnValue(['persist:lichess-old'])
+    await clearData({}, 'chesscom', 'alt')
+    expect(mocks.clearData.mock.calls).toEqual([['persist:chess-alt']])
+    expect(mocks.setRemovedPartitions).toHaveBeenCalledExactlyOnceWith([
+      'persist:lichess-old',
+      'persist:chess-alt',
+    ])
+
+    await expect(clearData({}, 'lichess', 'alt')).rejects.toThrow('Unknown account')
     expect(mocks.clearData).toHaveBeenCalledOnce()
   })
 

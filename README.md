@@ -27,6 +27,7 @@ Free, open source, for Windows and Linux.
 ### Both sites in one app
 
 - **Instant switching**: both sites stay loaded, so you can move between them without losing your page
+- **Multiple accounts**: keep several accounts on each site, each with its own sign-in and data, and switch between them from the title bar
 - **Review on Lichess**: import a finished Chess.com game and start a free computer analysis in one click
 - **Separate volume and zoom**: each site remembers its own levels
 - **Single-site mode**: only play on one? Turn the other off in **Settings → Sites**
@@ -49,7 +50,7 @@ Free, open source, for Windows and Linux.
 ### Privacy
 
 - **No usage tracking**: crash reports are anonymous, and you can turn them off during setup or in Settings
-- **Isolated sites**: each site has its own cookies, and camera, microphone, and location access are blocked
+- **Isolated sites and accounts**: each one has its own cookies, and camera, microphone, and location access are blocked
 - **Automatic opt-outs**: cookie banners are rejected for you, and both sites are asked not to sell or share your data
 
 See the [privacy details](PRIVACY.md) for exactly what is and is not collected.

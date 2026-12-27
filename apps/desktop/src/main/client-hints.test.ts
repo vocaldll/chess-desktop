@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { sendClientHints } from './client-hints'
 
 type Headers = Record<string, string>
 type Listener = (
@@ -6,13 +7,8 @@ type Listener = (
   callback: (response: { requestHeaders: Headers }) => void,
 ) => void
 
-const onBeforeSendHeaders = vi.hoisted(() => vi.fn())
-
-vi.mock('electron', () => ({
-  session: { fromPartition: () => ({ webRequest: { onBeforeSendHeaders } }) },
-}))
-
-import { registerClientHints } from './client-hints'
+const onBeforeSendHeaders = vi.fn()
+const siteSession = { webRequest: { onBeforeSendHeaders } } as never
 
 function send(requestHeaders: Headers): Promise<Headers> {
   const listener = onBeforeSendHeaders.mock.calls[0][1] as Listener
@@ -42,7 +38,8 @@ describe('client hints', () => {
       },
     })
     // biome-ignore lint/security/noGlobalEval: runs the injected script as the window would.
-    registerClientHints(windowWith(async (code) => globalThis.eval(code)))
+    const getWindow = windowWith(async (code) => globalThis.eval(code))
+    sendClientHints(siteSession, getWindow)
 
     expect(await send({ Accept: 'text/html' })).toEqual({
       Accept: 'text/html',
@@ -54,7 +51,10 @@ describe('client hints', () => {
   })
 
   it('still loads the page when the hints cannot be read', async () => {
-    registerClientHints(windowWith(() => Promise.reject(new Error('frame destroyed'))))
+    sendClientHints(
+      siteSession,
+      windowWith(() => Promise.reject(new Error('frame destroyed'))),
+    )
 
     expect(await send({ Accept: 'text/html' })).toEqual({ Accept: 'text/html' })
   })

@@ -20,11 +20,12 @@ export function registerSettingsIpc(ipc: RendererIpc, getWindow: () => BrowserWi
       throw new Error(`Invalid value for setting: ${key}`)
     }
 
+    const previous = getSettings()
     const settings = setSetting(key, value as never)
     if (key === 'anonymousErrorReporting') {
       setErrorReportingEnabled(settings.anonymousErrorReporting)
     }
-    applySetting(getWindow(), settings, key)
+    applySetting(getWindow(), settings, key, previous)
     return settings
   })
 }
