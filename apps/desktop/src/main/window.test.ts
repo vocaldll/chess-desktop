@@ -161,6 +161,9 @@ describe('main window', () => {
         y: 50,
       }),
     )
+    expect(window.maximize).not.toHaveBeenCalled()
+
+    window.handlers.get('ready-to-show')?.()
     expect(window.maximize).toHaveBeenCalledOnce()
   })
 
