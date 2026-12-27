@@ -71,4 +71,27 @@ describe('error event privacy', () => {
     expect(event?.contexts?.electron).not.toHaveProperty('crashed_url')
     expect(event?.contexts?.electron?.diagnostics).not.toHaveProperty('source_url')
   })
+
+  it.each([
+    [
+      String.raw`EPERM: not permitted, rename 'C:\Users\O'Brien\Chess Desktop\a.tmp' -> 'C:\Users\O'Brien\a'`,
+      "EPERM: not permitted, rename '[redacted-path]' -> '[redacted-path]'",
+    ],
+    [String.raw`Cannot find module C:\Users\Jane Doe\x.js`, 'Cannot find module [redacted-path]'],
+    ['Failed at C:/Users/jane/x.js:10:5', 'Failed at [redacted-path]:10:5'],
+    [String.raw`Cannot read \\server\jane\state.json`, 'Cannot read [redacted-path]'],
+    ["open '/home/jane/Chess Desktop/state.json'", "open '[redacted-path]'"],
+    ['/home/jane/state.json: Permission denied', '[redacted-path]: Permission denied'],
+    ['at load (/home/jane/x.js:1:2)', 'at load ([redacted-path]:1:2)'],
+  ])('removes local paths from %j', (message, expected) => {
+    expect(sanitizeErrorEvent({ message })?.message).toBe(expected)
+  })
+
+  it.each([
+    'Unexpected token / in JSON at 10:30',
+    'I/O error in application/json near </div>',
+    'Failed to load app:///main/index.js',
+  ])('keeps %j', (message) => {
+    expect(sanitizeErrorEvent({ message })?.message).toBe(message)
+  })
 })

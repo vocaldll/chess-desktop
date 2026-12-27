@@ -2,9 +2,13 @@ import type { Event } from '@sentry/electron/main'
 
 const GUEST_ORIGINS = new Set(['https://www.chess.com', 'https://chess.com', 'https://lichess.org'])
 const URL_PATTERN = /(?:https?|file):\/\/[^\s"'<>)}\]]+/gi
+// Names in a path can contain spaces, so it only ends at a character that no Windows path allows, or
+// at the quote or colon that error messages put after it.
+const LOCAL_PATH_PATTERN =
+  /(?:\b[a-z]:[\\/]|\\\\(?=\w)|(?<![\w/\\.~<*)\]-])\/(?=[^\s/]))(?:[^"<>|\r\n:']|:(?=[\\/])|'(?=\w))*/gi
 
-function redactUrls(value: string): string {
-  return value.replace(URL_PATTERN, (match) => {
+function redactLocations(value: string): string {
+  const withoutUrls = value.replace(URL_PATTERN, (match) => {
     if (match.toLowerCase().startsWith('file:')) {
       return 'file:///[redacted]'
     }
@@ -15,11 +19,12 @@ function redactUrls(value: string): string {
       return '[redacted-url]'
     }
   })
+  return withoutUrls.replace(LOCAL_PATH_PATTERN, '[redacted-path]')
 }
 
 function sanitizeContextValue(value: unknown): unknown {
   if (typeof value === 'string') {
-    return redactUrls(value)
+    return redactLocations(value)
   }
 
   if (Array.isArray(value)) {
@@ -65,13 +70,13 @@ export function sanitizeErrorEvent<T extends Event>(event: T): T | null {
   delete event.transaction
 
   if (event.message) {
-    event.message = redactUrls(event.message)
+    event.message = redactLocations(event.message)
   }
 
   if (event.exception?.values) {
     event.exception.values = event.exception.values.map((exception) => ({
       ...exception,
-      value: exception.value ? redactUrls(exception.value) : exception.value,
+      value: exception.value ? redactLocations(exception.value) : exception.value,
     }))
   }
 
@@ -79,7 +84,7 @@ export function sanitizeErrorEvent<T extends Event>(event: T): T | null {
     event.tags = Object.fromEntries(
       Object.entries(event.tags).map(([key, value]) => [
         key,
-        typeof value === 'string' ? redactUrls(value) : value,
+        typeof value === 'string' ? redactLocations(value) : value,
       ]),
     )
   }
