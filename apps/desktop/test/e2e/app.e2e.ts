@@ -404,4 +404,34 @@ describe('Chess Desktop', () => {
     await expect(lichess).toHaveAttribute('aria-pressed', 'true')
     await expect(lichessPage).toHaveAttribute('src', 'https://lichess.org/training')
   })
+
+  it('opens other websites in the browser only after a click', async () => {
+    await browser.waitUntil(() =>
+      browser.electron.execute((electron) =>
+        electron.webContents
+          .getAllWebContents()
+          .some((contents) => contents.getURL().startsWith('https://lichess.org/')),
+      ),
+    )
+    const opened = await browser.electron.execute(async (electron) => {
+      const urls: string[] = []
+      electron.shell.openExternal = async (url) => {
+        urls.push(url)
+      }
+      const page = electron.webContents
+        .getAllWebContents()
+        .find((contents) => contents.getURL().startsWith('https://lichess.org/'))
+      if (!page) throw new Error('Missing Lichess page')
+      const open = (url: string) =>
+        page.mainFrame.executeJavaScript(`void window.open(${JSON.stringify(url)})`)
+
+      await open('https://example.com/unprompted')
+      page.sendInputEvent({ type: 'mouseDown', x: 1, y: 1, button: 'left', clickCount: 1 })
+      page.sendInputEvent({ type: 'mouseUp', x: 1, y: 1, button: 'left', clickCount: 1 })
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      await open('https://example.com/clicked')
+      return urls
+    })
+    expect(opened).toEqual(['https://example.com/clicked'])
+  })
 })
