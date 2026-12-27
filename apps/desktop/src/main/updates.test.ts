@@ -299,8 +299,45 @@ describe('automatic updates', () => {
 
     download()
     download()
-    expect(mocks.downloadUpdate).toHaveBeenCalledOnce()
     expect(info()).toMatchObject({ pendingUpdate: { status: 'downloading', version: '1.5.0' } })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(mocks.downloadUpdate).toHaveBeenCalledOnce()
+  })
+
+  it('downloads the newest version when the offer is outdated', async () => {
+    await start(true)
+    const info = registration(mocks.ipcHandle, IPC.updates.info)
+    const release = (version: string) => ({ isUpdateAvailable: true, updateInfo: { version } })
+    mocks.checkForUpdates.mockResolvedValue(release('1.5.0'))
+    await registration(mocks.ipcHandle, IPC.updates.check)()
+
+    mocks.checkForUpdates.mockResolvedValue(release('1.6.0'))
+    mocks.downloadUpdate.mockImplementation(async () => {
+      expect(mocks.checkForUpdates).toHaveBeenCalledTimes(2)
+      return []
+    })
+    registration(mocks.ipcOn, IPC.updates.download)()
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(mocks.downloadUpdate).toHaveBeenCalledOnce()
+    expect(info()).toMatchObject({ pendingUpdate: { status: 'downloading', version: '1.6.0' } })
+  })
+
+  it('does not download an offered version that was withdrawn', async () => {
+    const { send } = await start(true)
+    mocks.checkForUpdates.mockResolvedValueOnce({
+      isUpdateAvailable: true,
+      updateInfo: { version: '1.5.0' },
+    })
+    await registration(mocks.ipcHandle, IPC.updates.check)()
+
+    mocks.checkForUpdates.mockResolvedValue({ isUpdateAvailable: false })
+    registration(mocks.ipcOn, IPC.updates.download)()
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(mocks.downloadUpdate).not.toHaveBeenCalled()
+    expect(send).toHaveBeenCalledWith(IPC.updates.failed)
+    expect(registration(mocks.ipcHandle, IPC.updates.info)()).toMatchObject({ pendingUpdate: null })
   })
 
   it.each([true, false])(
@@ -339,8 +376,9 @@ describe('automatic updates', () => {
     registration(mocks.ipcOn, IPC.updates.download)()
     await vi.advanceTimersByTimeAsync(0)
     expect(send).toHaveBeenCalledWith(IPC.updates.failed)
+    mocks.checkForUpdates.mockClear()
     await check()
-    expect(mocks.checkForUpdates).toHaveBeenCalledTimes(2)
+    expect(mocks.checkForUpdates).toHaveBeenCalledOnce()
   })
 
   it('reports background updater failures', async () => {

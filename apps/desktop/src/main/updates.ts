@@ -57,6 +57,14 @@ async function checkForUpdates(): Promise<AppUpdateCheckResult> {
   }
 }
 
+// The offer can be days old, and the updater downloads the version found by its last check.
+async function downloadLatest(): Promise<void> {
+  const result = await autoUpdater.checkForUpdates()
+  if (!result?.isUpdateAvailable) throw new Error('The update is no longer available')
+  pendingUpdate = { status: 'downloading', version: result.updateInfo.version }
+  await autoUpdater.downloadUpdate()
+}
+
 async function releaseNotes(_event: unknown, reopen: unknown): Promise<ReleaseNotes | null> {
   const version = app.getVersion()
   if (app.isPackaged && reopen !== true) {
@@ -118,7 +126,7 @@ export function startAutoUpdates(getWindow: () => BrowserWindow | null): void {
   ipc.on(IPC.updates.download, () => {
     if (pendingUpdate?.status !== 'available' || downloadedVersion) return
     pendingUpdate = { status: 'downloading', version: pendingUpdate.version }
-    void autoUpdater.downloadUpdate().catch(() => {
+    void downloadLatest().catch(() => {
       if (pendingUpdate?.status !== 'downloading') return
       pendingUpdate = null
       getWindow()?.webContents.send(IPC.updates.failed)
