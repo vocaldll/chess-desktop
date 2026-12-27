@@ -12,6 +12,7 @@ import {
   sharesOwnRating,
 } from '../shared/presence'
 import { canReviewOnLichess } from '../shared/settings'
+import type { ShortcutCommand } from '../shared/shortcuts'
 import {
   isSiteURL,
   SITE_ORDER,
@@ -587,6 +588,13 @@ function configure(contents: WebContents, getWindow: () => BrowserWindow | null)
   contents.on('did-stop-loading', () => {
     if (isCurrentSiteContents(contents)) {
       getWindow()?.webContents.send(IPC.webview.loadStop)
+    }
+  })
+
+  contents.on('zoom-changed', (_event, direction) => {
+    if (isCurrentSiteContents(contents)) {
+      const command: ShortcutCommand = direction === 'in' ? 'zoom-in' : 'zoom-out'
+      getWindow()?.webContents.send(IPC.shortcuts.triggered, command)
     }
   })
 
