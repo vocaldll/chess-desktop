@@ -29,7 +29,13 @@
     code?: string
   }
 
-  let { siteId, active }: { siteId: SiteId; active: boolean } = $props()
+  interface Props {
+    siteId: SiteId
+    partition: string
+    active: boolean
+  }
+
+  let { siteId, partition, active }: Props = $props()
   let ready = false
   let element = $state<HTMLElement | null>(null)
   let problem = $state<Problem | null>(null)
@@ -174,7 +180,7 @@
   bind:this={element}
   class="frame {active && !problem ? 'active' : ''}"
   src={openingUrl}
-  partition={site.partition}
+  {partition}
   allowpopups
 ></webview>
 

@@ -96,6 +96,30 @@ describe('supporting IPC services', () => {
     expect(mocks.clearData).toHaveBeenCalledOnce()
   })
 
+  it('clears every account on a site, or only the chosen one', async () => {
+    const list = [
+      { id: 'main', name: 'Main' },
+      { id: 'alt', name: 'Alt' },
+    ]
+    mocks.getSettings.mockReturnValue({
+      ...defaultSettings,
+      accounts: { ...defaultSettings.accounts, chesscom: { active: 'main', list } },
+    })
+    mocks.clearData.mockResolvedValue(undefined)
+    registerWebviewIpc(mocks)
+    const clearData = registered(mocks.handle, IPC.webview.clearData)
+
+    await clearData({}, 'chesscom')
+    expect(mocks.clearData.mock.calls).toEqual([['persist:chess'], ['persist:chess-alt']])
+
+    mocks.clearData.mockClear()
+    await clearData({}, 'chesscom', 'alt')
+    expect(mocks.clearData.mock.calls).toEqual([['persist:chess-alt']])
+
+    await expect(clearData({}, 'lichess', 'alt')).rejects.toThrow('Unknown account')
+    expect(mocks.clearData).toHaveBeenCalledOnce()
+  })
+
   it('checks for a blocking game only on known sites', async () => {
     mocks.gameBlockingSwitch.mockResolvedValue('lichess')
     registerWebviewIpc(mocks)

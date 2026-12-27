@@ -86,6 +86,16 @@ describe('settings coercion', () => {
     const source = {
       activeSite: 'lichess',
       singleSite: 'lichess',
+      accounts: {
+        chesscom: {
+          active: 'alt',
+          list: [
+            { id: 'main', name: 'Main' },
+            { id: 'alt', name: 'Alt' },
+          ],
+        },
+        lichess: { active: 'main', list: [{ id: 'main', name: 'Main' }] },
+      },
       soundMuted: true,
       volume: { chesscom: 42, lichess: 70 },
       alwaysOnTop: true,

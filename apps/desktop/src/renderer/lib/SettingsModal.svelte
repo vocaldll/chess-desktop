@@ -12,6 +12,7 @@
   import ShieldCheck from '@lucide/svelte/icons/shield-check'
   import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal'
   import Trash2 from '@lucide/svelte/icons/trash-2'
+  import Users from '@lucide/svelte/icons/users'
   import Volume2 from '@lucide/svelte/icons/volume-2'
   import VolumeX from '@lucide/svelte/icons/volume-x'
   import X from '@lucide/svelte/icons/x'
@@ -21,6 +22,7 @@
   import { resolveShortcutChords, SHORTCUTS } from '$shared/shortcuts'
   import { SITE_ORDER, SITES, type SiteId } from '$shared/sites'
   import icon from '../../../resources/icon.png'
+  import AccountSettings from './AccountSettings.svelte'
   import { browser } from './browser.svelte'
   import ConfirmationDialog from './ConfirmationDialog.svelte'
   import DiscordPreview from './DiscordPreview.svelte'
@@ -50,6 +52,7 @@
   const categories = [
     { name: 'General', icon: SlidersHorizontal },
     { name: 'Sites', icon: Globe },
+    { name: 'Accounts', icon: Users },
     { name: 'Gameplay', icon: ChessKnight },
     { name: 'Integrations', icon: Blocks },
     { name: 'Performance', icon: Gauge },
@@ -72,6 +75,11 @@
   function matches(...fields: string[]): boolean {
     const text = fields.join(' ').toLowerCase()
     return terms.every((term) => text.includes(term))
+  }
+
+  export function showCategory(name: Category): void {
+    query = ''
+    selected = categories.findIndex((item) => item.name === name)
   }
 
   function clearSearch(): void {
@@ -183,6 +191,7 @@
   let siteToClear = $state<SiteId>('chesscom')
   let playingOnSite = $state(false)
   const siteName = $derived(SITES[siteToClear].name)
+  const accountsToClear = $derived(settings.current.accounts[siteToClear].list.length)
 
   async function askToClear(site: SiteId): Promise<void> {
     playingOnSite = await window.api.webview.isPlaying(site)
@@ -294,6 +303,17 @@
           requiresBothSites: true
         }
       ]
+    },
+    {
+      category: 'Accounts',
+      items: [
+        {
+          label: 'Accounts',
+          description: 'Add, rename, remove or switch',
+          content: accountList
+        }
+      ],
+      note: 'Click the current site’s icon in the title bar to switch accounts. Accounts don’t share sign-ins or site data, but a site can still see that they use the same device and internet connection.'
     },
     {
       category: 'Gameplay',
@@ -409,7 +429,7 @@
       category: 'Privacy',
       title: 'Clear site data',
       items: sites,
-      note: 'This signs you out on this device. Your account and game history stay on the site.'
+      note: 'This signs you out of all accounts on the site on this device. Your accounts and game history stay on the site.'
     },
     {
       category: 'Keyboard shortcuts',
@@ -549,6 +569,10 @@
       />
     </div>
   </div>
+{/snippet}
+
+{#snippet accountList(_label: string)}
+  <AccountSettings />
 {/snippet}
 
 {#snippet version(label: string)}
@@ -739,7 +763,7 @@
     title={`Clear ${siteName} data?`}
     description={playingOnSite
       ? `This signs you out in the middle of your game. The clock won’t stop, so you could lose on time. Everything ${siteName} saved in this app will be deleted.`
-      : `You’ll be signed out, and everything ${siteName} saved in this app will be deleted. Your account and games aren’t affected.`}
+      : `You’ll be signed out${accountsToClear > 1 ? ` of all ${accountsToClear} accounts` : ''}, and everything ${siteName} saved in this app will be deleted. Your account and games aren’t affected.`}
     confirmLabel="Clear data"
     cancelLabel="Cancel"
     emphasizeCancel={playingOnSite}

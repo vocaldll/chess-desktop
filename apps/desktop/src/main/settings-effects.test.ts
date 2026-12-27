@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   applyPresenceSettings: vi.fn(),
   activateSite: vi.fn(),
   getSiteWebContents: vi.fn(),
+  prepareSiteSessions: vi.fn(),
+  releaseReplacedAccounts: vi.fn(),
 }))
 
 vi.mock('./audio', () => ({ applyVolume: mocks.applyVolume }))
@@ -18,9 +20,11 @@ vi.mock('./discord', () => ({ applyPresenceSettings: mocks.applyPresenceSettings
 vi.mock('./player-anonymity', () => ({ applyPlayerAnonymity: mocks.applyPlayerAnonymity }))
 vi.mock('./numbered-arrows', () => ({ applyNumberedArrows: mocks.applyNumberedArrows }))
 vi.mock('./lichess-review', () => ({ applyReviewOnLichess: mocks.applyReviewOnLichess }))
+vi.mock('./site-sessions', () => ({ prepareSiteSessions: mocks.prepareSiteSessions }))
 vi.mock('./webview', () => ({
   activateSite: mocks.activateSite,
   getSiteWebContents: mocks.getSiteWebContents,
+  releaseReplacedAccounts: mocks.releaseReplacedAccounts,
 }))
 
 import { applySetting } from './settings-effects'
@@ -66,6 +70,14 @@ describe('applySetting', () => {
     applySetting(null, defaultSettings, key)
 
     expect(mocks.applyPresenceSettings).toHaveBeenCalledExactlyOnceWith(defaultSettings)
+  })
+
+  it('prepares the new account before letting go of the old one', () => {
+    applySetting(null, defaultSettings, 'accounts')
+
+    expect(mocks.prepareSiteSessions).toHaveBeenCalledOnce()
+    expect(mocks.releaseReplacedAccounts).toHaveBeenCalledOnce()
+    expect(mocks.prepareSiteSessions).toHaveBeenCalledBefore(mocks.releaseReplacedAccounts)
   })
 
   it('applies always on top to the window and zoom to the active site', () => {

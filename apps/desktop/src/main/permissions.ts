@@ -1,5 +1,5 @@
-import { session } from 'electron'
-import { isSiteURL, SITE_ORDER, SITES, type SiteId } from '../shared/sites'
+import type { Session } from 'electron'
+import { isSiteURL, type SiteId } from '../shared/sites'
 
 const ALLOWED_PERMISSIONS = new Set(['clipboard-sanitized-write', 'fullscreen'])
 
@@ -21,21 +21,17 @@ export function isPermissionAllowed(
   return ALLOWED_PERMISSIONS.has(permission)
 }
 
-export function registerPermissions(): void {
-  for (const id of SITE_ORDER) {
-    const siteSession = session.fromPartition(SITES[id].partition)
+export function restrictPermissions(siteSession: Session, id: SiteId): void {
+  siteSession.setPermissionRequestHandler((_contents, permission, callback, details) => {
+    callback(isPermissionAllowed(id, permission, details.requestingUrl, details.isMainFrame))
+  })
 
-    siteSession.setPermissionRequestHandler((_contents, permission, callback, details) => {
-      callback(isPermissionAllowed(id, permission, details.requestingUrl, details.isMainFrame))
-    })
-
-    siteSession.setPermissionCheckHandler((_contents, permission, requestingOrigin, details) =>
-      isPermissionAllowed(
-        id,
-        permission,
-        details.requestingUrl ?? requestingOrigin,
-        details.isMainFrame,
-      ),
-    )
-  }
+  siteSession.setPermissionCheckHandler((_contents, permission, requestingOrigin, details) =>
+    isPermissionAllowed(
+      id,
+      permission,
+      details.requestingUrl ?? requestingOrigin,
+      details.isMainFrame,
+    ),
+  )
 }

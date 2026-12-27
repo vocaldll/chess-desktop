@@ -5,6 +5,12 @@ privacy policies apply when you use those services.
 
 Chess Desktop sends both sites the [Global Privacy Control](https://globalprivacycontrol.org) signal, which asks them not to sell or share your personal data.
 
+## Accounts
+
+You can add several accounts for each site. Each one has its own cookies, sign-in, and site data, and only one account per site is open at a time. The labels you give them are saved on your device and never sent anywhere. Removing an account deletes its site data from the app.
+
+This keeps accounts apart inside the app, but Chess.com and Lichess can still see that they use the same internet connection and device. Your settings, including Discord Rich Presence, apply to every account.
+
 ## Updates
 
 Chess Desktop contacts GitHub shortly after it starts and about once an hour while it is open to check for new versions. It also downloads updates from GitHub, and loads the release notes for **What's New** after an update. As with any download, GitHub can see your IP address. Your chess accounts and games are never included.

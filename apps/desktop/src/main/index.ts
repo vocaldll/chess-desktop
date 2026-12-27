@@ -1,14 +1,12 @@
 import { app, BrowserWindow, Menu } from 'electron'
-import { registerClientHints } from './client-hints'
 import { registerContextMenus } from './context-menu'
 import { applyPresenceSettings, shutdownPresence } from './discord'
-import { registerDownloads } from './downloads'
 import { initializeErrorReporting } from './error-reporting'
 import { registerIpc } from './ipc'
 import { shutdownKeepAwake } from './keep-awake'
 import { registerNotices } from './notices'
-import { registerPermissions } from './permissions'
 import { registerShortcuts } from './shortcuts'
+import { prepareSiteSessions } from './site-sessions'
 import { flushState, getSettings } from './store'
 import { startAutoUpdates } from './updates'
 import {
@@ -72,9 +70,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null)
-    registerPermissions()
-    registerClientHints(getWindow)
-    registerDownloads()
+    prepareSiteSessions(getWindow)
     createWindow()
     startAutoUpdates(getWindow)
 

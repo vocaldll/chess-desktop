@@ -123,6 +123,7 @@ describe('Chess Desktop', () => {
     for (const name of [
       'General',
       'Sites',
+      'Accounts',
       'Gameplay',
       'Integrations',
       'Performance',

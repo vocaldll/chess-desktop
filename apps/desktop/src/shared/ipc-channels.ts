@@ -19,6 +19,10 @@ export const IPC = {
     startupAcceleration: 'settings:startup-acceleration',
     set: 'settings:set',
   },
+  accounts: {
+    showMenu: 'accounts:show-menu',
+    chosen: 'accounts:chosen',
+  },
   audio: {
     setVolume: 'audio:set-volume',
   },

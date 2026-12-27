@@ -39,6 +39,7 @@ describe('preload API', () => {
     expect(exposedName).toBe('api')
     expect(api).toBeDefined()
     expect(Object.keys(api).sort()).toEqual([
+      'accounts',
       'activeGame',
       'audio',
       'downloads',

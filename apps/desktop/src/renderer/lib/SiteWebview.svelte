@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { activePartition } from '$shared/accounts'
   import { canReviewOnLichess } from '$shared/settings'
   import { activeGame } from './active-game.svelte'
   import { browser } from './browser.svelte'
@@ -50,8 +51,12 @@
 </script>
 
 <div class="content" hidden={onboarding.pickingSite} inert={overlays.open}>
-  {#each mountedSites as siteId (siteId)}
-    <SiteFrame {siteId} active={siteId === activeSite} />
+  {#each mountedSites as siteId (activePartition(settings.current.accounts, siteId))}
+    <SiteFrame
+      {siteId}
+      partition={activePartition(settings.current.accounts, siteId)}
+      active={siteId === activeSite}
+    />
   {/each}
 
   <FindBar />

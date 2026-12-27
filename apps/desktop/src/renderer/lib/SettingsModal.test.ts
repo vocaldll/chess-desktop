@@ -78,7 +78,7 @@ it('navigates categories with the keyboard and keeps focus inside Settings', asy
   expect(screen.queryByText('Simulate update')).not.toBeInTheDocument()
   await user.keyboard('{ArrowUp}')
   expect(tab('Keyboard shortcuts')).toHaveFocus()
-  await user.keyboard('{Home}{ArrowDown}{ArrowDown}')
+  await user.keyboard('{Home}{ArrowDown}{ArrowDown}{ArrowDown}')
   expect(tab('Gameplay')).toHaveFocus()
   await user.keyboard('{Escape}')
   expect(onClose).toHaveBeenCalledOnce()
@@ -356,6 +356,27 @@ it('keeps shortcut messages with the keyboard shortcuts', async () => {
   await user.click(screen.getByRole('checkbox', { name: 'Shortcut messages' }))
 
   expect(set).toHaveBeenCalledWith('shortcutMessages', false)
+})
+
+it('says how many accounts clearing a site signs out', async () => {
+  const user = userEvent.setup()
+  const list = [
+    { id: 'main', name: 'Main' },
+    { id: 'alt', name: 'Alt' },
+  ]
+  settings.current = {
+    ...defaultSettings,
+    accounts: { ...defaultSettings.accounts, chesscom: { active: 'main', list } },
+  }
+  stubApi({ webview: { isPlaying: vi.fn().mockResolvedValue(false) } })
+  const { container } = render(SettingsModal, { open: true, onClose: vi.fn() })
+  await user.click(tab('Privacy'))
+  stubDialog(container, 'clear-site-data-title')
+
+  await user.click(screen.getByRole('button', { name: 'Clear Chess.com data' }))
+  const prompt = screen.getByRole('dialog', { name: 'Clear Chess.com data?' })
+  expect(prompt).toHaveTextContent('signed out of all 2 accounts')
+  await user.click(within(prompt).getByRole('button', { name: 'Cancel' }))
 })
 
 it.each([

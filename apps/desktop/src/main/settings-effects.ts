@@ -9,7 +9,8 @@ import { cancelReviews } from './lichess-import'
 import { applyReviewOnLichess } from './lichess-review'
 import { applyNumberedArrows } from './numbered-arrows'
 import { applyPlayerAnonymity } from './player-anonymity'
-import { activateSite, getSiteWebContents } from './webview'
+import { prepareSiteSessions } from './site-sessions'
+import { activateSite, getSiteWebContents, releaseReplacedAccounts } from './webview'
 
 export function applySetting(
   window: BrowserWindow | null,
@@ -58,6 +59,10 @@ export function applySetting(
       if (settings.singleSite) cancelReviews()
       activateSite(window)
       applyPresenceSettings(settings)
+      return
+    case 'accounts':
+      prepareSiteSessions(() => window)
+      releaseReplacedAccounts(window)
       return
     case 'discordRpcEnabled':
     case 'discordActivity':

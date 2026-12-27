@@ -12,10 +12,18 @@
     lichess: LichessMark
   }
 
-  function select(id: SiteId): void {
-    if (settings.current.activeSite !== id) {
+  function select(event: MouseEvent, id: SiteId): void {
+    if (settings.current.activeSite === id) {
+      showAccounts(event, id)
+    } else {
       void activeGame.switchTo(id)
     }
+  }
+
+  function showAccounts(event: MouseEvent, id: SiteId): void {
+    event.preventDefault()
+    const { left, bottom } = (event.currentTarget as HTMLElement).getBoundingClientRect()
+    window.api.accounts.showMenu(id, Math.round(left), Math.round(bottom))
   }
 </script>
 
@@ -27,10 +35,11 @@
     <button
       type="button"
       class={['site', { active }]}
-      title={SITES[id].name}
+      title={active ? `${SITES[id].name} accounts` : SITES[id].name}
       aria-label={SITES[id].name}
       aria-pressed={active}
-      onclick={() => select(id)}
+      onclick={(event) => select(event, id)}
+      oncontextmenu={(event) => showAccounts(event, id)}
     >
       <Mark size={16} />
       {#if active && browser.isLoading}

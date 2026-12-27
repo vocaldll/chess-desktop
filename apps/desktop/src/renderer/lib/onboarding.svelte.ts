@@ -21,7 +21,7 @@ export const STEPS: readonly OnboardingStep[] = [
     id: 'switcher',
     anchor: 'switcher',
     title: 'Switch sites anytime',
-    body: 'Use the pawn and knight to switch between sites.',
+    body: 'Use the pawn and knight to switch between sites. Click the one you’re on to add or switch accounts.',
   },
   {
     id: 'address',

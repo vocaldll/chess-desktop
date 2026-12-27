@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { LICHESS_IMPORT_URL } from '../shared/lichess-review'
+import { defaultSettings } from '../shared/settings'
 
 const electron = vi.hoisted(() => {
   type Handler = (...args: unknown[]) => void
@@ -65,6 +66,9 @@ const electron = vi.hoisted(() => {
   return { BrowserWindow, importFetch: vi.fn(), siteFetch: vi.fn(), fromPartition: vi.fn() }
 })
 
+const getSettings = vi.hoisted(() => vi.fn())
+
+vi.mock('./store', () => ({ getSettings }))
 vi.mock('electron', () => ({
   BrowserWindow: electron.BrowserWindow,
   net: { fetch: electron.importFetch },
@@ -87,6 +91,10 @@ function latestWindow(): InstanceType<typeof electron.BrowserWindow> {
 }
 
 describe('Chess.com history export', () => {
+  beforeEach(() => {
+    getSettings.mockReturnValue(defaultSettings)
+  })
+
   const url = 'https://www.chess.com/game/live/123'
 
   it('exports the requested game in a muted window and closes it', async () => {
@@ -222,6 +230,7 @@ describe('Lichess analysis request', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     electron.fromPartition.mockReturnValue({ fetch: electron.siteFetch })
+    getSettings.mockReturnValue(defaultSettings)
   })
 
   it("asks for an analysis with the player's Lichess session", async () => {
@@ -239,6 +248,18 @@ describe('Lichess analysis request', () => {
       }),
     )
     expect(electron.importFetch).not.toHaveBeenCalled()
+  })
+
+  it('uses the current Lichess account', async () => {
+    const list = [{ id: 'alt', name: 'Alt' }]
+    getSettings.mockReturnValue({
+      ...defaultSettings,
+      accounts: { ...defaultSettings.accounts, lichess: { active: 'alt', list } },
+    })
+
+    await requestLichessAnalysis(gameUrl)
+
+    expect(electron.fromPartition).toHaveBeenCalledExactlyOnceWith('persist:lichess-alt')
   })
 
   it('still opens the game when the player is signed out', async () => {

@@ -1,5 +1,6 @@
 import type { WebContents } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { coerceSiteAccounts } from '../shared/accounts'
 import { SITES } from '../shared/sites'
 
 const mocks = vi.hoisted(() => ({
@@ -28,6 +29,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('electron', () => ({
   app: { on: mocks.appOn },
   dialog: { showMessageBoxSync: mocks.showMessageBoxSync },
+  session: { fromPartition: (partition: string) => partition },
   shell: { openExternal: mocks.openExternal },
 }))
 
@@ -81,6 +83,7 @@ class FakeContents {
     goForward: vi.fn(),
   }
   destroyed = false
+  session = SITES.chesscom.partition
   url = 'https://www.chess.com/home'
 
   getType(): string {
@@ -138,6 +141,7 @@ describe('webview event scoping', () => {
     mocks.openExternal.mockResolvedValue(undefined)
     mocks.getSettings.mockReturnValue({
       activeSite: 'chesscom',
+      accounts: coerceSiteAccounts(null),
       soundMuted: false,
       hideChat: false,
       hideOpponent: true,
@@ -348,7 +352,10 @@ describe('webview event scoping', () => {
     const host = new FakeContents()
     const webview = await import('./webview')
     webview.hardenWebviewAttachment(host as unknown as WebContents)
-    const preferences: Record<string, unknown> = { nodeIntegration: true }
+    const preferences: Record<string, unknown> = {
+      nodeIntegration: true,
+      partition: SITES.chesscom.partition,
+    }
     const params = { src: 'https://example.com/' }
 
     host.emit('will-attach-webview', {}, preferences, params)
@@ -370,6 +377,56 @@ describe('webview event scoping', () => {
     params.src = 'https://lichess.org/training'
     host.emit('will-attach-webview', {}, preferences, params)
     expect(params.src).toBe('https://lichess.org/training')
+  })
+
+  it("loads only each site's current account", async () => {
+    const list = [
+      { id: 'main', name: 'Main' },
+      { id: 'alt', name: 'Alt' },
+    ]
+    mocks.getSettings.mockReturnValue({
+      ...mocks.getSettings(),
+      accounts: { ...coerceSiteAccounts(null), chesscom: { active: 'alt', list } },
+    })
+    const host = new FakeContents()
+    const webview = await import('./webview')
+    webview.hardenWebviewAttachment(host as unknown as WebContents)
+    const blocked = (partition?: string) => {
+      const event = { preventDefault: vi.fn() }
+      host.emit('will-attach-webview', event, { partition }, { src: 'https://www.chess.com/' })
+      return event.preventDefault.mock.calls.length > 0
+    }
+
+    expect(blocked('persist:chess-alt')).toBe(false)
+    expect(blocked('persist:lichess')).toBe(false)
+    expect(blocked('persist:chess')).toBe(true)
+    expect(blocked('persist:chess-unknown')).toBe(true)
+    expect(blocked()).toBe(true)
+  })
+
+  it('stops following the page of an account as soon as it is replaced', async () => {
+    const contents = new FakeContents()
+    contents.url = 'https://www.chess.com/puzzles'
+    const { webview, window } = await configure(contents)
+    contents.emit('did-navigate', {}, contents.url)
+
+    webview.releaseReplacedAccounts(window as never)
+    expect(mocks.clearPresenceLocation).not.toHaveBeenCalled()
+
+    const settings = mocks.getSettings()
+    const chesscom = { active: 'alt', list: [{ id: 'alt', name: 'Alt' }] }
+    mocks.getSettings.mockReturnValue({
+      ...settings,
+      accounts: { ...settings.accounts, chesscom },
+    })
+    webview.releaseReplacedAccounts(window as never)
+
+    expect(mocks.clearPresenceLocation).toHaveBeenCalledExactlyOnceWith('chesscom')
+    expect(webview.getSiteWebContents('chesscom')).toBeNull()
+
+    mocks.updatePresenceLocation.mockClear()
+    contents.emit('did-navigate', {}, 'https://www.chess.com/play')
+    expect(mocks.updatePresenceLocation).not.toHaveBeenCalled()
   })
 
   it('keeps same-site popups internal and sends external URLs to the browser', async () => {
