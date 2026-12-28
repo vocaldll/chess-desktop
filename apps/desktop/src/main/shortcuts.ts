@@ -5,6 +5,7 @@ import {
   SHORTCUTS,
   type ShortcutAction,
   SINGLE_SITE_SHORTCUTS,
+  shortcutBindings,
   shortcutChordMatchesBinding,
 } from '../shared/shortcuts'
 import { isAppRenderer } from './ipc/renderer'
@@ -27,13 +28,16 @@ function matchCommand(input: Input): ShortcutAction | null {
   const { shortcutOverrides, singleSite } = getSettings()
   const shortcuts = singleSite ? SINGLE_SITE_SHORTCUTS : SHORTCUTS
 
-  const shortcut = shortcuts.find((candidate) =>
-    resolveShortcutChords(candidate, shortcutOverrides).some((chord) =>
-      shortcutChordMatchesBinding(chord, binding),
-    ),
-  )
+  for (const candidate of shortcutBindings(binding, input.code)) {
+    const shortcut = shortcuts.find((shortcut) =>
+      resolveShortcutChords(shortcut, shortcutOverrides).some((chord) =>
+        shortcutChordMatchesBinding(chord, candidate),
+      ),
+    )
+    if (shortcut) return shortcut.command
+  }
 
-  return shortcut?.command ?? null
+  return null
 }
 
 export function registerShortcuts(getWindow: () => BrowserWindow | null): void {

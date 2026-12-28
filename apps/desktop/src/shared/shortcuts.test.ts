@@ -10,6 +10,7 @@ import {
   resolveShortcutChords,
   SHORTCUTS,
   type ShortcutBinding,
+  shortcutBindings,
   shortcutChordMatchesBinding,
 } from './shortcuts'
 
@@ -113,6 +114,29 @@ describe('shortcut overrides', () => {
 
   it.each([null, [], 'invalid'])('coerces %j to an empty object', (value) => {
     expect(coerceShortcutOverrides(value)).toEqual({})
+  })
+})
+
+describe('keyboard layouts', () => {
+  it.each([
+    ['Russian', 'а', 'KeyF', 'f'],
+    ['Greek', 'λ', 'KeyL', 'l'],
+    ['French', '&', 'Digit1', '1'],
+    ['French', 'à', 'Digit0', '0'],
+  ])('also reads a %s %s as the key in its position', (_layout, key, code, expected) => {
+    expect(shortcutBindings(binding({ key }), code)).toEqual([
+      binding({ key }),
+      binding({ key: expected }),
+    ])
+  })
+
+  it.each([
+    ['a Latin letter in another position', binding({ key: 'n' }), 'KeyL'],
+    ['a digit', binding({ key: '1' }), 'Digit1'],
+    ['a symbol typed with Shift', binding({ key: '!', shift: true }), 'Digit1'],
+    ['a named key', binding({ key: 'ArrowLeft' }), 'ArrowLeft'],
+  ])('keeps %s as typed', (_label, typed, code) => {
+    expect(shortcutBindings(typed, code)).toEqual([typed])
   })
 })
 

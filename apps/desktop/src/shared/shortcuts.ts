@@ -245,6 +245,20 @@ export function shortcutChordMatchesBinding(
   )
 }
 
+// Some layouts type no Latin letters, or need Shift for digits. As in browsers, those keys also
+// count as the letter or digit in their position.
+export function shortcutBindings(binding: ShortcutBinding, code: string): ShortcutBinding[] {
+  const [, letter, digit] = /^(?:Key([A-Z])|Digit(\d))$/.exec(code) ?? []
+
+  if (letter && binding.key > '\x7f') {
+    return [binding, { ...binding, key: letter.toLowerCase() }]
+  }
+  if (digit && digit !== binding.key && !binding.shift) {
+    return [binding, { ...binding, key: digit }]
+  }
+  return [binding]
+}
+
 export const SHORTCUTS: readonly Shortcut[] = [
   {
     command: 'focus-address',
