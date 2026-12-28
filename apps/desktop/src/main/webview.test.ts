@@ -611,20 +611,6 @@ describe('webview event scoping', () => {
     expect(mocks.rejectCookieBanners).toHaveBeenCalledWith(contents)
   })
 
-  it('hides page content as soon as a new page opens', async () => {
-    const contents = new FakeContents()
-    await configure(contents)
-
-    contents.emit('did-navigate', {}, 'https://www.chess.com/game/123')
-    expect(mocks.applyChatVisibility).toHaveBeenCalledWith(contents, 'chesscom', false, true)
-    expect(mocks.applyPlayerAnonymity).toHaveBeenCalledWith(contents, 'chesscom', true, true, true)
-
-    contents.emit('dom-ready')
-    contents.emit('did-navigate-in-page', {}, 'https://www.chess.com/game/456', true)
-    expect(mocks.applyChatVisibility).toHaveBeenCalledOnce()
-    expect(mocks.applyPlayerAnonymity).toHaveBeenCalledOnce()
-  })
-
   it('handles mouse navigation commands through the active history', async () => {
     const webview = await import('./webview')
     const handlers = new Map<string, Handler>()
@@ -676,6 +662,20 @@ describe('webview event scoping', () => {
         expect.objectContaining({ message: 'Leave your game?' }),
       )
     })
+  })
+
+  it('hides page content as soon as a new page opens', async () => {
+    const contents = new FakeContents()
+    await configure(contents)
+
+    contents.emit('did-navigate', {}, 'https://www.chess.com/game/123')
+    expect(mocks.applyChatVisibility).toHaveBeenCalledWith(contents, 'chesscom', false, true)
+    expect(mocks.applyPlayerAnonymity).toHaveBeenCalledWith(contents, 'chesscom', true, true, true)
+
+    contents.emit('dom-ready')
+    contents.emit('did-navigate-in-page', {}, 'https://www.chess.com/game/456', true)
+    expect(mocks.applyChatVisibility).toHaveBeenCalledOnce()
+    expect(mocks.applyPlayerAnonymity).toHaveBeenCalledOnce()
   })
 
   it('publishes a probed playing role for active games', async () => {
