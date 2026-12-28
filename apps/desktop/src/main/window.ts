@@ -75,13 +75,11 @@ export function createMainWindow(): BrowserWindow {
   window.webContents.on('will-navigate', (event) => event.preventDefault())
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
-  if (wasMaximized) {
-    window.maximize()
-  }
-
   window.setAlwaysOnTop(getSettings().alwaysOnTop)
 
   window.once('ready-to-show', () => {
+    // Maximizing also shows the window, so it has to wait until there is something to show.
+    if (wasMaximized) window.maximize()
     window.show()
   })
 
