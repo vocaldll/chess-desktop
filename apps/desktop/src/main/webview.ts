@@ -41,6 +41,8 @@ import { getSettings } from './store'
 const ROLE_POLL_INTERVAL = 3_000
 const NON_PLAYER_CONFIRMATIONS = 2
 const UNKNOWN_ATTEMPTS = 3
+// Browsers let a page open windows for this long after a click or key press.
+const USER_INPUT_LIFETIME = 5_000
 
 const siteContents = new Map<SiteId, WebContents>()
 const contentsSites = new WeakMap<WebContents, SiteId>()
@@ -487,7 +489,22 @@ function configure(contents: WebContents, getWindow: () => BrowserWindow | null)
     return true
   }
 
+  let lastInput = -Infinity
+  const noteInput = (): void => {
+    lastInput = Date.now()
+  }
+  contents.on('before-mouse-event', (_event, { type }) => {
+    if (type === 'mouseDown' || type === 'mouseUp') noteInput()
+  })
+  contents.on('before-input-event', (_event, { type }) => {
+    if (type === 'keyDown') noteInput()
+  })
+  contents.on('input-event', (_event, { type }) => {
+    if (type === 'gestureTap') noteInput()
+  })
+
   async function openOffSite(url: string): Promise<void> {
+    const requested = Date.now() - lastInput < USER_INPUT_LIFETIME
     const siteUrl = url.replace(/^http:/i, 'https:')
     const target = siteIdFromURL(siteUrl)
     const window = getWindow()
@@ -505,7 +522,7 @@ function configure(contents: WebContents, getWindow: () => BrowserWindow | null)
         siteId: target,
         url: siteUrl,
       } satisfies SiteLink)
-    } else {
+    } else if (requested) {
       openExternalUrl(url)
     }
   }

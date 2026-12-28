@@ -112,6 +112,10 @@ class FakeContents {
   }
 }
 
+function click(contents: FakeContents): void {
+  contents.emit('before-mouse-event', {}, { type: 'mouseUp' })
+}
+
 async function configure(contents: FakeContents, send = vi.fn()) {
   const webview = await import('./webview')
   const window = {
@@ -437,14 +441,47 @@ describe('webview event scoping', () => {
     expect(openWindow({ url: 'https://www.chess.com/puzzles' })).toEqual({ action: 'deny' })
     expect(contents.loadURL).toHaveBeenCalledWith('https://www.chess.com/puzzles')
 
+    click(contents)
     expect(openWindow({ url: 'https://example.com/' })).toEqual({ action: 'deny' })
     expect(mocks.openExternal).toHaveBeenCalledWith('https://example.com/')
+  })
+
+  it.each([
+    ['a click', 'before-mouse-event', 'mouseUp'],
+    ['a key press', 'before-input-event', 'keyDown'],
+    ['a tap', 'input-event', 'gestureTap'],
+  ])('only lets a page open the browser shortly after %s', async (_label, event, type) => {
+    vi.useFakeTimers()
+    try {
+      const contents = new FakeContents()
+      await configure(contents)
+      const openWindow = contents.setWindowOpenHandler.mock.calls[0][0]
+      const tryToLeave = () => {
+        openWindow({ url: 'https://example.com/popup' })
+        contents.emit('will-navigate', { preventDefault: vi.fn() }, 'https://example.com/page')
+      }
+
+      contents.emit('before-mouse-event', {}, { type: 'mouseMove' })
+      tryToLeave()
+      expect(mocks.openExternal).not.toHaveBeenCalled()
+
+      contents.emit(event, {}, { type })
+      tryToLeave()
+      expect(mocks.openExternal).toHaveBeenCalledTimes(2)
+
+      vi.advanceTimersByTime(5_000)
+      tryToLeave()
+      expect(mocks.openExternal).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   describe('links to the other site', () => {
     const lichessLink = 'https://lichess.org/Ab12Cd34'
 
     function clickLink(contents: FakeContents, url: string): void {
+      click(contents)
       const openWindow = contents.setWindowOpenHandler.mock.calls[0][0]
       expect(openWindow({ url })).toEqual({ action: 'deny' })
     }
@@ -599,6 +636,7 @@ describe('webview event scoping', () => {
     await configure(contents)
     const event = { preventDefault: vi.fn() }
 
+    click(contents)
     contents.emit('will-navigate', event, 'https://example.com/')
     expect(event.preventDefault).toHaveBeenCalledOnce()
     expect(mocks.openExternal).toHaveBeenCalledWith('https://example.com/')
