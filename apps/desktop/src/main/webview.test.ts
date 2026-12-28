@@ -1071,4 +1071,17 @@ describe('webview event scoping', () => {
     expect(contents.loadURL).not.toHaveBeenCalled()
     expect(mocks.openExternal).not.toHaveBeenCalled()
   })
+
+  it('opens a clicked link that redirects to another website in the browser', async () => {
+    const contents = new FakeContents()
+    await configure(contents)
+    const redirect = (url: string, isMainFrame: boolean) =>
+      contents.emit('will-redirect', { url, isMainFrame, preventDefault: vi.fn() })
+
+    click(contents)
+    redirect('https://ads.example.com/', false)
+    redirect('https://www.twitch.tv/streamer', true)
+
+    expect(mocks.openExternal).toHaveBeenCalledExactlyOnceWith('https://www.twitch.tv/streamer')
+  })
 })

@@ -554,8 +554,11 @@ function configure(contents: WebContents, getWindow: () => BrowserWindow | null)
     }
 
     const siteId = siteIdForContents(contents)
-    if (!siteId || !isSiteURL(siteId, url) || interceptSignIn(url)) {
+    if (interceptSignIn(url)) {
       event.preventDefault()
+    } else if (!siteId || !isSiteURL(siteId, url)) {
+      event.preventDefault()
+      void openOffSite(url)
     }
   })
 
