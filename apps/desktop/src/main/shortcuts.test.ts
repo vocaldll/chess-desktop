@@ -104,6 +104,19 @@ describe('shortcut interception', () => {
     expect(send).toHaveBeenCalledWith(IPC.shortcuts.triggered, command)
   })
 
+  it.each([
+    ['а', 'KeyF', 'find'],
+    ['&', 'Digit1', 'switch-chesscom'],
+    // On a French keyboard, this key is also the 6.
+    ['-', 'Digit6', 'zoom-out'],
+  ])('routes Ctrl+%s on the %s key to %s', (key, code, command) => {
+    const { renderer, send } = setup()
+
+    renderer.emit('before-input-event', { preventDefault: vi.fn() }, input({ key, code }))
+
+    expect(send).toHaveBeenCalledExactlyOnceWith(IPC.shortcuts.triggered, command)
+  })
+
   it.each([{ type: 'keyUp' }, { isAutoRepeat: true }, { meta: true }, { key: 'x' }])(
     'ignores unsupported input %#',
     (overrides) => {

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/svelte'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { tick } from 'svelte'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -212,6 +212,24 @@ it('stops recording on Escape or when leaving the shortcuts tab', async () => {
   expect(setRecording).toHaveBeenLastCalledWith(false)
   await user.keyboard('{Escape}')
   expect(onClose).toHaveBeenCalledOnce()
+})
+
+it('records shortcuts typed on another keyboard layout by their position', async () => {
+  const user = userEvent.setup()
+  const set = vi.fn(async (key: string, value: unknown) => ({ ...defaultSettings, [key]: value }))
+  stubApi({ settings: { set } })
+  render(SettingsModal, { open: true, onClose: vi.fn() })
+  await user.click(tab('Keyboard shortcuts'))
+
+  await user.click(screen.getByRole('button', { name: 'Edit reload the page shortcut 1' }))
+  await fireEvent.keyDown(window, { key: 'а', code: 'KeyF', ctrlKey: true })
+  expect(screen.getByText('Not available')).toBeVisible()
+  expect(set).not.toHaveBeenCalled()
+
+  await fireEvent.keyDown(window, { key: 'л', code: 'KeyK', ctrlKey: true })
+  expect(set).toHaveBeenCalledExactlyOnceWith('shortcutOverrides', {
+    reload: { 0: { key: 'k', control: true, alt: false, shift: false } },
+  })
 })
 
 it.each(['Later', 'Restart now'])('saves acceleration before choosing %s', async (choice) => {

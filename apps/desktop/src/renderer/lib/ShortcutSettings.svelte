@@ -7,6 +7,7 @@
     type ShortcutAction,
     type ShortcutBinding,
     SINGLE_SITE_SHORTCUTS,
+    shortcutBindings,
     shortcutChordMatchesBinding
   } from '$shared/shortcuts'
   import Key from './Key.svelte'
@@ -149,14 +150,14 @@
       return
     }
 
-    const conflict = findConflict(editing.command, editing.index, binding)
-    if (conflict) {
+    const bindings = shortcutBindings(binding, event.code)
+    if (bindings.some((candidate) => findConflict(editing.command, editing.index, candidate))) {
       recordingError = 'Not available'
       return
     }
 
     stopEditing()
-    await setShortcutOverride(editing.command, editing.index, binding)
+    await setShortcutOverride(editing.command, editing.index, bindings.at(-1) ?? binding)
   }
 
   function onKeydown(event: KeyboardEvent): void {
