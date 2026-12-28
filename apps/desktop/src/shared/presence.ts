@@ -6,6 +6,7 @@ export type GameRole = 'unknown' | 'playing' | 'spectating' | 'finished' | 'abor
 export interface GameInfo {
   mode: string | null
   correspondence: boolean
+  untimed: boolean
   ownRating: string | null
   opponent: string | null
   opponentRating: string | null

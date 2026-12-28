@@ -199,12 +199,15 @@ describe('webview event scoping', () => {
     expect(await webview.canUnloadSite('chesscom')).toBe(true)
   })
 
-  it('lets the player leave a correspondence game', async () => {
+  it.each([
+    ['correspondence', { correspondence: true, untimed: false }],
+    ['untimed', { correspondence: false, untimed: true }],
+  ])('lets the player leave a game that is %s', async (_kind, info) => {
     mocks.getSettings.mockReturnValue({ ...mocks.getSettings(), keepSitesLoaded: false })
     const contents = new FakeContents()
     contents.url = 'https://www.chess.com/game/daily/123456'
     mocks.probeGameRole.mockResolvedValue('playing')
-    mocks.probeGameInfo.mockResolvedValue({ correspondence: true })
+    mocks.probeGameInfo.mockResolvedValue(info)
     const { webview, send } = await configure(contents)
     contents.emit('did-navigate', {}, contents.url)
     await vi.waitFor(() =>

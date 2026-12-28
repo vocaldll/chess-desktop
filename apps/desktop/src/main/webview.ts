@@ -103,9 +103,9 @@ export async function gameBlockingSwitch(target: SiteId): Promise<SiteId | null>
   return (await isInLiveGame(target)) ? target : null
 }
 
-// A correspondence game can stay open for days, so it never keeps the player in the app.
+// A game without a running clock can stay open for days, so it never keeps the player in the app.
 function isLiveGame(playing: boolean, game: GameInfo | null): boolean {
-  return playing && !game?.correspondence
+  return playing && !game?.correspondence && !game?.untimed
 }
 
 export function isPlayingOnSite(site: SiteId): boolean {

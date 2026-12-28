@@ -61,6 +61,7 @@ function buildGameInfo(siteId: SiteId): string {
   const {
     gameMode,
     correspondence,
+    untimed,
     computerOpponent = 'return null',
     anonymity,
   } = getSiteAdapter(siteId)
@@ -98,6 +99,7 @@ function buildGameInfo(siteId: SiteId): string {
   return {
     mode: attempt(() => {${gameMode}}, null),
     correspondence: attempt(() => {${correspondence}}, false),
+    untimed: attempt(() => {${untimed}}, false),
     ownRating: own?.rating ?? null,
     opponent: opponent?.name || null,
     opponentRating: opponent?.rating ?? null

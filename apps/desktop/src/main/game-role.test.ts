@@ -181,6 +181,7 @@ describe('game details probing', () => {
     expect(await gameInfo('chesscom', page, chesscomGame('rapid', 600_000))).toEqual({
       mode: 'Rapid 10+5',
       correspondence: false,
+      untimed: false,
       ownRating: '1520',
       opponent: 'SomePlayer',
       opponentRating: '1480',
@@ -239,6 +240,7 @@ describe('game details probing', () => {
     expect(await computerGame(url, side, headers)).toEqual({
       mode: null,
       correspondence: false,
+      untimed: true,
       ownRating: null,
       ...opponent,
     })
@@ -275,6 +277,7 @@ describe('game details probing', () => {
     expect(await gameInfo('lichess', lichessPage('testself', '10+5 • Rated • Rapid'))).toEqual({
       mode: 'Rapid 10+5',
       correspondence: false,
+      untimed: false,
       ownRating: '1520',
       opponent: 'SomePlayer',
       opponentRating: '1480?',
@@ -326,14 +329,27 @@ describe('game details probing', () => {
   })
 
   it.each([
-    ['10+5 • Rated • Rapid', false],
-    ['3 jours • Classée • Correspondance', true],
-    ['∞ • Casual • Correspondence', false],
-    ['', false],
-  ])('recognizes a Lichess correspondence game from %j', async (setup, correspondence) => {
-    expect(await gameInfo('lichess', lichessPage('testself', setup))).toMatchObject({
-      correspondence,
-    })
+    ['10+5 • Rated • Rapid', false, false],
+    ['3 jours • Classée • Correspondance', true, false],
+    ['∞ • Casual • Correspondence', false, true],
+    ['', false, false],
+  ])(
+    'recognizes the kind of clock in a Lichess game from %j',
+    async (setup, correspondence, untimed) => {
+      expect(await gameInfo('lichess', lichessPage('testself', setup))).toMatchObject({
+        correspondence,
+        untimed,
+      })
+    },
+  )
+
+  it('treats a Chess.com game as timed when its clock cannot be read', async () => {
+    const page = chesscomPage('TestSelf', 'SomePlayer', 'TestSelf')
+    const setGame = (game: string) => `document.querySelector('wc-chess-board').game = ${game}`
+    const timed = { untimed: false }
+    expect(await gameInfo('chesscom', page)).toMatchObject(timed)
+    expect(await gameInfo('chesscom', page, setGame('{}'))).toMatchObject(timed)
+    expect(await gameInfo('chesscom', page, setGame('{ timeControl: {} }'))).toMatchObject(timed)
   })
 
   it('recognizes a Chess.com daily game and leaves out its clock', async () => {
