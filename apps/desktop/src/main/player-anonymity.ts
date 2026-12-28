@@ -147,7 +147,7 @@ function buildScript({
       )
 
       if (!opponentEnabled || !seated) {
-        document.documentElement.removeAttribute(MARKER)
+        document.documentElement?.removeAttribute(MARKER)
         return
       }
 
@@ -234,7 +234,7 @@ function buildScript({
         }
 
         markLinks('', '', false, false)
-        document.documentElement.removeAttribute(MARKER)
+        document.documentElement?.removeAttribute(MARKER)
         return
       }
 
@@ -246,7 +246,8 @@ function buildScript({
             schedule()
           }
         })
-        observer.observe(document.documentElement, {
+        // A new page has no root element yet when this first runs.
+        observer.observe(document, {
           subtree: true,
           childList: true,
           characterData: true,

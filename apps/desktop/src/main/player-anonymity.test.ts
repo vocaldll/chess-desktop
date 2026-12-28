@@ -10,7 +10,7 @@ function contents(key = 'style-key') {
     isDestroyed: vi.fn().mockReturnValue(false),
     insertCSS: vi.fn().mockResolvedValue(key),
     removeInsertedCSS: vi.fn().mockResolvedValue(undefined),
-    executeJavaScriptInIsolatedWorld: vi.fn().mockResolvedValue(undefined),
+    send: vi.fn(),
   }
 }
 
@@ -137,7 +137,7 @@ function anonymizedLinks(dom: JSDOM, scope: string): string[] {
 function scriptFor(siteId: SiteId, opponentHidden: boolean, ratingsHidden = false): string {
   const webContents = contents()
   applyPlayerAnonymity(webContents as never, siteId, opponentHidden, ratingsHidden)
-  return webContents.executeJavaScriptInIsolatedWorld.mock.calls[0][1][0].code as string
+  return webContents.send.mock.calls[0][1] as string
 }
 
 function cssFor(siteId: SiteId): string {
@@ -199,7 +199,7 @@ describe('player anonymity styling', () => {
     applyPlayerAnonymity(webContents as never, siteId, true, false)
 
     await vi.waitFor(() => expect(webContents.insertCSS).toHaveBeenCalledOnce())
-    expect(webContents.executeJavaScriptInIsolatedWorld).toHaveBeenCalledOnce()
+    expect(webContents.send).toHaveBeenCalledOnce()
   })
 
   it.each([
@@ -250,9 +250,7 @@ describe('player anonymity styling', () => {
 
     applyPlayerAnonymity(webContents as never, 'lichess', false, true)
 
-    expect(webContents.executeJavaScriptInIsolatedWorld.mock.calls[0][1][0].code).toContain(
-      '(false, true)',
-    )
+    expect(webContents.send.mock.calls[0][1]).toContain('(false, true)')
   })
 
   it('anonymizes both Chess.com players while the self marker is unset', () => {
@@ -290,9 +288,7 @@ describe('player anonymity styling', () => {
     applyPlayerAnonymity(webContents as never, 'chesscom', false, false)
 
     expect(webContents.removeInsertedCSS).toHaveBeenCalledWith('style-key')
-    expect(webContents.executeJavaScriptInIsolatedWorld.mock.calls[1][1][0].code).toContain(
-      '(false, false)',
-    )
+    expect(webContents.send.mock.calls[1][1]).toContain('(false, false)')
   })
 
   it('removes the inserted override when ratings are shown again', async () => {
@@ -326,7 +322,7 @@ describe('player anonymity styling', () => {
     applyPlayerAnonymity(webContents as never, 'chesscom', true, false)
 
     expect(webContents.insertCSS).not.toHaveBeenCalled()
-    expect(webContents.executeJavaScriptInIsolatedWorld).not.toHaveBeenCalled()
+    expect(webContents.send).not.toHaveBeenCalled()
   })
 })
 
@@ -402,6 +398,19 @@ describe('Chess.com self detection', () => {
     bottom.classList.replace('player-bottom', 'player-top')
 
     await vi.waitFor(() => expect(selfMarker(dom)).toBe('top'))
+  })
+
+  it('marks the players of a page that is still empty when the script runs', async () => {
+    const dom = new JSDOM('', { runScripts: 'outside-only', pretendToBeVisual: true })
+    const { document } = dom.window
+    document.documentElement.remove()
+    dom.window.eval(scriptFor('chesscom', true))
+
+    const page = new JSDOM(chesscomPage('TestRival', 'TestSelf', 'TestSelf', ['TestRival']))
+    document.append(document.importNode(page.window.document.documentElement, true))
+
+    await vi.waitFor(() => expect(selfMarker(dom)).toBe('bottom'))
+    expect(taggedChatAuthors(dom)).toEqual(['TestRival:'])
   })
 
   it('clears the marker when the setting is turned off', () => {

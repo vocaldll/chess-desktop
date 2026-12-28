@@ -1,8 +1,7 @@
 import type { WebContents } from 'electron'
+import { PAGE_SCRIPT_CHANNEL } from '../shared/page-scripts'
 
-const PAGE_SCRIPT_WORLD = 1
-
-// Shares the page's DOM but not its globals, so the site cannot see the script.
+// Electron holds back scripts run from here until a page has finished loading, so the preload runs them.
 export function runPageScript(contents: WebContents, code: string): void {
-  contents.executeJavaScriptInIsolatedWorld(PAGE_SCRIPT_WORLD, [{ code }]).catch(() => null)
+  contents.send(PAGE_SCRIPT_CHANNEL, code)
 }
