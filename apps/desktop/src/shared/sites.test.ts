@@ -56,6 +56,8 @@ describe('finding the site a URL belongs to', () => {
 describe('site input normalization', () => {
   it.each([
     ['/play/online', 'https://www.chess.com/play/online'],
+    ['puzzles', 'https://www.chess.com/puzzles'],
+    ['play/online?x=1.5', 'https://www.chess.com/play/online?x=1.5'],
     [' chess.com/puzzles ', 'https://chess.com/puzzles'],
     ['https://support.chess.com/article', 'https://support.chess.com/article'],
     ['HTTP://CHESS.COM/game', 'https://CHESS.COM/game'],
@@ -63,12 +65,20 @@ describe('site input normalization', () => {
     expect(normalizeSiteInput('chesscom', input)).toBe(expected)
   })
 
-  it.each(['', '   ', 'lichess.org', 'https://example.com', '//example.com', 'javascript:1'])(
-    'rejects %j for Chess.com',
-    (input) => {
-      expect(normalizeSiteInput('chesscom', input)).toBeNull()
-    },
-  )
+  it.each([
+    '',
+    '   ',
+    '//',
+    '///',
+    'two words',
+    'lichess.org',
+    'lichess.org/training',
+    'https://example.com',
+    '//example.com',
+    'javascript:1',
+  ])('rejects %j for Chess.com', (input) => {
+    expect(normalizeSiteInput('chesscom', input)).toBeNull()
+  })
 })
 
 describe('external URL validation', () => {
