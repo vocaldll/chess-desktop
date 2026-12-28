@@ -36,6 +36,7 @@
   const exampleGame = {
     mode: 'Rapid 10+5',
     correspondence: false,
+    untimed: false,
     ownRating: '1520',
     opponent: 'SomePlayer',
     opponentRating: '1480',

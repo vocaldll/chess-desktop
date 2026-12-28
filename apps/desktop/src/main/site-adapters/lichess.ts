@@ -100,6 +100,11 @@ const CORRESPONDENCE = `
       return clock !== '' && clock !== '∞' && !clock.includes('+')
 `
 
+const UNTIMED = `
+      ${READ_SETUP}
+      return setup.split('•')[0].trim() === '∞'
+`
+
 const COMPUTER_OPPONENT = `
       const names = [...document.querySelectorAll('.ruser name')].map((node) => node.textContent)
       const name = names.find((text) => text.includes('Stockfish'))
@@ -118,6 +123,7 @@ export const lichessAdapter: SiteAdapter = {
   ownTurn: OWN_TURN,
   gameMode: GAME_MODE,
   correspondence: CORRESPONDENCE,
+  untimed: UNTIMED,
   computerOpponent: COMPUTER_OPPONENT,
   puzzleRating: '.puzzle__side__user__rating strong',
   anonymity: {

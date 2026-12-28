@@ -208,6 +208,11 @@ const CORRESPONDENCE = `
       return game?.timeControl?.getType() === 'daily'
 `
 
+const UNTIMED = `
+      const control = document.querySelector('wc-chess-board')?.game?.timeControl
+      return Boolean(control) && !control.get()
+`
+
 const COMPUTER_OPPONENT = `
       if (!location.pathname.includes('/play/')) return null
 
@@ -239,6 +244,7 @@ export const chessComAdapter: SiteAdapter = {
   ownTurn: OWN_TURN,
   gameMode: GAME_MODE,
   correspondence: CORRESPONDENCE,
+  untimed: UNTIMED,
   computerOpponent: COMPUTER_OPPONENT,
   puzzleRating: '.user-rating-animated-rating',
   anonymity: {
