@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { app, type BrowserWindow, dialog, session, type WebContents } from 'electron'
+import { app, type BrowserWindow, session, type WebContents } from 'electron'
 import { activePartition } from '../shared/accounts'
 import { type GameAlert, IPC } from '../shared/ipc-channels'
 import {
@@ -461,23 +461,6 @@ function applyPageSettings(contents: WebContents, site: SiteId, refresh: boolean
   applyReviewOnLichess(contents, site, canReviewOnLichess(settings), refresh)
 }
 
-function confirmLeavingPage(window: BrowserWindow, site: SiteId | null): boolean {
-  const playing = site !== null && isPlayingOnSite(site)
-  const choice = dialog.showMessageBoxSync(window, {
-    type: 'warning',
-    title: 'Chess Desktop',
-    message: playing ? 'Leave your game?' : 'Leave this page?',
-    detail: playing
-      ? 'Leaving or reloading the page won’t stop the clock. You could lose on time.'
-      : 'Changes you made may not be saved.',
-    buttons: [playing ? 'Keep playing' : 'Stay', 'Leave'],
-    defaultId: 0,
-    cancelId: 0,
-    noLink: true,
-  })
-  return choice === 1
-}
-
 function configure(contents: WebContents, getWindow: () => BrowserWindow | null): void {
   claimSiteContents(contents, contents.getURL())
   contents.setUserAgent(browserUserAgent())
@@ -554,11 +537,8 @@ function configure(contents: WebContents, getWindow: () => BrowserWindow | null)
     }
   })
 
-  // Without an answer here, a page that asks before it is left could never be reloaded or left.
-  contents.on('will-prevent-unload', (event) => {
-    const window = getWindow()
-    if (window && confirmLeavingPage(window, siteIdForContents(contents))) event.preventDefault()
-  })
+  // Preventing this event lets the player leave a page that asks them to stay.
+  contents.on('will-prevent-unload', (event) => event.preventDefault())
 
   contents.on('did-start-navigation', ({ url, isMainFrame, isSameDocument }) => {
     if (isMainFrame && !isSameDocument) {
