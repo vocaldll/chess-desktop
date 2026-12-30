@@ -18,10 +18,10 @@
     "preact-render-to-string": "^6.8.4",
     "tailwindcss": "^4.3.5",
     "typescript": "5.9.3",
-    "vite": "8.4.4"
+    "vite": "8.4.6"
   },
   "dependencies": {
-    "lucide-preact": "^1.94.0",
+    "lucide-preact": "^1.96.0",
     "preact": "^11.3.0"
   }
 }
