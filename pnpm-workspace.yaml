@@ -24,7 +24,9 @@ minimumReleaseAgeExclude:
 overrides:
   'app-builder-lib@26>tar': ^8.0.2
   'node-gyp@12>tar': ^8.0.2
-  'mocha@12>glob': ^14.0.6
+  'mocha@12>glob': ^15.0.14
+  '@electron/asar@4>glob': ^15.0.14
+  '@wdio/config@10>glob': ^15.0.14
   '@sentry/bundler-plugins@11>glob': ^15.0.14
   'minimatch@>=7 <11.0.8': ^11.0.8
   'plist@3': ^5.2.2
